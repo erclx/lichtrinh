@@ -30,10 +30,9 @@ interface DayListProps {
   nowFirst?: boolean
 }
 
-// The link stretches over its whole row through `after`, so a tap anywhere
-// opens the entry while the check stays a control of its own beside it. Each
-// link sets draggable false, since a mouse drag on a link starts the
-// browser's own link drag, which cancels the swipe before it claims.
+// The link stretches over its row, so a tap anywhere opens the entry while the
+// check stays its own control. Links set draggable false, since a link drag
+// cancels the swipe before it claims.
 const stretchedLink =
   'outline-none after:absolute after:inset-0 after:rounded-xl focus-visible:after:ring-3 focus-visible:after:ring-ring/50'
 
@@ -185,11 +184,9 @@ function DayRowView(props: RowProps) {
 }
 
 /**
- * The day's entries. A done entry collapses, an entry happening now expands
- * with its time left, and each row reveals Delete on a left swipe beside the
- * entry screen's own Delete, never in its place. On the trip's current date
- * the entry under way leads, Next follows with a missed entry first, and
- * the done entries fold into one line that opens on a press.
+ * The day's entries, each revealing Delete on a left swipe beside the entry
+ * screen's own. The current date leads with the entry under way, then Next
+ * with a missed entry first, then a fold of the done entries.
  */
 export function DayList({
   rows,

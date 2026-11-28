@@ -26,10 +26,9 @@ function failureKey(error: unknown) {
 }
 
 /**
- * The round check beside a day-list row, a control of its own rather than
- * part of the row's link. A press stores the opposite of what the row reads,
- * so a row the clock finished unticks to `false`. Its error sits on a grid
- * row of its own under the row it belongs to.
+ * The round check beside a day-list row, outside the row's link. A press
+ * stores the opposite of what the row reads, so a row the clock finished
+ * unticks to `false`, and an error takes a grid row of its own under it.
  */
 export function EntryCheck({ entry, checked }: EntryCheckProps) {
   const { t } = useTranslation()

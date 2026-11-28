@@ -20,8 +20,7 @@ function wallMinutes(date: string, time: string) {
   return Date.parse(`${date}T${time}:00Z`) / minuteMs
 }
 
-// A tick overrides the clock: `true` is done at any time, and `false` keeps
-// a past entry out of done. Null leaves it to the clock.
+// A tick overrides the clock, and `false` keeps a past entry out of done.
 function rowOf(entry: Entry, at: Date): DayRow {
   if (entry.done === true) {
     return { entry, state: 'done', minutesLeft: null, progress: null }
