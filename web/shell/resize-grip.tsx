@@ -58,8 +58,7 @@ export function ResizeGrip({
   const [dragWidth, setDragWidth] = useState<number | null>(null)
   const grows = edge === 'end' ? 1 : -1
 
-  // A drag turns text selection off page-wide, and an unmount mid-drag must
-  // still hand it back.
+  // An unmount mid-drag still hands text selection back to the page.
   useEffect(() => () => endSelectionLock(), [])
 
   function clamp(next: number) {
@@ -92,8 +91,7 @@ export function ResizeGrip({
     onPreview(next)
   }
 
-  // Capture ends on a release, a cancel, or a release outside the window,
-  // so the last width commits here once whichever came.
+  // A release, a cancel, or a release outside the window all end here.
   function onLostPointerCapture() {
     const current = drag.current
     drag.current = null
@@ -147,8 +145,7 @@ export function ResizeGrip({
       onDoubleClick={() => onCommit(clamp(initial))}
       onKeyDown={onKeyDown}
       className={cn(
-        // A 16px strip on a mouse and 32px under a finger, centered on the
-        // panel's border so it overlaps the padding on either side.
+        // 16px on a mouse and 32px under a finger, centered on the border.
         'group absolute inset-y-0 z-10 flex w-[16px] cursor-col-resize touch-none justify-center outline-none select-none pointer-coarse:w-[32px]',
         edge === 'end'
           ? '-right-[8px] pointer-coarse:-right-[16px]'

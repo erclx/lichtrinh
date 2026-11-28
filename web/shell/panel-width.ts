@@ -37,10 +37,8 @@ interface PanelWidths {
 }
 
 /**
- * The widths the panels render at in a viewport, a `null` being a panel not
- * shown. When both would crowd the page under its floor, the chat gives way
- * first and then the sidebar, each down to its least, and the stored choice
- * stays untouched so a wider window gives the width back.
+ * The widths the panels render at, `null` being a panel not shown. Under the
+ * page's floor the chat gives way first, then the sidebar, each to its least.
  */
 export function fitPanels({
   nav,
