@@ -45,6 +45,25 @@ async function focusFirstRow(page: Page) {
   })
 }
 
+// The warm never answers, so the model reads as still loading past a second.
+// It is held inside the page rather than on the network, since a pending
+// request never lets the harness's network-idle wait finish.
+async function holdWarm(page: Page) {
+  await page.addInitScript(() => {
+    const realFetch = window.fetch.bind(window)
+    window.fetch = (input, init) =>
+      String(input).endsWith('/api/assistant/warm')
+        ? new Promise<Response>(() => undefined)
+        : realFetch(input, init)
+    // Reads every 300 ms hold the idle wait open past the line's delay.
+    const reads = setInterval(
+      () => void realFetch('/api/assistant/status'),
+      300,
+    )
+    setTimeout(() => clearInterval(reads), 2500)
+  })
+}
+
 export const CASES: CaptureCase[] = [
   // The dock beside Today from 1024 wide, and the Talk bar below that.
   ...chatCases('chat-today', '/', true),
@@ -53,6 +72,7 @@ export const CASES: CaptureCase[] = [
     (each) => ({ ...each, ...PHONE_ONLY }),
   ),
   ...chatCases('chat-thread', '/chats/fixture-chat-today', true),
+  ...chatCases('chat-loading', '/chats/fixture-chat-today', true, holdWarm),
   ...chatCases('chat-offline', '/chats/fixture-chat-today', false),
   ...chatCases('chat-failed', '/chats/fixture-chat-dinner', true),
 ]
