@@ -25,7 +25,7 @@ Holds the Worker entry and the Hono app mounted on `/api`. The root `wrangler.js
 Holds sign-in and the guard every route sits behind. The app runs the body limit, then `csrf()`, then a check that answers `415 unsupported_media_type` to any unsafe-method body other than JSON or an empty one, then the guard. The clip and live routes pass `audio/webm` and `audio/mp4` too, and every other route still refuses them.
 
 - `guard.ts` lets a signed-out caller reach health, sign-in, `GET /api/bridge/connect`, and `GET /api/owner/summary` alone, so a new route, an unknown path included, answers `401 unauthenticated`
-- `guard.ts` puts `user` and `sessionId` on the Hono context. `requireAdmin` answers `403 forbidden` on `/api/admin/*`, and `requireChat` does so for an account whose `canChat` is off.
+- `guard.ts` puts `user` and `sessionId` on the context. `requireAdmin` answers `403 forbidden` on `/api/admin/*`, and `requireChat` on `canChat` off, which `toUser` reads on for any admin.
 - `session.ts` issues a 180-day `__Host-session` cookie, stores only the SHA-256 of its token, and slides the expiry at most once a day
 - `attempts.ts` refuses past 10 failures per username or 50 per `CF-Connecting-IP` in 15 minutes. Only the edge sets that header, so a local spec counting failures passes its own.
 - `password.ts` verifies PBKDF2 hashes from `shared/password-hash.ts`, whose exception to the installed hash rule is `.claude/rules/project/code/passwords.md`
