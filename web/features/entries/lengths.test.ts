@@ -54,9 +54,13 @@ describe('stepLength', () => {
     expect(stepLength(23 * 60 + 15, 'hours', 1)).toBeUndefined()
   })
 
-  it('stops the minutes at 55 and at 0', () => {
-    expect(stepLength(115, 'minutes', 1)).toBeUndefined()
-    expect(stepLength(60, 'minutes', -1)).toBeUndefined()
+  it('carries the minutes across the hour both ways', () => {
+    expect(stepLength(115, 'minutes', 1)).toBe(120)
+    expect(stepLength(60, 'minutes', -1)).toBe(55)
+  })
+
+  it('stops the minutes at 23 hr 55 min', () => {
+    expect(stepLength(23 * 60 + 55, 'minutes', 1)).toBeUndefined()
   })
 
   it('never takes the length under 5 minutes', () => {

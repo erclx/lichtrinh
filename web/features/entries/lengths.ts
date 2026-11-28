@@ -54,8 +54,8 @@ export function endFor(start: string, minutes: number): EntryEnd {
 }
 
 /**
- * The length one stepper press makes, or undefined past a bound: hours 0 to
- * 23, minutes 0 to 55 with an off-step minute landing on the step beside it.
+ * The length one stepper press makes, or undefined past 23 hr or under 5 min.
+ * Minutes carry across the hour, an off-step one landing on the step beside it.
  */
 export function stepLength(
   minutes: number,
@@ -73,7 +73,7 @@ export function stepLength(
       direction === 1
         ? Math.floor(rest / minuteStep) * minuteStep + minuteStep
         : Math.ceil(rest / minuteStep) * minuteStep - minuteStep
-    if (landed < 0 || landed >= 60) return undefined
+    if (landed >= 60 && hours >= longestHour) return undefined
     next = hours * 60 + landed
   }
   return next < shortestLength ? undefined : next

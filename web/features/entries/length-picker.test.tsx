@@ -104,6 +104,16 @@ describe('LengthPicker', () => {
     expect(chip('Remove 5 minutes')).toHaveFocus()
   })
 
+  it('takes 5 minutes off a whole hour', async () => {
+    const user = userEvent.setup()
+    render(<Picker start={60} />)
+
+    await user.click(chip('Custom'))
+    await user.click(chip('Remove 5 minutes'))
+
+    expect(screen.getByRole('status')).toHaveTextContent('55')
+  })
+
   it('stops the hours at 23 and the minutes at 55', async () => {
     const user = userEvent.setup()
     render(<Picker start={23 * 60 + 55} />)
