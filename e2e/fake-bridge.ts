@@ -51,15 +51,21 @@ export async function connectFakeBridge(
     ws.addEventListener('close', () => resolve())
   })
 
+  const send = (frame: UpFrame) => ws.send(JSON.stringify(frame))
+
   ws.addEventListener('message', (event) => {
     const frame = readFrame(downFrame, event.data)
     if (frame === undefined) return
+    // The model loads at once, as on a bridge that answers warms.
+    if (frame.type === 'warm') {
+      send({ type: 'warmed', model: frame.model })
+      return
+    }
     const reader = waiting.shift()
     if (reader === undefined) queued.push(frame)
     else reader(frame)
   })
 
-  const send = (frame: UpFrame) => ws.send(JSON.stringify(frame))
   const next = (): Promise<DownFrame> => {
     const frame = queued.shift()
     if (frame !== undefined) return Promise.resolve(frame)
