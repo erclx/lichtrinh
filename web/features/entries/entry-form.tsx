@@ -77,10 +77,8 @@ interface EntryFormProps {
 }
 
 /**
- * Add and edit share this form: a title, an optional kind, Starts through the
- * sheet list or the exact-time wheels, How long through quick chips or the
- * steppers, a cost in the trip currency, and notes. A failed save keeps every
- * field as typed.
+ * Add and edit share this form, Starts on the sheet list or the wheels and How
+ * long on the chips or the steppers. A failed save keeps every field as typed.
  */
 export function EntryForm({
   trip,

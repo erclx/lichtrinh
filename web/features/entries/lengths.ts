@@ -14,26 +14,19 @@ export const startTimes: readonly string[] = Array.from(
 /** The quick lengths in minutes behind an entry's How long chips. */
 export const lengths = [30, 60, 120, 180] as const
 
-/** The step the minute wheel and the minute stepper move by. */
 export const minuteStep = 5
 
 /** The shortest length the steppers reach, since an entry cannot end as it starts. */
 const shortestLength = minuteStep
 
-/** The longest hour the hour stepper reaches by itself. */
 const longestHour = 23
 
-/** The hours of the day, 0 to 23, behind the start's hour wheel. */
 export const wheelHours: readonly number[] = Array.from(
   { length: 24 },
   (_, hour) => hour,
 )
 
-/**
- * The minutes behind the start's minute wheel, in 5-minute steps. A start's
- * own minute joins them in order when it is off the step, since the assistant
- * can set any minute and an edit must not drop it.
- */
+// The assistant can set any minute, so a start's own minute joins in order.
 export function wheelMinutes(current?: number): number[] {
   const steps = Array.from(
     { length: 60 / minuteStep },
@@ -61,10 +54,8 @@ export function endFor(start: string, minutes: number): EntryEnd {
 }
 
 /**
- * The length one stepper press makes from `minutes`, or undefined when the
- * press would pass a bound. Hours run 0 to 23 and minutes 0 to 55 in 5-minute
- * steps, an off-step minute landing on the step beside it, and no press takes
- * the total under the shortest length.
+ * The length one stepper press makes, or undefined past a bound: hours 0 to
+ * 23, minutes 0 to 55 with an off-step minute landing on the step beside it.
  */
 export function stepLength(
   minutes: number,
