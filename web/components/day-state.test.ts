@@ -104,3 +104,53 @@ describe('dayRows', () => {
     expect(rows[0].state).toBe('upcoming')
   })
 })
+
+describe('dayRows with a person’s tick', () => {
+  it('marks a later entry ticked early as done', () => {
+    const rows = dayRows(
+      [anEntry({ startTime: '12:00', endTime: '13:00', done: true })],
+      '2031-05-15',
+      halfPastNine,
+    )
+
+    expect(rows[0]).toEqual(
+      expect.objectContaining({ state: 'done', minutesLeft: null }),
+    )
+  })
+
+  it('marks an entry under way that someone ticked as done', () => {
+    const rows = dayRows([anEntry({ done: true })], '2031-05-15', halfPastNine)
+
+    expect(rows[0]).toEqual(
+      expect.objectContaining({ state: 'done', progress: null }),
+    )
+  })
+
+  it('marks a past entry someone unticked as missed, never done', () => {
+    const rows = dayRows(
+      [anEntry({ startTime: '07:00', endTime: '08:00', done: false })],
+      '2031-05-15',
+      halfPastNine,
+    )
+
+    expect(rows[0].state).toBe('missed')
+  })
+
+  it('keeps an unticked entry under way as now, with its time left', () => {
+    const rows = dayRows([anEntry({ done: false })], '2031-05-15', halfPastNine)
+
+    expect(rows[0]).toEqual(
+      expect.objectContaining({ state: 'now', minutesLeft: 30 }),
+    )
+  })
+
+  it('keeps an unticked later entry as upcoming', () => {
+    const rows = dayRows(
+      [anEntry({ startTime: '12:00', endTime: '13:00', done: false })],
+      '2031-05-15',
+      halfPastNine,
+    )
+
+    expect(rows[0].state).toBe('upcoming')
+  })
+})
