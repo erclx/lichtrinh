@@ -82,39 +82,46 @@ export function BudgetPage() {
       <RefreshFailed show={query.isError} />
 
       <section className="flex flex-col gap-1 rounded-2xl border-[1.5px] border-border bg-card p-5 text-card-foreground">
-        <p className="text-base text-muted-foreground">
-          {t('budget.estimated', { trip: trip.name })}
-        </p>
-        {costed ? (
-          <>
-            <p className="font-heading text-2xl font-extrabold">
-              {money(budget.totalMinor)}
+        {/* The switch shares the total's row and wraps under it when the
+            row has no room, as on a phone. */}
+        <div className="flex flex-wrap items-start justify-between gap-x-5 gap-y-3">
+          <div className="flex min-w-0 grow flex-col gap-1">
+            <p className="text-base text-muted-foreground">
+              {t('budget.estimated', { trip: trip.name })}
             </p>
-            <HomeEstimate
-              amountMinor={budget.totalMinor}
-              currency={trip.currency}
-              homeCurrency={trip.homeCurrency}
-              className="text-base text-muted-foreground"
-            />
-            {budget.totalMinor > 0 && (
-              <ViewSwitch
-                label={t('budget.view')}
-                options={[
-                  { value: 'ring', label: t('budget.ring'), icon: RingIcon },
-                  { value: 'bars', label: t('budget.bars'), icon: BarsIcon },
-                ]}
-                value={chart}
-                onChange={chooseChart}
-                className="mt-3 self-start"
-              />
+            {costed && (
+              <>
+                <p className="font-heading text-2xl font-extrabold">
+                  {money(budget.totalMinor)}
+                </p>
+                <HomeEstimate
+                  amountMinor={budget.totalMinor}
+                  currency={trip.currency}
+                  homeCurrency={trip.homeCurrency}
+                  className="text-base text-muted-foreground"
+                />
+              </>
             )}
-            <KindSplit
-              byKind={budget.byKind}
-              totalMinor={budget.totalMinor}
-              view={chart}
-              money={money}
+          </div>
+          {costed && budget.totalMinor > 0 && (
+            <ViewSwitch
+              label={t('budget.view')}
+              options={[
+                { value: 'ring', label: t('budget.ring'), icon: RingIcon },
+                { value: 'bars', label: t('budget.bars'), icon: BarsIcon },
+              ]}
+              value={chart}
+              onChange={chooseChart}
             />
-          </>
+          )}
+        </div>
+        {costed ? (
+          <KindSplit
+            byKind={budget.byKind}
+            totalMinor={budget.totalMinor}
+            view={chart}
+            money={money}
+          />
         ) : (
           <p className="pt-1 text-base">{t('budget.noCosts')}</p>
         )}
