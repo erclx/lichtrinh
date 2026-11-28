@@ -140,7 +140,7 @@ export function TripList() {
             className={cn(
               'gap-3',
               layout === 'grid'
-                ? 'grid grid-cols-[repeat(auto-fill,minmax(min(100%,calc(var(--spacing-target)*3.5)),1fr))]'
+                ? 'grid grid-cols-[repeat(auto-fill,minmax(min(100%,calc(var(--spacing-target)*3.5)),1fr))] lg:grid-cols-3'
                 : 'flex flex-col',
             )}
           >
