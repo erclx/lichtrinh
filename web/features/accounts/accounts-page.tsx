@@ -11,6 +11,7 @@ import { ResetConfirm } from '@/features/accounts/reset-confirm'
 import { ApiFailure } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import { useSession } from '@/session/session-context'
+import { useSignOut } from '@/session/use-sign-out'
 import { PlusIcon } from '@/shell/icons'
 import { PageHeader } from '@/shell/page-header'
 
@@ -57,6 +58,7 @@ export function AccountsPage() {
   const { t, i18n } = useTranslation()
   const { user } = useSession()
   const { load, retry } = useAccounts()
+  const { signOut, pending: signingOut, error: signOutError } = useSignOut()
   const location = useLocation()
   const navigate = useNavigate()
   const [chosen, setChosen] = useState<User | null>(null)
@@ -218,7 +220,18 @@ export function AccountsPage() {
                       </p>
                     </div>
                   </Link>
-                  {!own && (
+                  {own ? (
+                    <Button
+                      variant="outline"
+                      onClick={() => void signOut()}
+                      aria-busy={signingOut}
+                      className="rounded-lg px-4 text-sm"
+                    >
+                      {t(
+                        signingOut ? 'settings.signingOut' : 'settings.signOut',
+                      )}
+                    </Button>
+                  ) : (
                     <Button
                       variant="ghost"
                       aria-label={t('accounts.resetLabel', {
@@ -238,6 +251,11 @@ export function AccountsPage() {
               )
             })}
           </ul>
+          {signOutError !== null && (
+            <p role="alert" className="rounded-xl bg-muted px-4 py-3 text-base">
+              {signOutError}
+            </p>
+          )}
           {newAccount}
         </div>
       )}

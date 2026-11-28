@@ -54,7 +54,7 @@ describe('AccountsPage', () => {
     )
   })
 
-  it('offers no Reset on the admin’s own row', async () => {
+  it('offers Sign out and no Reset on the admin’s own row', async () => {
     fakeApi({
       'GET /auth/me': () => json(admin),
       'GET /admin/users': () => json({ users: [admin, traveler] }),
@@ -63,10 +63,63 @@ describe('AccountsPage', () => {
     renderAccounts()
 
     const own = (await screen.findByText('Admin · you')).closest('li')
-    expect(own).not.toBeNull()
-    expect(within(own as HTMLElement).queryByRole('button')).toBeNull()
+    if (own === null) throw new Error('The own row is missing')
+    const ownButtons = within(own).getAllByRole('button')
+    expect(ownButtons.map((button) => button.textContent)).toEqual(['Sign out'])
+  })
+
+  it('offers Reset and no Sign out on another account’s row', async () => {
+    fakeApi({
+      'GET /auth/me': () => json(admin),
+      'GET /admin/users': () => json({ users: [admin, traveler] }),
+    })
+
+    renderAccounts()
+
+    const other = (await screen.findByText('Du khách')).closest('li')
+    if (other === null) throw new Error('The traveler row is missing')
     expect(
-      screen.getByRole('button', { name: 'Reset password for Du khách' }),
+      within(other).getByRole('button', {
+        name: 'Reset password for Du khách',
+      }),
+    ).toBeInTheDocument()
+    expect(
+      within(other).queryByRole('button', { name: 'Sign out' }),
+    ).not.toBeInTheDocument()
+  })
+
+  it('signs out from the own row to the sign-in card', async () => {
+    const user = userEvent.setup()
+    const api = fakeApi({
+      'GET /auth/me': () => json(admin),
+      'GET /admin/users': () => json({ users: [admin, traveler] }),
+      'POST /auth/sign-out': () => new Response(null, { status: 204 }),
+    })
+    const router = renderAccounts()
+
+    await user.click(await screen.findByRole('button', { name: 'Sign out' }))
+
+    expect(
+      await screen.findByRole('button', { name: 'Sign in' }),
+    ).toBeInTheDocument()
+    expect(api.requests.at(-1)?.path).toBe('/auth/sign-out')
+    expect(router.state.location.pathname).toBe('/')
+  })
+
+  it('stays on Accounts with a message when sign-out cannot reach the API', async () => {
+    const user = userEvent.setup()
+    fakeApi({
+      'GET /auth/me': () => json(admin),
+      'GET /admin/users': () => json({ users: [admin, traveler] }),
+      'POST /auth/sign-out': offline,
+    })
+    renderAccounts()
+
+    await user.click(await screen.findByRole('button', { name: 'Sign out' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent("Can't connect")
+    expect(
+      screen.getByRole('heading', { name: 'Accounts' }),
     ).toBeInTheDocument()
   })
 
