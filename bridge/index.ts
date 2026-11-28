@@ -130,10 +130,12 @@ function onFrame(opened: BridgeSocket, frame: DownFrame) {
     return
   }
   if (frame.type === 'warm') {
-    lastModel = frame.model
-    warm(config.ollamaUrl, frame.model).catch(() =>
-      log('warm_failed', { model: frame.model }),
-    )
+    const { model } = frame
+    lastModel = model
+    // Said on a failed load too, since either way the relay's wait is over.
+    void warm(config.ollamaUrl, model)
+      .catch(() => log('warm_failed', { model }))
+      .then(() => opened.send({ type: 'warmed', model }))
     return
   }
   const startedAt = Date.now()
