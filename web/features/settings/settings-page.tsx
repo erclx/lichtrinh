@@ -1,12 +1,11 @@
 import { ArrowLeftRight } from 'lucide-react'
-import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link, useNavigate } from 'react-router'
+import { Link } from 'react-router'
 
 import { LanguageToggle } from '@/components/language-toggle'
-import { ApiFailure } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import { useSession } from '@/session/session-context'
+import { useSignOut } from '@/session/use-sign-out'
 import {
   AccountsIcon,
   AssistantIcon,
@@ -32,30 +31,8 @@ const pressable =
 /** Later rows add their own rows here, such as the tutorial. */
 export function SettingsPage() {
   const { t } = useTranslation()
-  const navigate = useNavigate()
-  const { user, signOut, saveLanguage } = useSession()
-  const [pending, setPending] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-
-  async function onSignOut() {
-    if (pending) return
-    setPending(true)
-    setError(null)
-    try {
-      await signOut()
-      // Today, so whoever signs in next on this device starts there.
-      void navigate('/', { replace: true })
-    } catch (failure) {
-      setError(
-        t(
-          failure instanceof ApiFailure && failure.code === 'network'
-            ? 'errors.network'
-            : 'errors.generic',
-        ),
-      )
-      setPending(false)
-    }
-  }
+  const { user, saveLanguage } = useSession()
+  const { signOut, pending, error } = useSignOut()
 
   return (
     <>
@@ -134,7 +111,7 @@ export function SettingsPage() {
         <li className={divider}>
           <button
             type="button"
-            onClick={() => void onSignOut()}
+            onClick={() => void signOut()}
             aria-busy={pending}
             className={cn(row, pressable)}
           >
