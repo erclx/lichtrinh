@@ -9,8 +9,9 @@ Rows v02.1 and v01.6 build these screens. These frames are a reference, and wher
 
 ## Code
 
-- `web/features/settings/settings-page.tsx`: settings, holding Language, Add to home screen, Manage accounts, and Sign out
-- `web/features/accounts/accounts-page.tsx`: the accounts list, with the reset confirm in `reset-confirm.tsx`
+- `web/features/settings/settings-page.tsx`: settings, opening on the card naming the person, then Language, Add to home screen, Manage accounts, and Sign out
+- `web/features/accounts/accounts-page.tsx`: the accounts list, with Sign out on the admin's own row and the reset confirm in `reset-confirm.tsx`
+- `web/components/account-initial.tsx`: the round initial each row and the card draw
 - `web/features/accounts/backup-download.tsx`: the backup section under the accounts list
 - `web/features/accounts/create-account-page.tsx`: creating an account
 - `web/features/accounts/edit-account-page.tsx`: editing an account
