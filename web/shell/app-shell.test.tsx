@@ -157,7 +157,7 @@ describe('the sidebar width', () => {
 
     expect(
       await screen.findByRole('separator', { name: 'Resize sidebar' }),
-    ).toHaveAttribute('aria-valuenow', '188')
+    ).toHaveAttribute('aria-valuenow', '200')
   })
 
   it('restores a stored width', async () => {
@@ -179,7 +179,7 @@ describe('the sidebar width', () => {
     ;(await screen.findByRole('separator', { name: 'Resize sidebar' })).focus()
     await user.keyboard('{ArrowRight}')
 
-    expect(localStorage.getItem('lichtrinh.navWidth')).toBe('204')
+    expect(localStorage.getItem('lichtrinh.navWidth')).toBe('216')
   })
 
   it('keeps a stored width through a hide and show', async () => {
@@ -211,7 +211,7 @@ describe('the sidebar width', () => {
 
     expect(
       await screen.findByRole('separator', { name: 'Resize sidebar' }),
-    ).toHaveAttribute('aria-valuenow', '188')
+    ).toHaveAttribute('aria-valuenow', '200')
   })
 })
 

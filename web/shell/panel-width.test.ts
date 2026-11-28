@@ -90,7 +90,7 @@ describe('fitPanels', () => {
 
 describe('the stored width', () => {
   it('opens at the default with nothing stored', () => {
-    expect(readWidth(navPanel)).toBe(188)
+    expect(readWidth(navPanel)).toBe(200)
   })
 
   it('reads back a stored width', () => {

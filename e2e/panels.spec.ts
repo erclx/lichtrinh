@@ -42,16 +42,16 @@ test.describe('the panel grips at 1440', () => {
     await page.goto('/')
     const sidebar = page.getByRole('navigation', { name: 'Main' }).first()
     const grip = page.getByRole('separator', { name: 'Resize sidebar' })
-    await expect(grip).toHaveAttribute('aria-valuenow', '188')
+    await expect(grip).toHaveAttribute('aria-valuenow', '200')
 
     await dragBy(page, grip, 40)
 
-    await expect(grip).toHaveAttribute('aria-valuenow', '228')
-    expect(await widthOf(sidebar)).toBe(228)
+    await expect(grip).toHaveAttribute('aria-valuenow', '240')
+    expect(await widthOf(sidebar)).toBe(240)
     expect(await page.evaluate(() => getSelection()?.toString() ?? '')).toBe('')
     await page.reload()
-    await expect(grip).toHaveAttribute('aria-valuenow', '228')
-    expect(await widthOf(sidebar)).toBe(228)
+    await expect(grip).toHaveAttribute('aria-valuenow', '240')
+    expect(await widthOf(sidebar)).toBe(240)
   })
 
   test('dragging the chat grip left widens the dock and holds after a reload', async ({

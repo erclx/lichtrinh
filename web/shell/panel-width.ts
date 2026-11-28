@@ -10,7 +10,7 @@ export const navPanel: PanelRange = {
   key: 'lichtrinh.navWidth',
   min: 72,
   max: 240,
-  initial: 188,
+  initial: 200,
 }
 
 export const chatPanel: PanelRange = {
