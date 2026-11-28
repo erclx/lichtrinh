@@ -27,6 +27,8 @@ export const history = {
   changedKind: 'Changed the kind of “{{title}}” {{from}} → {{to}}',
   changedZone: 'Changed the time zone of “{{title}}” {{from}} → {{to}}',
   changedNotes: 'Changed the notes of “{{title}}”',
+  checked: 'Checked off “{{title}}”',
+  unchecked: 'Unchecked “{{title}}”',
   addedTrip: 'Created the trip “{{title}}”',
   removedTrip: 'Removed the trip “{{title}}”',
   editedTrip: 'Edited the trip “{{title}}”',

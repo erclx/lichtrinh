@@ -1,6 +1,7 @@
 import '@/i18n/setup'
 
 import type { Change, EntryFields, TripFields } from '@shared/changes.ts'
+import { change as changeSchema } from '@shared/changes.ts'
 import i18n from 'i18next'
 
 import { describeChange } from '@/features/changes/describe-change'
@@ -153,6 +154,30 @@ describe('describeChange on an entry', () => {
       'Edited “Dinner”',
       'Sửa “Dinner”',
     ],
+    [
+      'a tick',
+      dinnerEdit({ done: true }),
+      'Checked off “Dinner”',
+      'Đánh dấu xong “Dinner”',
+    ],
+    [
+      'an untick',
+      entryChange({ ...dinner, done: true }, { ...dinner, done: false }),
+      'Unchecked “Dinner”',
+      'Bỏ đánh dấu xong “Dinner”',
+    ],
+    [
+      'an undone tick, which hands it back to the clock',
+      entryChange({ ...dinner, done: true }, dinner),
+      'Unchecked “Dinner”',
+      'Bỏ đánh dấu xong “Dinner”',
+    ],
+    [
+      'a tick beside a rename',
+      dinnerEdit({ title: 'Supper', done: true }),
+      'Edited “Supper”',
+      'Sửa “Supper”',
+    ],
   ])('reads %s', async (_name, change, en, vi) => {
     const read = [await sentence(change, 'en'), await sentence(change, 'vi')]
 
@@ -168,6 +193,18 @@ describe('describeChange on an entry', () => {
     expect(await sentence(change, 'en')).toBe(
       'Changed the time zone of “Dinner” Berlin (GMT+2) → Paris (GMT+2)',
     )
+  })
+
+  it('reads a change stored before the tick existed as it did then', async () => {
+    const { done: _left, ...stored } = dinner
+    const change = changeSchema.parse({
+      ...base,
+      entity: 'entry',
+      before: stored,
+      after: { ...stored, title: 'Supper' },
+    })
+
+    expect(await sentence(change, 'en')).toBe('Renamed “Dinner” to “Supper”')
   })
 
   it('reads a cost in the currency it is given', async () => {
