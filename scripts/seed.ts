@@ -481,7 +481,8 @@ export const FIXTURE_CHATS: readonly FixtureChat[] = [
       {
         id: 'fixture-message-free',
         role: 'assistant',
-        text: 'Chiều nay bạn rảnh từ 16:00 đến 17:00, trước chuyến thuyền.',
+        // Written in markdown, as the model writes, so the reply draws bold and a list.
+        text: 'Chiều nay bạn rảnh:\n\n- **16:00–17:00**, trước chuyến thuyền\n- **Sau 21:00**, khi ăn tối xong',
         status: 'complete',
         minute: 31,
       },
