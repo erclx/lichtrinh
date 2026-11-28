@@ -115,7 +115,12 @@ export function formatTime(time: string, language: Language): string {
   }).format(new Date(`1970-01-01T${time}:00Z`))
 }
 
-function unit(value: number, name: 'hour' | 'minute', language: Language) {
+/** A count of hours or minutes in the short unit, such as `4 hr` or `0 min`. */
+export function formatUnit(
+  value: number,
+  name: 'hour' | 'minute',
+  language: Language,
+) {
   return new Intl.NumberFormat(language, {
     style: 'unit',
     unit: name,
@@ -128,8 +133,8 @@ export function formatDuration(minutes: number, language: Language): string {
   const hours = Math.floor(minutes / 60)
   const rest = minutes % 60
   const parts = []
-  if (hours > 0) parts.push(unit(hours, 'hour', language))
-  if (rest > 0 || hours === 0) parts.push(unit(rest, 'minute', language))
+  if (hours > 0) parts.push(formatUnit(hours, 'hour', language))
+  if (rest > 0 || hours === 0) parts.push(formatUnit(rest, 'minute', language))
   return parts.join(' ')
 }
 

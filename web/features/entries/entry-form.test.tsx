@@ -91,9 +91,10 @@ describe('EntryForm', () => {
     expect(
       await screen.findByRole('button', { name: 'Starts 14:00' }),
     ).toBeInTheDocument()
-    expect(
-      screen.getByRole('button', { name: 'How long 1 hr' }),
-    ).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '1 hr' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
   })
 
   it('refuses a missing title and keeps what was typed', async () => {
@@ -125,7 +126,7 @@ describe('EntryForm', () => {
 
     await user.type(await screen.findByLabelText('What is it?'), 'Night boat')
     await choose(user, /^Starts/, '23:00')
-    await choose(user, /^How long/, '2 hr')
+    await user.click(screen.getByRole('button', { name: '2 hr' }))
     expect(screen.getByText('Ends at 01:00 the next day')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Save' }))
 
@@ -138,6 +139,98 @@ describe('EntryForm', () => {
         endsOn: '2031-05-16',
         endTime: '01:00',
       }),
+    )
+  })
+
+  it('sets an exact start from the wheels opened by Custom', async () => {
+    fakeApi({
+      'GET /auth/me': () => json(aUser()),
+      'GET /trips/trip-river': () => json({ trip: aTrip(), entries: [] }),
+    })
+    const user = userEvent.setup()
+    renderRoute(addPath)
+
+    await screen.findByLabelText('What is it?')
+    expect(screen.queryByRole('listbox', { name: 'Hour' })).toBeNull()
+    await choose(user, /^Starts/, '08:00')
+    await choose(user, /^Starts/, 'Custom')
+    const minutes = screen.getByRole('listbox', { name: 'Minute' })
+    await user.click(within(minutes).getByRole('option', { name: '15' }))
+
+    expect(
+      screen.getByRole('button', { name: 'Starts 08:15' }),
+    ).toBeInTheDocument()
+    expect(screen.getByText('Ends at 09:15')).toBeInTheDocument()
+  })
+
+  it.each([
+    { label: 'an off-step start', startTime: '09:07', endTime: '10:07' },
+    { label: 'a length no chip offers', startTime: '12:00', endTime: '14:30' },
+    { label: 'a seven-hour length', startTime: '09:00', endTime: '16:00' },
+  ])('saves $label unchanged when only the title moves', async (stored) => {
+    const entry = anEntry({
+      id: 'entry-odd',
+      startTime: stored.startTime,
+      endTime: stored.endTime,
+    })
+    const api = fakeApi({
+      'GET /auth/me': () => json(aUser()),
+      'GET /entries/entry-odd': () => json({ entry }),
+      'GET /trips/trip-river': () => json({ trip: aTrip(), entries: [entry] }),
+      'PATCH /entries/entry-odd': () =>
+        json({ entry: { ...entry, version: 2 }, changeId: 'c3' }),
+    })
+    const user = userEvent.setup()
+    renderRoute('/entries/entry-odd/edit')
+
+    const title = await screen.findByLabelText('What is it?')
+    await user.type(title, ' again')
+    await user.click(screen.getByRole('button', { name: 'Save changes' }))
+
+    await screen.findByText(`Saved “${entry.title}”`)
+    expect(api.requests.find(({ method }) => method === 'PATCH')?.body).toEqual(
+      expect.objectContaining({
+        startTime: stored.startTime,
+        endsOn: entry.endsOn,
+        endTime: stored.endTime,
+      }),
+    )
+  })
+
+  it('opens an off-step start on its own minute in the wheel', async () => {
+    const entry = anEntry({ startTime: '09:07', endTime: '10:07' })
+    fakeApi({
+      'GET /auth/me': () => json(aUser()),
+      'GET /entries/entry-market': () => json({ entry }),
+      'GET /trips/trip-river': () => json({ trip: aTrip(), entries: [entry] }),
+    })
+    renderRoute('/entries/entry-market/edit')
+
+    const minutes = await screen.findByRole('listbox', { name: 'Minute' })
+
+    expect(
+      within(minutes).getByRole('option', { selected: true }),
+    ).toHaveTextContent('07')
+    expect(
+      screen.getByRole('button', { name: 'Starts 09:07' }),
+    ).toBeInTheDocument()
+  })
+
+  it('opens a length no chip offers on the steppers as stored', async () => {
+    const entry = anEntry({ startTime: '09:00', endTime: '16:00' })
+    fakeApi({
+      'GET /auth/me': () => json(aUser()),
+      'GET /entries/entry-market': () => json({ entry }),
+      'GET /trips/trip-river': () => json({ trip: aTrip(), entries: [entry] }),
+    })
+    renderRoute('/entries/entry-market/edit')
+
+    expect(
+      await screen.findByRole('group', { name: 'Hours' }),
+    ).toHaveTextContent('7 hr')
+    expect(screen.getByRole('button', { name: 'Custom' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
     )
   })
 

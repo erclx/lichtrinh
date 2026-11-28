@@ -21,15 +21,19 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { useOfferUndo } from '@/components/undo-context'
 import { costText, parseCost } from '@/features/entries/cost'
-import { endFor, lengthOptions, startTimes } from '@/features/entries/lengths'
+import { LengthPicker } from '@/features/entries/length-picker'
+import { endFor, startTimes } from '@/features/entries/lengths'
 import { prefillFor } from '@/features/entries/prefill'
-import { formatDuration, formatLongDate, formatTime } from '@/i18n/format'
+import { TimeWheel } from '@/features/entries/time-wheel'
+import { formatLongDate, formatTime } from '@/i18n/format'
 import { useLanguage } from '@/i18n/use-language'
 import { ApiFailure } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import { PageHeader } from '@/shell/page-header'
 
 const titleLimit = 120
+// The last Starts row, opening the wheels rather than naming a time.
+const customStart = 'custom'
 const dayMs = 86_400_000
 
 interface FieldErrors {
@@ -73,9 +77,8 @@ interface EntryFormProps {
 }
 
 /**
- * Add and edit share this form: a title, an optional kind, Starts and How
- * long through the sheet list, a cost in the trip currency, and notes. A
- * failed save keeps every field as typed.
+ * Add and edit share this form, Starts on the sheet list or the wheels and How
+ * long on the chips or the steppers. A failed save keeps every field as typed.
  */
 export function EntryForm({
   trip,
@@ -99,6 +102,10 @@ export function EntryForm({
   const [kind, setKind] = useState<EntryKind | null>(initial?.kind ?? null)
   const [startTime, setStartTime] = useState(
     initial?.startTime ?? prefill.startTime,
+  )
+  // An entry off the half hour opens on the wheels, so its minute shows.
+  const [exactStart, setExactStart] = useState(
+    () => !startTimes.includes(initial?.startTime ?? prefill.startTime),
   )
   const [minutes, setMinutes] = useState(
     initial === undefined ? prefill.minutes : lengthOf(initial),
@@ -278,24 +285,32 @@ export function EntryForm({
         </div>
 
         <div className="flex flex-col gap-2">
-          <div className="grid grid-cols-2 gap-3">
-            <SheetList
-              label={t('entries.starts')}
-              value={startTime}
-              options={startOptions(startTime).map((time) => ({
-                value: time,
-                label: formatTime(time, language),
-              }))}
-              onChange={setStartTime}
-            />
-            <SheetList
+          <div className="grid grid-cols-2 items-start gap-3">
+            <div className="flex min-w-0 flex-col gap-2">
+              <SheetList
+                label={t('entries.starts')}
+                value={startTime}
+                options={[
+                  ...startOptions(startTime).map((time) => ({
+                    value: time,
+                    label: formatTime(time, language),
+                  })),
+                  { value: customStart, label: t('entries.custom') },
+                ]}
+                onChange={(next) => {
+                  if (next === customStart) return setExactStart(true)
+                  setExactStart(false)
+                  setStartTime(next)
+                }}
+              />
+              {exactStart && (
+                <TimeWheel value={startTime} onChange={setStartTime} />
+              )}
+            </div>
+            <LengthPicker
               label={t('entries.howLong')}
-              value={String(minutes)}
-              options={lengthOptions(minutes).map((length) => ({
-                value: String(length),
-                label: formatDuration(length, language),
-              }))}
-              onChange={(next) => setMinutes(Number(next))}
+              value={minutes}
+              onChange={setMinutes}
             />
           </div>
           <p aria-live="polite" className="text-sm text-muted-foreground">

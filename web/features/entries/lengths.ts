@@ -5,14 +5,36 @@ function clock(minutes: number): string {
   return `${String(hours).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`
 }
 
-/** Every half hour of the day as `HH:MM`, the choices behind an entry's Starts. */
+/** Every half hour of the day as `HH:MM`, the quick choices behind an entry's Starts. */
 export const startTimes: readonly string[] = Array.from(
   { length: minutesPerDay / 30 },
   (_, slot) => clock(slot * 30),
 )
 
-/** The lengths in minutes behind an entry's How long. */
-export const lengths = [15, 30, 60, 90, 120, 180] as const
+/** The quick lengths in minutes behind an entry's How long chips. */
+export const lengths = [30, 60, 120, 180] as const
+
+export const minuteStep = 5
+
+/** The shortest length the steppers reach, since an entry cannot end as it starts. */
+const shortestLength = minuteStep
+
+const longestHour = 23
+
+export const wheelHours: readonly number[] = Array.from(
+  { length: 24 },
+  (_, hour) => hour,
+)
+
+// The assistant can set any minute, so a start's own minute joins in order.
+export function wheelMinutes(current?: number): number[] {
+  const steps = Array.from(
+    { length: 60 / minuteStep },
+    (_, slot) => slot * minuteStep,
+  )
+  if (current === undefined || steps.includes(current)) return steps
+  return [...steps, current].sort((a, b) => a - b)
+}
 
 export interface EntryEnd {
   /** The clock time it ends as `HH:MM`. */
@@ -32,12 +54,27 @@ export function endFor(start: string, minutes: number): EntryEnd {
 }
 
 /**
- * The How long choices, in minutes. An entry's own length joins them in order
- * when it is none of the six, since the assistant can set any length and an
- * edit must not drop it.
+ * The length one stepper press makes, or undefined past 23 hr or under 5 min.
+ * Minutes carry across the hour, an off-step one landing on the step beside it.
  */
-export function lengthOptions(current?: number): number[] {
-  const options: number[] = [...lengths]
-  if (current === undefined || options.includes(current)) return options
-  return [...options, current].sort((a, b) => a - b)
+export function stepLength(
+  minutes: number,
+  part: 'hours' | 'minutes',
+  direction: 1 | -1,
+): number | undefined {
+  const hours = Math.floor(minutes / 60)
+  const rest = minutes % 60
+  let next: number
+  if (part === 'hours') {
+    if (direction === 1 && hours >= longestHour) return undefined
+    next = minutes + direction * 60
+  } else {
+    const landed =
+      direction === 1
+        ? Math.floor(rest / minuteStep) * minuteStep + minuteStep
+        : Math.ceil(rest / minuteStep) * minuteStep - minuteStep
+    if (landed >= 60 && hours >= longestHour) return undefined
+    next = hours * 60 + landed
+  }
+  return next < shortestLength ? undefined : next
 }
