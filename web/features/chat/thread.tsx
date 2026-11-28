@@ -16,6 +16,7 @@ import {
 import { ReplyText } from '@/features/chat/reply-text'
 import { StepLine } from '@/features/chat/step-line'
 import { stepText } from '@/features/chat/step-text'
+import { TripLine } from '@/features/chat/trip-line'
 import {
   isRunning,
   threadItems,
@@ -110,6 +111,10 @@ export function Thread({ chatId, layout }: ThreadProps) {
         covered && 'overflow-y-clip',
       )}
     >
+      <TripLine
+        tripId={thread.data?.chat.tripId}
+        className={panel ? 'shrink-0 px-4 pt-1' : 'pb-2'}
+      />
       {covered && <LiveFade />}
       <div className={cn('relative flex flex-1 flex-col', panel && 'min-h-0')}>
         <div

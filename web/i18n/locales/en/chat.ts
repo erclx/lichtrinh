@@ -12,6 +12,7 @@ export const chat = {
   noTrip: 'Make a trip first, then the assistant can help plan it.',
   allChats: 'All chats',
   panelTitle: 'Chat with the assistant',
+  tripLine: 'Chat about',
   talk: 'Talk to the assistant',
   close: 'Close the chat',
   you: 'You said',

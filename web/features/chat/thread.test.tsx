@@ -11,6 +11,7 @@ import { createMemoryRouter, RouterProvider } from 'react-router'
 import { Thread } from '@/features/chat/thread'
 import { applyLanguage } from '@/i18n/setup'
 import { SessionContext, type SessionValue } from '@/session/session-context'
+import { aTrip } from '@/test/calendar'
 import {
   aChat,
   aMoveChange,
@@ -561,6 +562,22 @@ describe('Thread', () => {
       expect(
         screen.getByRole('button', { name: 'Undo “Sunset boat trip”' }),
       ).toBeInTheDocument()
+    })
+
+    it('names the trip the chat plans above the messages', async () => {
+      chatApi([aUserMessage(), aReply()], {
+        'GET /trips': () =>
+          json({
+            trips: [
+              aTrip({ id: 'trip-hills', name: 'A week on Đồi Sương' }),
+              aTrip({ id: 'trip-river', name: 'Trip to Sông Mây' }),
+            ],
+          }),
+      })
+      renderThread()
+
+      expect(await screen.findByText('Trip to Sông Mây')).toBeInTheDocument()
+      expect(screen.queryByText('A week on Đồi Sương')).toBeNull()
     })
 
     it('draws a saved reply bold and listed, without its asterisks', async () => {

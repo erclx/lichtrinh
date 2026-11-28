@@ -14,6 +14,7 @@ export const chat = {
   noTrip: 'Hãy tạo một chuyến đi trước, rồi trợ lý sẽ giúp lên kế hoạch.',
   allChats: 'Tất cả cuộc trò chuyện',
   panelTitle: 'Trò chuyện với trợ lý',
+  tripLine: 'Trò chuyện về',
   talk: 'Nói chuyện với trợ lý',
   close: 'Đóng khung trò chuyện',
   you: 'Bạn nói',
