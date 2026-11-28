@@ -6,7 +6,14 @@ import { ResizeGrip } from '@/shell/resize-grip'
 
 // Holds the committed width the way the shell does, so each test reads the
 // grip's announced value rather than a callback.
-function Panel({ edge, start }: { edge: 'start' | 'end'; start: number }) {
+interface PanelProps {
+  edge: 'start' | 'end'
+  start: number
+  /** What the page's floor leaves, 240 when it leaves the whole range. */
+  reach?: number
+}
+
+function Panel({ edge, start, reach = 240 }: PanelProps) {
   const [width, setWidth] = useState(start)
   return (
     <ResizeGrip
@@ -14,7 +21,8 @@ function Panel({ edge, start }: { edge: 'start' | 'end'; start: number }) {
       edge={edge}
       width={width}
       min={72}
-      max={240}
+      max={reach}
+      rangeMax={240}
       initial={188}
       controls="panel"
       onPreview={() => {}}
@@ -102,6 +110,36 @@ describe('the grip by keyboard', () => {
     await user.keyboard('{End}')
 
     expect(grip()).toHaveAttribute('aria-valuenow', '240')
+  })
+
+  it('keeps the range end on End when the floor caps the reach', async () => {
+    const user = userEvent.setup()
+    render(<Panel edge="end" start={150} reach={200} />)
+
+    grip().focus()
+    await user.keyboard('{End}')
+
+    expect(grip()).toHaveAttribute('aria-valuenow', '240')
+  })
+
+  it('resets to the default on Enter when the floor caps the reach', async () => {
+    const user = userEvent.setup()
+    render(<Panel edge="end" start={100} reach={150} />)
+
+    grip().focus()
+    await user.keyboard('{Enter}')
+
+    expect(grip()).toHaveAttribute('aria-valuenow', '188')
+  })
+
+  it('stops an arrow at the reach the floor leaves', async () => {
+    const user = userEvent.setup()
+    render(<Panel edge="end" start={190} reach={200} />)
+
+    grip().focus()
+    await user.keyboard('{ArrowRight}')
+
+    expect(grip()).toHaveAttribute('aria-valuenow', '200')
   })
 
   it('resets to the default on Enter and keeps focus', async () => {

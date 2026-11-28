@@ -18,8 +18,10 @@ interface ResizeGripProps {
   edge: 'start' | 'end'
   width: number
   min: number
-  /** The most the panel may take now, which the page's floor can lower. */
+  /** The most a drag or an arrow reaches now, which the page's floor can lower. */
   max: number
+  /** The range's own most, which End keeps even when the floor caps the render. */
+  rangeMax: number
   /** The width Enter and a double-click return to. */
   initial: number
   /** The id of the panel the grip resizes. */
@@ -49,6 +51,7 @@ export function ResizeGrip({
   width,
   min,
   max,
+  rangeMax,
   initial,
   controls,
   onPreview,
@@ -118,9 +121,9 @@ export function ResizeGrip({
       case 'Home':
         return min
       case 'End':
-        return max
+        return rangeMax
       case 'Enter':
-        return clamp(initial)
+        return initial
       default:
         return null
     }
@@ -142,7 +145,7 @@ export function ResizeGrip({
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onLostPointerCapture={onLostPointerCapture}
-      onDoubleClick={() => onCommit(clamp(initial))}
+      onDoubleClick={() => onCommit(initial)}
       onKeyDown={onKeyDown}
       className={cn(
         // 16px on a mouse and 32px under a finger, centered on the border.

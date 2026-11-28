@@ -218,6 +218,7 @@ export function AppShell() {
               width={shownNav}
               min={navPanel.min}
               max={navMax}
+              rangeMax={navPanel.max}
               initial={navPanel.initial}
               controls={navId}
               onPreview={previewNav}
@@ -256,6 +257,7 @@ export function AppShell() {
               width={shownChat}
               min={chatPanel.min}
               max={chatMax}
+              rangeMax={chatPanel.max}
               initial={chatPanel.initial}
               controls={chatId}
               onPreview={previewChat}
