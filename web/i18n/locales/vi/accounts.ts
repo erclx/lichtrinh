@@ -32,6 +32,7 @@ export const accounts = {
   on: 'Bật',
   off: 'Tắt',
   canChatHint: 'Chỉ bật cho người đi.',
+  adminAlwaysChats: 'Quản trị luôn được trò chuyện với trợ lý.',
   language: 'Ngôn ngữ',
   passwordNote: 'Mật khẩu do hệ thống tạo, bạn không cần gõ.',
   create: 'Tạo và lấy mật khẩu',

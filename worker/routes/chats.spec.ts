@@ -116,6 +116,15 @@ describe('POST /api/chats', () => {
     expect(await errorCode(res)).toBe('no_trip')
   })
 
+  it('opens a chat for an admin whose stored flag is off', async () => {
+    const { cookie } = await signedIn({ role: 'admin', canChat: false })
+    await addTrip(cookie)
+
+    const res = await postChat(cookie)
+
+    expect(res.status).toBe(201)
+  })
+
   it('refuses an account that cannot chat', async () => {
     const { cookie } = await signedIn({ canChat: false })
     await addTrip(cookie)
@@ -427,6 +436,24 @@ describe('POST /api/chats/:id/messages', () => {
 
     expect(res.status).toBe(409)
     expect(await errorCode(res)).toBe('id_conflict')
+  })
+
+  it('sends for an admin whose stored flag is off', async () => {
+    const { cookie } = await signedIn({ role: 'admin', canChat: false })
+    await addTrip(cookie)
+    const { chat } = chatRead.parse(await (await postChat(cookie)).json())
+
+    await answeredSend(cookie, chat.id, {
+      id: crypto.randomUUID(),
+      text: 'Invented ask',
+    })
+    const thread = await getThread(cookie, chat.id)
+
+    const { messages } = chatThread.parse(await thread.json())
+    expect(messages.map((message) => message.role)).toEqual([
+      'user',
+      'assistant',
+    ])
   })
 
   it('refuses the next send once the admin turns chat off', async () => {

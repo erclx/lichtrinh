@@ -40,7 +40,8 @@ export const requireAdmin = createMiddleware<AuthEnv>(async (c, next) => {
 })
 
 // Read off the session on every request, so the admin turning chat off
-// refuses the account's next call.
+// refuses the account's next call. The admin role grants chat through
+// `toUser`, so this reads one value for every account.
 export const requireChat = createMiddleware<AuthEnv>(async (c, next) => {
   if (!c.var.user.canChat) {
     return c.json(fail('forbidden', 'Chat is off for this account'), 403)

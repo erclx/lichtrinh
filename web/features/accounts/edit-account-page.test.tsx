@@ -181,6 +181,64 @@ describe('EditAccountPage', () => {
     expect(screen.queryByLabelText('Display name')).not.toBeInTheDocument()
   })
 
+  it('says an admin always chats and sends no chat change on save', async () => {
+    const user = userEvent.setup()
+    const api = fakeApi({
+      ...listed(),
+      'PATCH /admin/users/user-admin': () =>
+        json({ user: { ...admin, displayName: 'Quản trị' } }),
+    })
+    renderEdit('user-admin')
+
+    await user.clear(await screen.findByLabelText('Display name'))
+    await user.type(screen.getByLabelText('Display name'), 'Quản trị')
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+
+    await screen.findByRole('heading', { name: 'Accounts' })
+    expect(api.requests.find(({ method }) => method === 'PATCH')?.body).toEqual(
+      { displayName: 'Quản trị' },
+    )
+  })
+
+  it('hides the chat choice for an admin account', async () => {
+    fakeApi(listed())
+
+    renderEdit('user-admin')
+
+    expect(
+      await screen.findByText('An admin can always chat with the assistant.'),
+    ).toBeVisible()
+    expect(screen.queryByRole('button', { name: 'On' })).not.toBeInTheDocument()
+  })
+
+  // The list reads an admin as chatting whatever its stored flag, so a
+  // demotion sends the choice the form shows rather than leaving it unsaid.
+  it('sends the shown chat choice with a demotion', async () => {
+    const user = userEvent.setup()
+    const otherAdmin = aUser({
+      id: 'user-other',
+      username: 'other',
+      displayName: 'Quản trị khác',
+      role: 'admin',
+      canChat: true,
+    })
+    const api = fakeApi({
+      'GET /auth/me': () => json(admin),
+      'GET /admin/users': () => json({ users: [admin, otherAdmin] }),
+      'PATCH /admin/users/user-other': () =>
+        json({ user: { ...otherAdmin, role: 'member' } }),
+    })
+    renderEdit('user-other')
+
+    await user.click(await screen.findByRole('button', { name: 'Family' }))
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+
+    await screen.findByRole('heading', { name: 'Accounts' })
+    expect(api.requests.find(({ method }) => method === 'PATCH')?.body).toEqual(
+      { role: 'member', canChat: true },
+    )
+  })
+
   it('shows the admin their own role as fixed text', async () => {
     fakeApi(listed())
 
