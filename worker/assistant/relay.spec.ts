@@ -568,6 +568,28 @@ describe('a live piece beside everything else', () => {
   })
 })
 
+describe('a warm while the model loads', () => {
+  it('answers every warm of the model from one warmed, asking the bridge once', async () => {
+    const bridge = await bridgeOnline()
+    const relay = relayOf(env)
+
+    const first = relay.warm('lichtrinh-assistant-gemma')
+    const second = relay.warm('lichtrinh-assistant-gemma')
+    await nextOf(bridge, 'warm')
+    bridge.send({ type: 'warmed', model: 'lichtrinh-assistant-gemma' })
+
+    expect(await first).toBe(true)
+    expect(await second).toBe(true)
+    const third = relay.warm('lichtrinh-assistant')
+    expect(await bridge.next()).toEqual({
+      type: 'warm',
+      model: 'lichtrinh-assistant',
+    })
+    bridge.send({ type: 'warmed', model: 'lichtrinh-assistant' })
+    expect(await third).toBe(true)
+  })
+})
+
 describe('when each service last came up', () => {
   function services() {
     return relayOf(env).services()

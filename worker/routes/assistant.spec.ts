@@ -2,10 +2,13 @@ import { assistantSettings, assistantStatus } from '@shared/assistant.ts'
 import { PROTOCOL_MISMATCH, REPLACED } from '@shared/bridge-frames.ts'
 import { apiError } from '@shared/errors.ts'
 import { contactSettings } from '@shared/settings.ts'
+import { runInDurableObject } from 'cloudflare:test'
 import { env } from 'cloudflare:workers'
 import { afterEach, describe, expect, it } from 'vitest'
 
 import { app } from '../app.ts'
+import type { AssistantRelay } from '../assistant/relay.ts'
+import { relayOf } from '../assistant/relay.ts'
 import { createDb } from '../db/client.ts'
 import { settings } from '../db/schema.ts'
 import type { FakeBridge } from '../test/bridge.ts'
@@ -158,21 +161,71 @@ describe('GET /api/bridge/connect', () => {
 })
 
 describe('POST /api/assistant/warm', () => {
+  function warm(cookie: string) {
+    return app.request('/api/assistant/warm', bare('POST', cookie), env)
+  }
+
+  function setWarmTimeout(ms: number) {
+    return runInDurableObject(relayOf(env), (relay: AssistantRelay) => {
+      relay.warmTimeoutMs = ms
+    })
+  }
+
   it('asks the bridge to load the current model', async () => {
     const { cookie } = await signedIn({ canChat: true })
     const bridge = await bridgeOnline()
 
-    const res = await app.request(
-      '/api/assistant/warm',
-      bare('POST', cookie),
-      env,
-    )
+    const res = warm(cookie)
 
-    expect(res.status).toBe(202)
     expect(await bridge.next()).toEqual({
       type: 'warm',
       model: 'lichtrinh-assistant-gemma',
     })
+    bridge.send({ type: 'warmed', model: 'lichtrinh-assistant-gemma' })
+    expect((await res).status).toBe(202)
+  })
+
+  it('holds its answer while the model loads', async () => {
+    const { cookie } = await signedIn({ canChat: true })
+    const bridge = await bridgeOnline()
+    let answered = false
+
+    const res = Promise.resolve(warm(cookie)).then((response) => {
+      answered = true
+      return response
+    })
+    await bridge.next()
+    // A status read passes through the relay, so the warm had its turn too.
+    await readStatus(cookie)
+
+    expect(answered).toBe(false)
+    bridge.send({ type: 'warmed', model: 'lichtrinh-assistant-gemma' })
+    expect((await res).status).toBe(202)
+  })
+
+  it('answers once its wait runs out on a bridge that never says warmed', async () => {
+    const { cookie } = await signedIn({ canChat: true })
+    const bridge = await bridgeOnline()
+    await setWarmTimeout(50)
+
+    const res = warm(cookie)
+    await bridge.next()
+    const status = (await res).status
+
+    await setWarmTimeout(30_000)
+    expect(status).toBe(202)
+  })
+
+  it('answers assistant_unavailable when the bridge drops mid-load', async () => {
+    const { cookie } = await signedIn({ canChat: true })
+    const bridge = await connectBridge()
+
+    const res = warm(cookie)
+    await bridge.next()
+    await bridge.close()
+
+    expect((await res).status).toBe(503)
+    expect(await errorCode(await res)).toBe('assistant_unavailable')
   })
 
   it('answers assistant_unavailable with no bridge socket', async () => {
@@ -249,12 +302,14 @@ describe('PUT /api/admin/assistant', () => {
     const bridge = await bridgeOnline()
     await putModel(cookie, 'lichtrinh-assistant')
 
-    await app.request('/api/assistant/warm', bare('POST', cookie), env)
+    const res = app.request('/api/assistant/warm', bare('POST', cookie), env)
 
     expect(await bridge.next()).toEqual({
       type: 'warm',
       model: 'lichtrinh-assistant',
     })
+    bridge.send({ type: 'warmed', model: 'lichtrinh-assistant' })
+    expect((await res).status).toBe(202)
   })
 
   it('leaves the contact name in place', async () => {
