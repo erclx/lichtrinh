@@ -13,6 +13,7 @@ import {
   OfflineCard,
   TripGoneCard,
 } from '@/features/chat/notice-card'
+import { ReplyText } from '@/features/chat/reply-text'
 import { StepLine } from '@/features/chat/step-line'
 import { stepText } from '@/features/chat/step-text'
 import {
@@ -245,9 +246,7 @@ function SavedReply({
   return (
     <>
       <span className="sr-only">{t('chat.assistantSaid')}: </span>
-      {message.text !== '' && (
-        <p className="break-words whitespace-pre-wrap">{message.text}</p>
-      )}
+      {message.text !== '' && <ReplyText text={message.text} />}
       {message.changes.length > 0 && (
         <ul className="flex flex-col gap-2">
           {message.changes.map((change) => (
@@ -298,9 +297,7 @@ function LiveReply({
           {t('chat.thinking')}
         </p>
       )}
-      {turn.reply !== '' && (
-        <p className="break-words whitespace-pre-wrap">{turn.reply}</p>
-      )}
+      {turn.reply !== '' && <ReplyText text={turn.reply} />}
       {turn.phase === 'stopped' && (
         <p className="text-sm text-muted-foreground">{t('chat.stopped')}</p>
       )}

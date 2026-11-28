@@ -159,6 +159,22 @@ describe('Thread', () => {
       ).toBeInTheDocument()
     })
 
+    it('draws a streaming reply bold before it saves', async () => {
+      chatApi([], {
+        'POST /chats/chat-today/messages': () =>
+          streamed([{ type: 'delta', text: 'Free on **Sat 17**' }], {
+            open: true,
+          }),
+      })
+      renderThread()
+
+      await send('thu bay con trong khong')
+
+      expect(
+        (await screen.findByText('Sat 17', { ignore: liveRegion })).tagName,
+      ).toBe('STRONG')
+    })
+
     it('shows the reply with one card and Undo per change', async () => {
       const reply = aReply({ changes: [anAddChange(), aMoveChange()] })
       chatApi([], {
@@ -545,6 +561,17 @@ describe('Thread', () => {
       expect(
         screen.getByRole('button', { name: 'Undo “Sunset boat trip”' }),
       ).toBeInTheDocument()
+    })
+
+    it('draws a saved reply bold and listed, without its asterisks', async () => {
+      chatApi([
+        aUserMessage(),
+        aReply({ text: '**Sat 17** coffee\n\n- Pier lunch\n- Night market' }),
+      ])
+      renderThread()
+
+      expect((await screen.findByText('Sat 17')).tagName).toBe('STRONG')
+      expect(screen.getByText('Night market').tagName).toBe('LI')
     })
 
     it('offers Try again on a failed reply that ends the chat', async () => {
