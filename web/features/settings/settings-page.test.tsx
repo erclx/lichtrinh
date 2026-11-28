@@ -4,6 +4,7 @@ import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
 import { applyLanguage } from '@/i18n/setup'
+import { lastUserKey } from '@/session/provider'
 import { aUser, fakeApi, json, offline } from '@/test/fake-api'
 import { renderRoute } from '@/test/render-route'
 
@@ -21,6 +22,47 @@ afterEach(() => {
 })
 
 describe('SettingsPage', () => {
+  it('opens on a card naming the person, their username, role, and chat', async () => {
+    fakeApi({
+      'GET /auth/me': () =>
+        json(
+          aUser({
+            username: 'traveler',
+            displayName: 'Du khách',
+            role: 'member',
+            canChat: true,
+          }),
+        ),
+    })
+
+    renderSettings()
+
+    expect(await screen.findByText('Du khách')).toBeVisible()
+    expect(
+      screen.getByText('Username: traveler · Family · can chat'),
+    ).toBeVisible()
+  })
+
+  it('drops the username from the card offline', async () => {
+    localStorage.setItem(
+      lastUserKey,
+      JSON.stringify({
+        id: 'user-traveler',
+        displayName: 'Du khách',
+        role: 'member',
+        canChat: false,
+        language: 'en',
+      }),
+    )
+    fakeApi({ 'GET /auth/me': offline })
+
+    renderSettings()
+
+    expect(await screen.findByText('Du khách')).toBeVisible()
+    expect(screen.getByText('Family')).toBeVisible()
+    expect(screen.queryByText(/Username/)).not.toBeInTheDocument()
+  })
+
   it('signs out to the sign-in card', async () => {
     const user = userEvent.setup()
     const api = fakeApi({
