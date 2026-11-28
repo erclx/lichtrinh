@@ -1,4 +1,12 @@
-import { useEffect, useRef, useState } from 'react'
+import {
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from 'react'
+import { useTranslation } from 'react-i18next'
 import { Outlet, useLocation, useMatch } from 'react-router'
 
 import { ChatDock } from '@/features/chat/chat-dock'
@@ -9,6 +17,17 @@ import { OfflineCard } from '@/offline/offline-card'
 import { useSession } from '@/session/session-context'
 import { visibleDestinations } from '@/shell/destinations'
 import { Rail, Sidebar, Tabs } from '@/shell/nav'
+import {
+  chatPanel,
+  fitPanels,
+  narrowNavBelow,
+  navPanel,
+  pageFloor,
+  type PanelRange,
+  readWidth,
+  storeWidth,
+} from '@/shell/panel-width'
+import { ResizeGrip } from '@/shell/resize-grip'
 import { TopBar } from '@/shell/top-bar'
 import { takeRelease } from '@/update/take-release'
 
@@ -33,17 +52,47 @@ function storeFlag(key: string, value: boolean) {
   }
 }
 
+function subscribeResize(onChange: () => void) {
+  window.addEventListener('resize', onChange)
+  return () => window.removeEventListener('resize', onChange)
+}
+
+function useViewportWidth(): number {
+  return useSyncExternalStore(
+    subscribeResize,
+    () => window.innerWidth,
+    () => 0,
+  )
+}
+
+// A drag paints through these with no render, and every render repaints them
+// from state, so the two ways never disagree after a commit.
+function paintNav(frame: HTMLElement, width: number) {
+  frame.style.setProperty('--nav-width', `${width}px`)
+  frame.toggleAttribute('data-nav-narrow', width < narrowNavBelow)
+}
+
+function paintChat(frame: HTMLElement, width: number) {
+  frame.style.setProperty('--chat-width', `${width}px`)
+}
+
 /**
  * The frame around every signed-in page, owning the nav, the top bar, the
  * `main` landmark, and the gutters, plus the chat dock, sheet, and Talk bar
  * for an account that can chat. A page renders only into the outlet.
  */
 export function AppShell() {
+  const { t } = useTranslation()
   const { user } = useSession()
   const online = useOnline()
   const [navHidden, setNavHidden] = useState(() => readFlag(navHiddenKey))
   const [chatClosed, setChatClosed] = useState(() => readFlag(chatClosedKey))
   const [sheetOpen, setSheetOpen] = useState(false)
+  const [navWidth, setNavWidth] = useState(() => readWidth(navPanel))
+  const [chatWidth, setChatWidth] = useState(() => readWidth(chatPanel))
+  const frameRef = useRef<HTMLDivElement>(null)
+  const navId = useId()
+  const chatId = useId()
   const hideRef = useRef<HTMLButtonElement>(null)
   const showRef = useRef<HTMLButtonElement>(null)
   const talkRef = useRef<HTMLButtonElement>(null)
@@ -60,6 +109,49 @@ export function AppShell() {
   const chat = user?.canChat === true && !onChats
   const dockOpen = chat && wide && !chatClosed
   const sheetShown = chat && roomy && !wide && sheetOpen
+
+  const viewport = useViewportWidth()
+  const fitted = fitPanels({
+    nav: navHidden ? null : navWidth,
+    chat: dockOpen ? chatWidth : null,
+    viewport,
+  })
+  const shownNav = fitted.nav ?? navWidth
+  const shownChat = fitted.chat ?? chatWidth
+  // Each grip may take what the page's floor leaves beside the other panel.
+  const room = viewport - pageFloor
+  const navMax = Math.max(
+    navPanel.min,
+    Math.min(navPanel.max, room - (dockOpen ? chatPanel.min : 0)),
+  )
+  const chatMax = Math.max(
+    chatPanel.min,
+    Math.min(chatPanel.max, room - (fitted.nav ?? 0)),
+  )
+
+  useLayoutEffect(() => {
+    const frame = frameRef.current
+    if (frame === null) return
+    paintNav(frame, shownNav)
+    paintChat(frame, shownChat)
+  }, [shownNav, shownChat])
+
+  function previewNav(width: number) {
+    if (frameRef.current !== null) paintNav(frameRef.current, width)
+  }
+
+  function previewChat(width: number) {
+    if (frameRef.current !== null) paintChat(frameRef.current, width)
+  }
+
+  function commitWidth(
+    range: PanelRange,
+    set: (width: number) => void,
+    width: number,
+  ) {
+    storeWidth(range, width)
+    set(width)
+  }
 
   // A new screen cuts off no reading, so a tapped page follows a release here.
   useEffect(() => {
@@ -108,12 +200,31 @@ export function AppShell() {
   const header = visible.find(({ placement }) => placement === 'header')
 
   return (
-    <div className="flex min-h-svh flex-col bg-background text-foreground min-[480px]:flex-row">
+    <div
+      ref={frameRef}
+      className="flex min-h-svh flex-col bg-background text-foreground min-[480px]:flex-row"
+    >
       {!navHidden && (
         <Sidebar
+          id={navId}
           destinations={nav}
           onHide={() => toggleNav(true)}
           hideRef={hideRef}
+          narrow={shownNav < narrowNavBelow}
+          grip={
+            <ResizeGrip
+              label={t('shell.resizeNav')}
+              edge="end"
+              width={shownNav}
+              min={navPanel.min}
+              max={navMax}
+              rangeMax={navPanel.max}
+              initial={navPanel.initial}
+              controls={navId}
+              onPreview={previewNav}
+              onCommit={(width) => commitWidth(navPanel, setNavWidth, width)}
+            />
+          }
         />
       )}
       <Rail destinations={nav} />
@@ -134,7 +245,27 @@ export function AppShell() {
           <TalkBar onOpenPanel={openChat} talkRef={talkRef} />
         )}
       </div>
-      {dockOpen && <ChatDock variant="dock" onClose={closeChat} />}
+      {dockOpen && (
+        <ChatDock
+          id={chatId}
+          variant="dock"
+          onClose={closeChat}
+          grip={
+            <ResizeGrip
+              label={t('shell.resizeChat')}
+              edge="start"
+              width={shownChat}
+              min={chatPanel.min}
+              max={chatMax}
+              rangeMax={chatPanel.max}
+              initial={chatPanel.initial}
+              controls={chatId}
+              onPreview={previewChat}
+              onCommit={(width) => commitWidth(chatPanel, setChatWidth, width)}
+            />
+          }
+        />
+      )}
       {sheetShown && <ChatDock variant="sheet" onClose={closeChat} />}
       {/* Three tabs fit a 320 wide phone, so the admin reaches Accounts from
           Settings there, as the admin frames draw it. A chat's page keeps the

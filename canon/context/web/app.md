@@ -44,6 +44,8 @@ Holds the frame around every signed-in page, built against `canon/design/shell/`
 
 - `app-shell.tsx` owns the `main` landmark and the breakpoints, phone under 480, tablet to 1023, and desktop from 1024, plus the chat places
 - `nav.tsx` draws the desktop sidebar, the tablet rail, and the phone tabs, and a new place is one entry in `destinations.ts`, never markup there
+- `panel-width.ts` holds each resizable panel's range, the page floor, and the widths kept on the device, and `resize-grip.tsx` is the one grip on both desktop panel edges
+- A drag paints the frame's `--nav-width`, `--chat-width`, and `data-nav-narrow` with no render, so the sidebar's icon-only form is styled from that attribute, not from state
 - A page renders its own `page-header.tsx` and content
 
 ### `web/features/`

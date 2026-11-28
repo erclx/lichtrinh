@@ -60,7 +60,8 @@ Calm, compact, and plain for an older traveler reading on an iPhone. Near-black 
 ## Spacing
 
 - Every control's hit area reaches `--spacing-target`, and a control drawn smaller pads out to it, as the header's language and settings controls do on phone.
-- A day cell in a month is the one exception, at about 35 to 44px, since seven columns cannot fit wider on a phone.
+- A day cell in a month is an exception, at about 35 to 44px, since seven columns cannot fit wider on a phone.
+- A panel's resize grip is the other, a 16px strip on a mouse and 32px under a finger.
 
 ## Layout
 
