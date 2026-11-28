@@ -7,6 +7,7 @@ import { LoadFailed } from '@/components/load-failed'
 import { ChangeCard } from '@/features/chat/change-card'
 import { useContact, useStartChat, useThread } from '@/features/chat/chat-api'
 import { Composer } from '@/features/chat/composer'
+import { LoadingLine } from '@/features/chat/loading-line'
 import {
   FailedCard,
   OfflineCard,
@@ -53,7 +54,7 @@ export function Thread({ chatId, layout }: ThreadProps) {
   const thread = useThread(chatId, unsavedSend(turn))
   const contact = useContact()
   const admin = useSession().user?.role === 'admin'
-  const { online, voiceOnline } = useAssistantStatus()
+  const { online, voiceOnline, loading } = useAssistantStatus()
   // Without it, whether the workspace PC is off is unknown.
   const connected = useOnline()
   const start = useStartChat()
@@ -62,6 +63,8 @@ export function Thread({ chatId, layout }: ThreadProps) {
   const covered = liveWords !== ''
   const offline = online === false
   const running = turn !== null && isRunning(turn)
+  // The offline card and the row's own wait already say more.
+  const showLoading = loading && !offline && connected
 
   // The dock and sheet follow the newest chat, so only the page navigates.
   function startChat() {
@@ -188,11 +191,13 @@ export function Thread({ chatId, layout }: ThreadProps) {
       <div
         ref={foot}
         className={cn(
+          'flex flex-col gap-2',
           panel
             ? 'border-t-[1.5px] border-border p-4'
             : 'sticky bottom-0 bg-background pt-2 pb-[max(16px,env(safe-area-inset-bottom))]',
         )}
       >
+        {showLoading && <LoadingLine />}
         <div className="relative">
           {covered && <LiveWords text={liveWords} layout={layout} />}
           <Composer
@@ -200,6 +205,7 @@ export function Thread({ chatId, layout }: ThreadProps) {
             offline={offline}
             connected={connected}
             voiceOnline={voiceOnline}
+            loading={showLoading}
             empty={!thread.isPending && items.length === 0}
             contactName={contact.data ?? null}
             admin={admin}

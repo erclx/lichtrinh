@@ -24,6 +24,8 @@ export const chat = {
   messagePlaceholder: 'Nhắn tin…',
   workingPlaceholder: 'Trợ lý đang làm…',
   offlinePlaceholder: 'Trợ lý đang tắt',
+  loading: 'Đang khởi động trợ lý… lần đầu mất vài giây',
+  loadingPlaceholder: 'Bạn vẫn gõ được, trợ lý trả lời khi sẵn sàng',
   send: 'Gửi',
   stop: 'Dừng',
   thinking: 'Đang nghĩ…',

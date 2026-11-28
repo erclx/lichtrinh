@@ -22,6 +22,8 @@ export const chat = {
   messagePlaceholder: 'Message…',
   workingPlaceholder: 'The assistant is working…',
   offlinePlaceholder: 'Assistant offline',
+  loading: 'Starting the assistant… the first time takes a few seconds',
+  loadingPlaceholder: 'You can still type, it answers once ready',
   send: 'Send',
   stop: 'Stop',
   thinking: 'Thinking…',

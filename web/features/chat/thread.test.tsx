@@ -4,7 +4,7 @@ import type { AssistantStatus } from '@shared/assistant.ts'
 import type { User } from '@shared/auth.ts'
 import type { ChatEvent, ChatMessage } from '@shared/chats.ts'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 
@@ -306,6 +306,122 @@ describe('Thread', () => {
       await vi.waitFor(() =>
         expect(router.state.location.pathname).toBe(`/chats/${id}`),
       )
+    })
+  })
+
+  describe('the model loading', () => {
+    const loadingText =
+      'Starting the assistant… the first time takes a few seconds'
+
+    beforeEach(() => {
+      vi.useFakeTimers({ shouldAdvanceTime: true })
+    })
+
+    afterEach(() => {
+      vi.runOnlyPendingTimers()
+      vi.useRealTimers()
+    })
+
+    function heldWarm() {
+      let answer: (response: Response) => void = () => undefined
+      const route = () =>
+        new Promise<Response>((resolve) => {
+          answer = resolve
+        })
+      return { route, answer: (response: Response) => answer(response) }
+    }
+
+    async function warmAsked(requests: { path: string }[]) {
+      await vi.waitFor(() => {
+        expect(requests.map((request) => request.path)).toContain(
+          '/assistant/warm',
+        )
+      })
+    }
+
+    it('shows the line once the warm runs past a second and clears it when the warm returns', async () => {
+      const warm = heldWarm()
+      const { requests } = chatApi([], { 'POST /assistant/warm': warm.route })
+      renderThread()
+      await warmAsked(requests)
+
+      expect(screen.queryByText(loadingText)).toBeNull()
+      await vi.advanceTimersByTimeAsync(1_000)
+      expect(await screen.findByText(loadingText)).toBeInTheDocument()
+      expect(screen.getByLabelText('Message the assistant')).toHaveAttribute(
+        'placeholder',
+        'You can still type, it answers once ready',
+      )
+
+      warm.answer(new Response(null, { status: 202 }))
+      await waitFor(() => {
+        expect(screen.queryByText(loadingText)).toBeNull()
+      })
+      expect(screen.getByLabelText('Message the assistant')).toHaveAttribute(
+        'placeholder',
+        'Message…',
+      )
+    })
+
+    it('shows nothing for a warm that returns inside a second', async () => {
+      const { requests } = chatApi([])
+      renderThread()
+      await warmAsked(requests)
+
+      await vi.advanceTimersByTimeAsync(1_500)
+
+      expect(screen.queryByText(loadingText)).toBeNull()
+    })
+
+    it('clears the line when the warm fails', async () => {
+      const warm = heldWarm()
+      const { requests } = chatApi([], { 'POST /assistant/warm': warm.route })
+      renderThread()
+      await warmAsked(requests)
+      await vi.advanceTimersByTimeAsync(1_000)
+      await screen.findByText(loadingText)
+
+      warm.answer(failure('assistant_unavailable', 503))
+
+      await waitFor(() => {
+        expect(screen.queryByText(loadingText)).toBeNull()
+      })
+    })
+
+    it('sends one warm for the dock and the sheet mounted together', async () => {
+      const { requests } = chatApi([])
+      const client = new QueryClient({
+        defaultOptions: {
+          queries: { retry: false },
+          mutations: { retry: false },
+        },
+      })
+      render(
+        <SessionContext value={aSession(aUser({ canChat: true }))}>
+          <QueryClientProvider client={client}>
+            <RouterProvider
+              router={createMemoryRouter([
+                {
+                  path: '/',
+                  element: (
+                    <>
+                      <Thread chatId="chat-today" layout="panel" />
+                      <Thread chatId="chat-today" layout="panel" />
+                    </>
+                  ),
+                },
+              ])}
+            />
+          </QueryClientProvider>
+        </SessionContext>,
+      )
+      await warmAsked(requests)
+
+      await vi.advanceTimersByTimeAsync(1_500)
+
+      expect(
+        requests.filter((request) => request.path === '/assistant/warm'),
+      ).toHaveLength(1)
     })
   })
 
