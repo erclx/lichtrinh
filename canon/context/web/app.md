@@ -25,8 +25,8 @@ Holds the React entry and the route table. `main.tsx` loads `web/i18n/setup.ts` 
 Holds the translation layer every screen reads its copy through, on i18next and react-i18next, with one `translation` namespace.
 
 - `locales/en/` is the shape source, one file per copy block plus one line in its `index.ts`, and each `locales/vi/` block satisfies its slice of `Messages`, so a key in one alone fails `tsc`
-- `language.ts` picks a device choice first, then the account's, then Vietnamese in production and English in development, and never the browser's
-- `setup.ts` keeps `<html lang>` in step, and its `chooseLanguage` stores a press while `applyLanguage` never does
+- `language.ts` picks at boot from the device choice, which holds the last language applied, then Vietnamese in production and English in development, and never the browser's
+- `setup.ts` keeps `<html lang>` in step, and its `chooseLanguage` stores a press or an account's language while `applyLanguage` never stores
 - `format.ts` holds the `Intl` formatters, each taking the language from `useLanguage()`, and formats a `YYYY-MM-DD` day in UTC so the device zone never moves it
 
 ### `web/session/`
@@ -35,7 +35,7 @@ Holds app-wide sign-in state, the role `web/i18n/` holds for language, so a feat
 
 - `provider.tsx` loads `GET /api/auth/me` and keeps `loading`, `signed-out`, `signed-in`, `unreachable`, or `offline`, the last two kept apart so an offline person is not signed out
 - `offline` is a lost answer on a device remembering `lichtrinh.lastUser`, and every way to `signed-out` forgets that person and calls `onSignedOut`, which clears the saved plan
-- `session-context.ts` exports `useSession()`, and the account's language applies only where the device holds no stored choice
+- `session-context.ts` exports `useSession()`, and a set account language applies on every signed-in and offline load and is stored as the device choice, so a sign-in page press holds only until sign-in
 - `gate.tsx` renders the sign-in card, the retry page, or the shell at the path asked for, and `require-admin.tsx` shows a member the not-found page
 
 ### `web/shell/`

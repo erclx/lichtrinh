@@ -346,8 +346,9 @@ describe('the account language', () => {
     expect(i18n.language).toBe('vi')
   })
 
-  it('applies the account language at sign-in without storing it', async () => {
+  it('applies the account language over a stored press at sign-in', async () => {
     const user = userEvent.setup()
+    storeLanguage('en')
     fakeApi({
       'GET /auth/me': () => failure('unauthenticated', 401),
       'POST /auth/sign-in': () => json(aUser({ language: 'vi' })),
@@ -359,17 +360,20 @@ describe('the account language', () => {
     await screen.findByText('status: signed-in')
 
     expect(i18n.language).toBe('vi')
-    expect(readStoredLanguage()).toBeNull()
+    expect(readStoredLanguage()).toBe('vi')
   })
 
-  it('keeps the device choice over the account language', async () => {
+  // Stored too, so the next boot paints the account's language before
+  // the session answers.
+  it('applies the account language over the device choice on a reload', async () => {
     storeLanguage('en')
     fakeApi({ 'GET /auth/me': () => json(aUser({ language: 'vi' })) })
 
     renderSession()
     await screen.findByText('status: signed-in')
 
-    expect(i18n.language).toBe('en')
+    expect(i18n.language).toBe('vi')
+    expect(readStoredLanguage()).toBe('vi')
   })
 
   it('keeps the current language for an account with none set', async () => {

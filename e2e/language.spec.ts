@@ -1,5 +1,9 @@
 import { expect, test } from '@playwright/test'
 
+import { FIXTURE_ACCOUNTS } from '../scripts/seed'
+
+const fixtureAdmin = FIXTURE_ACCOUNTS.find(({ role }) => role === 'admin')
+
 test('a language chosen on the device survives a reload', async ({ page }) => {
   await page.goto('/')
   await expect(page.locator('html')).toHaveAttribute('lang', 'en')
@@ -13,6 +17,28 @@ test('a language chosen on the device survives a reload', async ({ page }) => {
   await expect(
     page.getByRole('button', { name: 'VI Tiếng Việt' }),
   ).toHaveAttribute('aria-pressed', 'true')
+})
+
+test('the account language wins over a sign-in page press, through a reload', async ({
+  page,
+}) => {
+  if (fixtureAdmin === undefined) throw new Error('The seed holds no admin')
+  expect(fixtureAdmin.language).toBe('en')
+  await page.goto('/')
+  await page.getByRole('button', { name: 'VI Tiếng Việt' }).click()
+  await expect(page.locator('html')).toHaveAttribute('lang', 'vi')
+
+  await page.getByLabel('Tên đăng nhập').fill(fixtureAdmin.username)
+  await page.getByLabel('Mật khẩu', { exact: true }).fill(fixtureAdmin.password)
+  await page.getByRole('button', { name: 'Đăng nhập' }).click()
+
+  await expect(page.getByRole('heading', { name: 'Today' })).toBeVisible()
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en')
+
+  await page.reload()
+
+  await expect(page.getByRole('heading', { name: 'Today' })).toBeVisible()
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en')
 })
 
 test.describe('the pressed language keeps its fill under the pointer', () => {
