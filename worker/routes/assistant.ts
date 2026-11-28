@@ -23,8 +23,9 @@ export const assistantRoutes = new Hono<AuthEnv>()
     )
     return c.json(body)
   })
-  // Warms the speech model beside the assistant's, since a press of the
-  // talk button comes before the send. Voice being off refuses nothing here.
+  // Answers once the model loads or the relay stops waiting, so the app can
+  // show the load. Warms speech beside it, since the talk press comes first,
+  // and voice being off refuses nothing.
   .post('/assistant/warm', requireChat, async (c) => {
     const db = createDb(c.env.DB)
     const relay = relayOf(c.env)
@@ -32,10 +33,11 @@ export const assistantRoutes = new Hono<AuthEnv>()
       readModel(db),
       readVoiceModel(db),
     ])
-    if (!(await relay.warm(model))) {
-      return refuse(c, 'assistant_unavailable')
-    }
-    await relay.warmVoice(voiceModelFor(spokenLanguage(c.var.user), picked))
+    const [loaded] = await Promise.all([
+      relay.warm(model),
+      relay.warmVoice(voiceModelFor(spokenLanguage(c.var.user), picked)),
+    ])
+    if (!loaded) return refuse(c, 'assistant_unavailable')
     return c.body(null, 202)
   })
   // The contact route owns its own key in the same table, so each upsert

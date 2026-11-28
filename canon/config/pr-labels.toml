@@ -6,6 +6,7 @@ tooling = { color = "8c959f", paths = [
   ".github/",
   ".husky/",
   "scripts/",
+  "panel/server/",
   ".gitignore",
   ".lintstagedrc",
   ".oxfmtrc.json",

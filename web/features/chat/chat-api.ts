@@ -16,6 +16,8 @@ export const chatKeys = {
   list: () => ['chat', 'list'] as const,
   thread: (id: string) => ['chat', 'thread', id] as const,
   status: () => ['chat', 'status'] as const,
+  // A mutation's key, never read from the query cache.
+  warm: () => ['chat', 'warm'] as const,
   contact: () => ['chat', 'contact'] as const,
 }
 

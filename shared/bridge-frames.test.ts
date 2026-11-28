@@ -130,3 +130,17 @@ describe('a transcribe across two ages of bridge', () => {
     expect(readFrame(downFrame, JSON.stringify(named))).toEqual(named)
   })
 })
+
+describe('the warmed frame', () => {
+  it('carries the model whose load ended up', () => {
+    const frame = { type: 'warmed', model: 'lichtrinh-assistant-gemma' }
+
+    expect(readFrame(upFrame, JSON.stringify(frame))).toEqual(frame)
+  })
+
+  it('drops one naming a model the app does not offer', () => {
+    const frame = JSON.stringify({ type: 'warmed', model: 'invented-model' })
+
+    expect(readFrame(upFrame, frame)).toBeUndefined()
+  })
+})

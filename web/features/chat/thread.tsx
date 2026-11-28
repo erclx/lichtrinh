@@ -7,13 +7,16 @@ import { LoadFailed } from '@/components/load-failed'
 import { ChangeCard } from '@/features/chat/change-card'
 import { useContact, useStartChat, useThread } from '@/features/chat/chat-api'
 import { Composer } from '@/features/chat/composer'
+import { LoadingLine } from '@/features/chat/loading-line'
 import {
   FailedCard,
   OfflineCard,
   TripGoneCard,
 } from '@/features/chat/notice-card'
+import { ReplyText } from '@/features/chat/reply-text'
 import { StepLine } from '@/features/chat/step-line'
 import { stepText } from '@/features/chat/step-text'
+import { TripLine } from '@/features/chat/trip-line'
 import {
   isRunning,
   threadItems,
@@ -53,7 +56,7 @@ export function Thread({ chatId, layout }: ThreadProps) {
   const thread = useThread(chatId, unsavedSend(turn))
   const contact = useContact()
   const admin = useSession().user?.role === 'admin'
-  const { online, voiceOnline } = useAssistantStatus()
+  const { online, voiceOnline, loading } = useAssistantStatus()
   // Without it, whether the workspace PC is off is unknown.
   const connected = useOnline()
   const start = useStartChat()
@@ -62,6 +65,8 @@ export function Thread({ chatId, layout }: ThreadProps) {
   const covered = liveWords !== ''
   const offline = online === false
   const running = turn !== null && isRunning(turn)
+  // The offline card and the row's own wait already say more.
+  const showLoading = loading && !offline && connected
 
   // The dock and sheet follow the newest chat, so only the page navigates.
   function startChat() {
@@ -106,6 +111,10 @@ export function Thread({ chatId, layout }: ThreadProps) {
         covered && 'overflow-y-clip',
       )}
     >
+      <TripLine
+        tripId={thread.data?.chat.tripId}
+        className={panel ? 'shrink-0 px-4 pt-1' : 'pb-2'}
+      />
       {covered && <LiveFade />}
       <div className={cn('relative flex flex-1 flex-col', panel && 'min-h-0')}>
         <div
@@ -188,11 +197,13 @@ export function Thread({ chatId, layout }: ThreadProps) {
       <div
         ref={foot}
         className={cn(
+          'flex flex-col gap-2',
           panel
             ? 'border-t-[1.5px] border-border p-4'
             : 'sticky bottom-0 bg-background pt-2 pb-[max(16px,env(safe-area-inset-bottom))]',
         )}
       >
+        {showLoading && <LoadingLine />}
         <div className="relative">
           {covered && <LiveWords text={liveWords} layout={layout} />}
           <Composer
@@ -200,6 +211,7 @@ export function Thread({ chatId, layout }: ThreadProps) {
             offline={offline}
             connected={connected}
             voiceOnline={voiceOnline}
+            loading={showLoading}
             empty={!thread.isPending && items.length === 0}
             contactName={contact.data ?? null}
             admin={admin}
@@ -239,9 +251,7 @@ function SavedReply({
   return (
     <>
       <span className="sr-only">{t('chat.assistantSaid')}: </span>
-      {message.text !== '' && (
-        <p className="break-words whitespace-pre-wrap">{message.text}</p>
-      )}
+      {message.text !== '' && <ReplyText text={message.text} />}
       {message.changes.length > 0 && (
         <ul className="flex flex-col gap-2">
           {message.changes.map((change) => (
@@ -292,9 +302,7 @@ function LiveReply({
           {t('chat.thinking')}
         </p>
       )}
-      {turn.reply !== '' && (
-        <p className="break-words whitespace-pre-wrap">{turn.reply}</p>
-      )}
+      {turn.reply !== '' && <ReplyText text={turn.reply} />}
       {turn.phase === 'stopped' && (
         <p className="text-sm text-muted-foreground">{t('chat.stopped')}</p>
       )}

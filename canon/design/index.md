@@ -1,12 +1,12 @@
 ---
 title: Design references
 description: The accepted design frames a build matches, grouped by app part, with the code each group governs
-subtitle: Each group holds accepted frames a build matches, light and dark, and its file beside the folder names the code it governs. Load the `design-record` skill before adding, redrawing, or removing a reference, since it rewrites this list from the group files.
+subtitle: The design record is frozen, so its frames are a snapshot of the original design, and where they differ from the app, the app and `canon/DESIGN.md` win. Each group holds accepted frames a build matches, light and dark, and its file beside the folder names the code it governs. Load the `design-record` skill before adding, redrawing, or removing a reference, since it rewrites this list from the group files.
 ---
 
 # Design references
 
-Each group holds accepted frames a build matches, light and dark, and its file beside the folder names the code it governs. Load the `design-record` skill before adding, redrawing, or removing a reference, since it rewrites this list from the group files.
+The design record is frozen, so its frames are a snapshot of the original design, and where they differ from the app, the app and `canon/DESIGN.md` win. Each group holds accepted frames a build matches, light and dark, and its file beside the folder names the code it governs. Load the `design-record` skill before adding, redrawing, or removing a reference, since it rewrites this list from the group files.
 
 - [Budget](budget.md): A trip's estimated cost and the history of what changed it
 - [Chat](chat.md): The list of conversations and one thread with the assistant

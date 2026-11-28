@@ -10,7 +10,7 @@
     <style>
       :root {
         color-scheme: light;
-        --radius: 18px;
+        --radius: 11px;
         --background: #f8f8fc;
         --foreground: #1f1d33;
         --card: #ffffff;
@@ -43,25 +43,25 @@
       }
       :root[data-theme='dark'] {
         color-scheme: dark;
-        --background: #121220;
-        --foreground: #f1f0fb;
-        --card: #1b1b2c;
-        --card-foreground: #f1f0fb;
-        --popover: #1b1b2c;
-        --popover-foreground: #f1f0fb;
-        --primary: #f1f0fb;
-        --primary-foreground: #121220;
-        --secondary: #1f1f31;
-        --secondary-foreground: #f1f0fb;
-        --muted: #26263b;
-        --muted-foreground: #b0aecb;
-        --accent: #26263b;
-        --accent-foreground: #f1f0fb;
-        --destructive: #f1f0fb;
-        --border: #34344f;
-        --input: #34344f;
-        --ring: #f1f0fb;
-        --now: #302a58;
+        --background: #1c1c1e;
+        --foreground: #f5f5f7;
+        --card: #2c2c2e;
+        --card-foreground: #f5f5f7;
+        --popover: #2c2c2e;
+        --popover-foreground: #f5f5f7;
+        --primary: #f5f5f7;
+        --primary-foreground: #1c1c1e;
+        --secondary: #2c2c2e;
+        --secondary-foreground: #f5f5f7;
+        --muted: #3a3a3c;
+        --muted-foreground: #aeaeb2;
+        --accent: #3a3a3c;
+        --accent-foreground: #f5f5f7;
+        --destructive: #f5f5f7;
+        --border: #3a3a3c;
+        --input: #3a3a3c;
+        --ring: #f5f5f7;
+        --now: #2f2c48;
         --food: #5b3a26;
         --food-ink: #ffd2b3;
         --sights: #5a2c40;
@@ -89,7 +89,7 @@
       body {
         background: var(--background);
         color: var(--foreground);
-        font: 400 21px/1.4 Nunito;
+        font: 400 16px/1.4 Nunito;
         font-variant-numeric: tabular-nums;
         overflow: hidden;
       }
@@ -131,7 +131,7 @@
         flex-direction: column;
       }
       .sm {
-        font-size: 18px;
+        font-size: 14px;
         line-height: 1.4;
       }
       .mut {
@@ -141,33 +141,33 @@
         font-weight: 800;
       }
       .side {
-        width: 248px;
+        width: 189px;
         flex: none;
         border-right: 1.5px solid var(--border);
-        padding: 12px;
+        padding: 9px;
         display: flex;
         flex-direction: column;
-        gap: 8px;
+        gap: 6px;
       }
       .brand {
         display: flex;
-        gap: 10px;
+        gap: 8px;
         align-items: center;
         font-weight: 800;
-        font-size: 22px;
+        font-size: 17px;
         white-space: nowrap;
       }
       .side .brand {
-        padding: 0 8px 12px;
-        min-height: 56px;
+        padding: 0 6px 9px;
+        min-height: 43px;
       }
       .ni {
         display: flex;
         align-items: center;
-        gap: 14px;
-        min-height: 64px;
-        padding: 0 18px;
-        border-radius: 22px;
+        gap: 11px;
+        min-height: 49px;
+        padding: 0 14px;
+        border-radius: 17px;
         font-weight: 800;
         color: var(--muted-foreground);
       }
@@ -179,39 +179,39 @@
       }
       .hide {
         margin-top: auto;
-        min-height: 64px;
-        border-radius: 18px;
+        min-height: 49px;
+        border-radius: 14px;
         background: var(--muted);
         display: flex;
-        gap: 8px;
+        gap: 6px;
         align-items: center;
         justify-content: center;
-        font-size: 18px;
+        font-size: 14px;
         font-weight: 800;
       }
       .rail {
-        width: 112px;
+        width: 85px;
         flex: none;
         border-right: 1.5px solid var(--border);
-        padding: 12px 8px;
+        padding: 9px 6px;
         display: flex;
         flex-direction: column;
-        gap: 8px;
+        gap: 6px;
       }
       .rail .brand {
         justify-content: center;
-        min-height: 56px;
-        padding-bottom: 12px;
+        min-height: 43px;
+        padding-bottom: 9px;
       }
       .ri {
-        min-height: 76px;
-        border-radius: 22px;
+        min-height: 58px;
+        border-radius: 17px;
         display: flex;
         flex-direction: column;
         align-items: center;
         justify-content: center;
-        gap: 4px;
-        font-size: 18px;
+        gap: 3px;
+        font-size: 14px;
         font-weight: 800;
         color: var(--muted-foreground);
       }
@@ -227,32 +227,32 @@
         flex: none;
         display: flex;
         align-items: center;
-        gap: 8px;
-        padding: 10px 40px;
+        gap: 6px;
+        padding: 8px 40px;
       }
       .w834 .top {
-        padding: 10px 32px;
+        padding: 8px 32px;
       }
       .w390 .top {
-        padding: 10px 16px;
+        padding: 8px 16px;
       }
       .top .r {
         margin-left: auto;
         display: flex;
-        gap: 8px;
+        gap: 6px;
       }
       .seg {
         display: flex;
-        border-radius: 999px;
-        padding: 4px;
+        border-radius: calc(var(--radius) + 3px);
+        padding: 3px;
         background: var(--muted);
       }
       .seg button {
-        min-width: 64px;
-        height: 64px;
-        border-radius: 999px;
+        min-width: 49px;
+        height: 49px;
+        border-radius: var(--radius);
         font-weight: 800;
-        font-size: 22px;
+        font-size: 17px;
         color: var(--muted-foreground);
         text-align: center;
       }
@@ -261,8 +261,8 @@
         color: var(--primary-foreground);
       }
       .cir {
-        width: 64px;
-        height: 64px;
+        width: 49px;
+        height: 49px;
         border-radius: 50%;
         background: var(--muted);
         display: inline-flex;
@@ -281,49 +281,49 @@
         flex: 1;
         min-height: 0;
         overflow-y: auto;
-        padding: 0 40px 24px;
+        padding: 0 40px 18px;
       }
       .w834 .scroll {
-        padding: 0 32px 24px;
+        padding: 0 32px 18px;
       }
       .w390 .scroll {
-        padding: 0 16px 24px;
+        padding: 0 16px 18px;
       }
       .wrap {
-        max-width: 760px;
+        max-width: 579px;
         margin: 0 auto;
       }
       .back {
         display: inline-flex;
-        min-height: 64px;
+        min-height: 49px;
         align-items: center;
-        gap: 10px;
+        gap: 8px;
         font-weight: 800;
       }
       h1 {
-        font-size: 34px;
+        font-size: 26px;
         line-height: 1.15;
         font-weight: 800;
-        padding-bottom: 12px;
+        padding-bottom: 9px;
       }
       .addr {
         display: flex;
         justify-content: flex-end;
-        padding-top: 8px;
+        padding-top: 6px;
       }
       .add {
-        height: 64px;
-        border-radius: 999px;
+        height: 49px;
+        border-radius: var(--radius);
         background: var(--primary);
         color: var(--primary-foreground);
         font-weight: 800;
         display: inline-flex;
         align-items: center;
-        gap: 8px;
-        padding: 0 24px;
+        gap: 6px;
+        padding: 0 18px;
       }
       .w390 .add {
-        width: 64px;
+        width: 49px;
         padding: 0;
         justify-content: center;
       }
@@ -337,22 +337,22 @@
       .trip {
         font-weight: 800;
         display: inline-flex;
-        gap: 6px;
+        gap: 5px;
         align-items: center;
         text-decoration: underline;
-        text-underline-offset: 4px;
-        margin: 8px 0;
+        text-underline-offset: 3px;
+        margin: 6px 0;
       }
       .e {
         display: flex;
-        gap: 12px;
+        gap: 9px;
         align-items: center;
-        padding: 12px 8px;
+        padding: 9px 6px;
       }
       .e .ico {
-        width: 48px;
-        height: 48px;
-        border-radius: 16px;
+        width: 37px;
+        height: 37px;
+        border-radius: 12px;
         display: flex;
         align-items: center;
         justify-content: center;
@@ -361,13 +361,13 @@
       .e .n {
         flex: 1;
         font-weight: 800;
-        font-size: 22px;
+        font-size: 17px;
         line-height: 1.25;
       }
       .e .n small {
         display: block;
         font-weight: 400;
-        font-size: 18px;
+        font-size: 14px;
         color: var(--muted-foreground);
       }
       .e .h {
@@ -387,25 +387,25 @@
       }
       .now {
         background: var(--sights);
-        border-radius: 28px;
-        padding: 20px;
-        margin: 8px 0;
+        border-radius: 21px;
+        padding: 15px;
+        margin: 6px 0;
       }
       .now .k {
         color: var(--sights-ink);
-        font-size: 18px;
+        font-size: 14px;
         font-weight: 800;
       }
       .now .n {
-        font-size: 27px;
+        font-size: 21px;
         font-weight: 800;
         line-height: 1.2;
       }
       .now .bar {
-        height: 10px;
-        border-radius: 5px;
+        height: 8px;
+        border-radius: 4px;
         background: var(--card);
-        margin-top: 10px;
+        margin-top: 8px;
         overflow: hidden;
       }
       .now .bar i {
@@ -413,7 +413,7 @@
         height: 100%;
         width: 38%;
         background: var(--sights-ink);
-        border-radius: 5px;
+        border-radius: 4px;
       }
       .dock {
         width: 420px;
@@ -430,39 +430,39 @@
         bottom: 0;
         height: 760px;
         max-height: 72%;
-        border-radius: 28px 28px 0 0;
+        border-radius: 21px 21px 0 0;
         border-top: 1.5px solid var(--border);
         background: var(--background);
-        box-shadow: 0 -12px 32px rgb(0 0 0/0.14);
+        box-shadow: 0 -9px 24px rgb(0 0 0/0.14);
         display: flex;
         flex-direction: column;
       }
       .grab {
-        width: 48px;
-        height: 6px;
+        width: 37px;
+        height: 5px;
         border-radius: 3px;
         background: var(--border);
-        margin: 8px auto 0;
+        margin: 6px auto 0;
       }
       .dh {
         display: flex;
         align-items: center;
-        gap: 8px;
-        padding: 8px 8px 8px 16px;
+        gap: 6px;
+        padding: 6px 6px 6px 12px;
       }
       .dh h2 {
         flex: 1;
-        font-size: 22px;
+        font-size: 17px;
         font-weight: 800;
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
       }
       .dh span.l {
-        font-size: 18px;
+        font-size: 14px;
         font-weight: 800;
         color: var(--muted-foreground);
-        padding: 0 12px;
+        padding: 0 9px;
         white-space: nowrap;
       }
       .th {
@@ -471,36 +471,36 @@
         overflow-y: auto;
         display: flex;
         flex-direction: column;
-        gap: 12px;
-        padding: 12px 16px;
+        gap: 9px;
+        padding: 9px 12px;
       }
       .w390 .th {
-        padding: 0 16px 12px;
+        padding: 0 16px 9px;
       }
       .foot {
         flex: none;
         border-top: 1.5px solid var(--border);
-        padding: 16px;
+        padding: 12px;
         display: flex;
         flex-direction: column;
-        gap: 12px;
+        gap: 9px;
       }
       .w390 .foot {
         border: 0;
-        padding: 8px 16px 16px;
+        padding: 6px 16px 16px;
       }
       .comp {
         display: flex;
-        gap: 10px;
+        gap: 8px;
       }
       .box {
         flex: 1;
         min-width: 0;
-        height: 64px;
+        height: 49px;
         border: 2px solid var(--input);
-        border-radius: 18px;
+        border-radius: var(--radius);
         background: var(--card);
-        padding: 0 16px;
+        padding: 0 12px;
         display: flex;
         align-items: center;
         color: var(--muted-foreground);
@@ -512,29 +512,29 @@
         max-width: 88%;
         background: var(--primary);
         color: var(--primary-foreground);
-        border-radius: 18px 18px 10px 18px;
-        padding: 12px 16px;
+        border-radius: 14px 14px 8px 14px;
+        padding: 9px 12px;
       }
       .ai {
         max-width: 88%;
         border: 1.5px solid var(--border);
         background: var(--card);
-        border-radius: 18px 18px 18px 10px;
-        padding: 12px 16px;
+        border-radius: 14px 14px 14px 8px;
+        padding: 9px 12px;
       }
       .chg {
         display: flex;
-        gap: 12px;
+        gap: 9px;
         align-items: center;
-        border-radius: 14px;
-        padding: 12px;
-        margin-top: 12px;
-        font-size: 18px;
+        border-radius: 11px;
+        padding: 9px;
+        margin-top: 9px;
+        font-size: 14px;
       }
       .chg .q {
-        width: 48px;
-        height: 48px;
-        border-radius: 14px;
+        width: 37px;
+        height: 37px;
+        border-radius: 11px;
         background: var(--card);
         color: var(--foreground);
         display: flex;
@@ -550,45 +550,45 @@
         font-weight: 800;
       }
       .undo {
-        min-height: 64px;
+        min-height: 49px;
         display: inline-flex;
         align-items: center;
         flex: none;
-        padding: 0 16px;
-        border-radius: 18px;
+        padding: 0 12px;
+        border-radius: 14px;
         background: var(--primary);
         color: var(--primary-foreground);
         font-weight: 800;
-        font-size: 18px;
+        font-size: 14px;
       }
       .card {
         border: 1.5px solid var(--border);
         background: var(--muted);
-        border-radius: 24px;
-        padding: 20px;
+        border-radius: 18px;
+        padding: 15px;
         display: flex;
         flex-direction: column;
-        gap: 8px;
+        gap: 6px;
       }
       .card h3 {
-        font-size: 22px;
+        font-size: 17px;
         line-height: 1.25;
         font-weight: 800;
       }
       .btn {
-        min-height: 64px;
-        border-radius: 999px;
+        min-height: 49px;
+        border-radius: var(--radius);
         background: var(--primary);
         color: var(--primary-foreground);
         font-weight: 800;
         display: flex;
         align-items: center;
         justify-content: center;
-        gap: 10px;
-        padding: 8px 24px;
+        gap: 8px;
+        padding: 6px 18px;
         width: 100%;
         text-align: center;
-        margin-top: 8px;
+        margin-top: 6px;
       }
       .btn.out {
         background: var(--card);
@@ -600,8 +600,8 @@
         margin: 0;
       }
       .ring {
-        width: 32px;
-        height: 32px;
+        width: 24px;
+        height: 24px;
         border-radius: 50%;
         border: 2.5px solid var(--foreground);
         display: inline-flex;
@@ -619,7 +619,7 @@
       }
       .row {
         display: flex;
-        gap: 12px;
+        gap: 9px;
         align-items: flex-start;
       }
       .row > div {
@@ -627,131 +627,131 @@
       }
       .div {
         border-top: 1.5px solid var(--border);
-        padding-top: 14px;
-        margin-top: 6px;
+        padding-top: 11px;
+        margin-top: 5px;
       }
       .spin {
-        width: 24px;
-        height: 24px;
+        width: 18px;
+        height: 18px;
         border-radius: 50%;
         border: 3px solid color-mix(in srgb, currentColor 35%, transparent);
         border-top-color: currentColor;
         flex: none;
       }
       .off {
-        margin: 8px 0 16px;
+        margin: 6px 0 12px;
         border: 2px dashed var(--border);
         background: var(--muted);
-        border-radius: 24px;
-        padding: 14px 16px;
+        border-radius: 18px;
+        padding: 11px 12px;
         display: flex;
-        gap: 12px;
+        gap: 9px;
         align-items: center;
-        font-size: 18px;
+        font-size: 14px;
       }
       .off b {
         display: block;
-        font-size: 21px;
+        font-size: 16px;
         font-weight: 800;
       }
       .talkw {
         flex: none;
-        padding: 8px 40px 12px;
+        padding: 6px 40px 9px;
       }
       .w834 .talkw {
-        padding: 8px 32px 16px;
+        padding: 6px 32px 12px;
       }
       .w390 .talkw {
-        padding: 8px 16px 12px;
+        padding: 6px 16px 9px;
       }
       .talk {
-        max-width: 760px;
+        max-width: 579px;
         margin: 0 auto;
-        min-height: 64px;
-        border-radius: 999px;
+        min-height: 49px;
+        border-radius: var(--radius);
         background: var(--primary);
         color: var(--primary-foreground);
-        font-size: 22px;
+        font-size: 17px;
         font-weight: 800;
         display: flex;
-        gap: 12px;
+        gap: 9px;
         align-items: center;
         justify-content: center;
       }
       .tabs {
         flex: none;
         display: flex;
-        gap: 8px;
-        padding: 8px 12px 14px;
+        gap: 6px;
+        padding: 6px 9px 11px;
       }
       .tab {
         flex: 1;
-        height: 76px;
-        border-radius: 22px;
+        height: 58px;
+        border-radius: 17px;
         display: flex;
         flex-direction: column;
         align-items: center;
         justify-content: center;
-        gap: 4px;
-        font-size: 18px;
+        gap: 3px;
+        font-size: 14px;
         font-weight: 800;
         color: var(--muted-foreground);
       }
-      @media (max-width: 359px) {
+      @media (max-width: 274px) {
         .top .brand span {
           display: none;
         }
       }
       .seth {
-        font-size: 18px;
+        font-size: 14px;
         font-weight: 800;
         color: var(--muted-foreground);
       }
       .stat {
         border: 1.5px solid var(--border);
         background: var(--card);
-        border-radius: 24px;
-        padding: 16px 18px;
+        border-radius: 18px;
+        padding: 12px 14px;
       }
       .stat .r3 {
         display: flex;
-        gap: 12px;
+        gap: 9px;
         align-items: center;
       }
       .stat .r3 b {
         flex: 1;
-        font-size: 22px;
+        font-size: 17px;
         font-weight: 800;
       }
       .okp {
         display: inline-flex;
         align-items: center;
-        gap: 8px;
-        padding: 6px 12px;
+        gap: 6px;
+        padding: 5px 9px;
         border-radius: 999px;
         background: var(--activity);
         color: var(--activity-ink);
-        font-size: 18px;
+        font-size: 14px;
         font-weight: 800;
       }
       .okp:before {
         content: '';
-        width: 10px;
-        height: 10px;
-        border-radius: 5px;
+        width: 8px;
+        height: 8px;
+        border-radius: 4px;
         background: currentColor;
       }
       .opt {
         display: flex;
-        gap: 14px;
+        gap: 11px;
         align-items: center;
-        min-height: 72px;
+        min-height: 55px;
         border-bottom: 1.5px solid var(--border);
-        padding: 12px 0;
+        padding: 9px 0;
       }
       .opt .rd {
-        width: 28px;
-        height: 28px;
+        width: 21px;
+        height: 21px;
         border-radius: 50%;
         border: 3px solid var(--border);
         flex: none;
@@ -759,46 +759,46 @@
       .opt.on .rd {
         border-color: var(--foreground);
         background: var(--foreground);
-        box-shadow: inset 0 0 0 6px var(--background);
+        box-shadow: inset 0 0 0 5px var(--background);
       }
       .opt b {
         display: block;
-        font-size: 22px;
+        font-size: 17px;
         font-weight: 800;
         line-height: 1.25;
       }
       .opt small {
         display: block;
-        font-size: 18px;
+        font-size: 14px;
         color: var(--muted-foreground);
       }
       .stack {
         display: flex;
         flex-direction: column;
-        gap: 24px;
+        gap: 18px;
       }
       .fld {
         display: flex;
         flex-direction: column;
-        gap: 8px;
+        gap: 6px;
       }
       .fld > label,
       .lb {
-        font-size: 18px;
+        font-size: 14px;
         font-weight: 800;
       }
       .inr {
         display: flex;
-        gap: 10px;
+        gap: 8px;
       }
       .in {
         flex: 1;
         min-width: 0;
-        height: 64px;
+        height: 49px;
         border: 2px solid var(--input);
-        border-radius: 18px;
+        border-radius: 14px;
         background: var(--card);
-        padding: 0 16px;
+        padding: 0 12px;
         display: flex;
         align-items: center;
         white-space: nowrap;
@@ -810,22 +810,22 @@
           color-mix(in srgb, var(--foreground) 25%, transparent);
       }
       .note {
-        border-radius: 28px;
+        border-radius: 21px;
         background: var(--muted);
-        padding: 12px 14px;
-        font-size: 18px;
+        padding: 9px 11px;
+        font-size: 14px;
         color: var(--muted-foreground);
       }
       .tg {
         display: flex;
-        border-radius: 999px;
+        border-radius: calc(var(--radius) + 3px);
         background: var(--muted);
-        padding: 4px;
+        padding: 3px;
       }
       .tg > span {
         flex: 1;
-        height: 64px;
-        border-radius: 999px;
+        height: 49px;
+        border-radius: var(--radius);
         display: flex;
         align-items: center;
         justify-content: center;
@@ -838,16 +838,16 @@
       }
       .pills {
         display: flex;
-        gap: 10px;
+        gap: 8px;
       }
       .pills > span {
         flex: 1;
-        min-height: 64px;
-        border-radius: 999px;
+        min-height: 49px;
+        border-radius: var(--radius);
         display: flex;
         align-items: center;
         justify-content: center;
-        gap: 8px;
+        gap: 6px;
         font-weight: 800;
         border: 2px solid var(--muted-foreground);
       }
@@ -857,8 +857,8 @@
         border-color: var(--primary);
       }
       .sw {
-        width: 76px;
-        height: 40px;
+        width: 58px;
+        height: 30px;
         border-radius: 999px;
         background: var(--border);
         position: relative;
@@ -868,11 +868,11 @@
       .sw:after {
         content: '';
         position: absolute;
-        left: 4px;
-        top: 4px;
+        left: 3px;
+        top: 3px;
         box-sizing: border-box;
-        width: 28px;
-        height: 28px;
+        width: 21px;
+        height: 21px;
         border-radius: 50%;
         background: var(--card);
         border: 2px solid var(--muted-foreground);
@@ -882,31 +882,31 @@
         border-color: var(--primary);
       }
       .sw.on:after {
-        left: 36px;
+        left: 27px;
         background: var(--primary-foreground);
         border-color: var(--primary-foreground);
       }
       .srow {
         display: flex;
-        gap: 14px;
+        gap: 11px;
         align-items: center;
-        min-height: 72px;
+        min-height: 55px;
         border-bottom: 1.5px solid var(--border);
-        padding: 12px 0;
+        padding: 9px 0;
       }
       .srow > div {
         flex: 1;
       }
       .srow b {
         display: block;
-        font-size: 22px;
+        font-size: 17px;
         font-weight: 800;
         line-height: 1.25;
       }
       .ok2 {
-        border-radius: 24px;
+        border-radius: 18px;
         background: var(--muted);
-        padding: 12px 16px;
+        padding: 9px 12px;
       }
       .off svg {
         flex: none;
@@ -925,8 +925,8 @@
           <div class="brand">
             <svg
               viewBox="0 0 64 64"
-              width="34"
-              height="34"
+              width="26"
+              height="26"
               fill="none"
               aria-hidden="true"
               style="flex: none"
@@ -934,8 +934,8 @@
               <rect
                 x="8"
                 y="12"
-                width="48"
-                height="46"
+                width="37"
+                height="35"
                 rx="14"
                 fill="#fff"
                 stroke="currentColor"
@@ -949,16 +949,16 @@
               <rect
                 x="19.5"
                 y="5"
-                width="6"
-                height="14"
+                width="5"
+                height="11"
                 rx="3"
                 fill="currentColor"
               />
               <rect
                 x="38.5"
                 y="5"
-                width="6"
-                height="14"
+                width="5"
+                height="11"
                 rx="3"
                 fill="currentColor"
               />
@@ -997,8 +997,8 @@
           <div class="ri on">
             <svg
               viewBox="0 0 24 24"
-              width="28"
-              height="28"
+              width="21"
+              height="21"
               fill="none"
               stroke="currentColor"
               stroke-width="2.2"
@@ -1015,8 +1015,8 @@
           <div class="ri">
             <svg
               viewBox="0 0 24 24"
-              width="28"
-              height="28"
+              width="21"
+              height="21"
               fill="none"
               stroke="currentColor"
               stroke-width="2.2"
@@ -1024,7 +1024,7 @@
               stroke-linejoin="round"
               aria-hidden="true"
             >
-              <rect x="4" y="7" width="16" height="13" rx="3" />
+              <rect x="4" y="7" width="12" height="10" rx="3" />
               <path
                 d="M9 7V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V7M4 12h16"
               /></svg
@@ -1033,8 +1033,8 @@
           <div class="ri">
             <svg
               viewBox="0 0 24 24"
-              width="28"
-              height="28"
+              width="21"
+              height="21"
               fill="none"
               stroke="currentColor"
               stroke-width="2.2"
@@ -1042,7 +1042,7 @@
               stroke-linejoin="round"
               aria-hidden="true"
             >
-              <rect x="3.5" y="5" width="17" height="15" rx="3.5" />
+              <rect x="3.5" y="5" width="13" height="11" rx="3.5" />
               <path d="M3.5 10h17M8 3v4M16 3v4" /></svg
             ><span class="en">Calendar</span><span class="vi">Lịch</span>
           </div>
@@ -1057,8 +1057,8 @@
               <span class="cir"
                 ><svg
                   viewBox="0 0 24 24"
-                  width="26"
-                  height="26"
+                  width="20"
+                  height="20"
                   fill="none"
                   stroke="currentColor"
                   stroke-width="2.2"
@@ -1079,8 +1079,8 @@
                 <div class="add">
                   <svg
                     viewBox="0 0 24 24"
-                    width="24"
-                    height="24"
+                    width="18"
+                    height="18"
                     fill="none"
                     stroke="currentColor"
                     stroke-width="2.2"
@@ -1104,8 +1104,8 @@
                 ><span class="vi">Chuyến về Sông Mây · ngày 3/8</span
                 ><svg
                   viewBox="0 0 24 24"
-                  width="20"
-                  height="20"
+                  width="15"
+                  height="15"
                   fill="none"
                   stroke="currentColor"
                   stroke-width="2.2"
@@ -1132,8 +1132,8 @@
                 <span class="ico food"
                   ><svg
                     viewBox="0 0 24 24"
-                    width="26"
-                    height="26"
+                    width="20"
+                    height="20"
                     fill="none"
                     stroke="currentColor"
                     stroke-width="2"
@@ -1160,8 +1160,8 @@
                 <span class="ico rest"
                   ><svg
                     viewBox="0 0 24 24"
-                    width="26"
-                    height="26"
+                    width="20"
+                    height="20"
                     fill="none"
                     stroke="currentColor"
                     stroke-width="2"
@@ -1186,8 +1186,8 @@
                 <span class="ico act"
                   ><svg
                     viewBox="0 0 24 24"
-                    width="26"
-                    height="26"
+                    width="20"
+                    height="20"
                     fill="none"
                     stroke="currentColor"
                     stroke-width="2"
@@ -1223,8 +1223,8 @@
               ><span class="cir"
                 ><svg
                   viewBox="0 0 24 24"
-                  width="24"
-                  height="24"
+                  width="18"
+                  height="18"
                   fill="none"
                   stroke="currentColor"
                   stroke-width="2.6"
@@ -1265,8 +1265,8 @@
                   <span class="ring full"
                     ><svg
                       viewBox="0 0 24 24"
-                      width="20"
-                      height="20"
+                      width="15"
+                      height="15"
                       fill="none"
                       stroke="currentColor"
                       stroke-width="3"
@@ -1301,8 +1301,8 @@
                 <span class="cir half"
                   ><svg
                     viewBox="0 0 24 24"
-                    width="28"
-                    height="28"
+                    width="21"
+                    height="21"
                     fill="none"
                     stroke="currentColor"
                     stroke-width="2.2"
@@ -1310,13 +1310,13 @@
                     stroke-linejoin="round"
                     aria-hidden="true"
                   >
-                    <rect x="8.5" y="2.5" width="7" height="12" rx="3.5" />
+                    <rect x="8.5" y="2.5" width="5" height="9" rx="3.5" />
                     <path d="M5 11a7 7 0 0 0 14 0M12 18v3.5" /></svg></span
                 ><span class="cir pri"
                   ><svg
                     viewBox="0 0 24 24"
-                    width="28"
-                    height="28"
+                    width="21"
+                    height="21"
                     fill="none"
                     stroke="currentColor"
                     stroke-width="2.6"

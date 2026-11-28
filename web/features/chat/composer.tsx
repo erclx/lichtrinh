@@ -34,6 +34,8 @@ interface ComposerProps {
    * and null, from an API reporting no voice, leaves it on.
    */
   voiceOnline: boolean | null
+  /** The model is still loading, so the box says typing still works. */
+  loading?: boolean
   /** The thread holds nothing yet, so the hint and the samples show. */
   empty: boolean
   /** Whom the voice-off card asks, or null for the admin. */
@@ -67,6 +69,7 @@ export function Composer({
   offline,
   connected,
   voiceOnline,
+  loading = false,
   empty,
   contactName,
   admin,
@@ -149,7 +152,9 @@ export function Composer({
       ? t('chat.offlinePlaceholder')
       : running
         ? t('chat.workingPlaceholder')
-        : t('chat.messagePlaceholder')
+        : loading
+          ? t('chat.loadingPlaceholder')
+          : t('chat.messagePlaceholder')
 
   // A failed clip shows voice off until a status read says otherwise.
   const voiceOff =

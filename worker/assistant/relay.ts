@@ -33,6 +33,10 @@ const CLIP_TIMEOUT_MS = 60_000
 // Past a live step at its slowest and short of a traveler noticing.
 const LIVE_TIMEOUT_MS = 5_000
 
+// Past a cold load, about 8 seconds, and covers a bridge too old to say
+// `warmed`, which then answers as it did before the frame.
+const WARM_TIMEOUT_MS = 30_000
+
 // Kept on the socket, so it survives the relay hibernating between clips.
 interface Attachment {
   // Set once the bridge said hello in this protocol.
@@ -78,6 +82,13 @@ interface PendingClip {
   socket: WebSocket
   done: Promise<ClipEnd>
   resolve: (end: ClipEnd) => void
+  timer: ReturnType<typeof setTimeout>
+}
+
+interface PendingWarm {
+  socket: WebSocket
+  done: Promise<boolean>
+  resolve: (loaded: boolean) => void
   timer: ReturnType<typeof setTimeout>
 }
 
@@ -139,8 +150,10 @@ export class AssistantRelay extends DurableObject<Env> {
   private turn: OpenTurn | undefined
   private clips = new Map<string, PendingClip>()
   private pieces = new Map<string, PendingPiece>()
+  private warms = new Map<AssistantModel, PendingWarm>()
   // Fields rather than the constants, so a spec can shorten a wait.
   clipTimeoutMs = CLIP_TIMEOUT_MS
+  warmTimeoutMs = WARM_TIMEOUT_MS
   liveTimeoutMs = LIVE_TIMEOUT_MS
   silentAfterMs = SILENT_AFTER_MS
 
@@ -165,12 +178,28 @@ export class AssistantRelay extends DurableObject<Env> {
     return this.liveSocket() !== undefined
   }
 
-  /** Asks the bridge to load a model ahead of a turn. False when offline. */
-  warm(model: AssistantModel): boolean {
+  /**
+   * Loads a model ahead of a turn, resolving on `warmed` or the wait's end.
+   * A second warm joins the first. False offline or on a mid-load drop.
+   */
+  warm(model: AssistantModel): Promise<boolean> {
     const socket = this.liveSocket()
-    if (socket === undefined) return false
+    if (socket === undefined) return Promise.resolve(false)
+    const waiting = this.warms.get(model)
+    if (waiting?.socket === socket) return waiting.done
+    // A warm left on a replaced socket whose close has not arrived yet.
+    if (waiting !== undefined) this.endWarm(model, false)
+    let resolve: (loaded: boolean) => void = () => {}
+    const done = new Promise<boolean>((settle) => {
+      resolve = settle
+    })
+    const timer = setTimeout(
+      () => this.endWarm(model, true),
+      this.warmTimeoutMs,
+    )
+    this.warms.set(model, { socket, done, resolve, timer })
     send(socket, { type: 'warm', model })
-    return true
+    return done
   }
 
   /** Whether a clip sent now would reach a voice server that answers. */
@@ -314,6 +343,12 @@ export class AssistantRelay extends DurableObject<Env> {
       )
       return
     }
+    if (frame.type === 'warmed') {
+      if (this.warms.get(frame.model)?.socket === ws) {
+        this.endWarm(frame.model, true)
+      }
+      return
+    }
     const turn = this.turn
     if (turn?.socket !== ws || frame.turnId !== turn.input.messageId) return
     this.enqueue(turn, () => this.receive(turn, frame))
@@ -321,7 +356,7 @@ export class AssistantRelay extends DurableObject<Env> {
 
   override webSocketClose(ws: WebSocket, code: number, reason: string) {
     logOutcome('bridge_closed')
-    this.failAudioOn(ws)
+    this.failPendingOn(ws)
     const turn = this.turn
     if (turn?.socket === ws) {
       this.enqueue(turn, () => this.finish(turn, { kind: 'closed' }))
@@ -334,7 +369,7 @@ export class AssistantRelay extends DurableObject<Env> {
 
   override webSocketError(ws: WebSocket) {
     logOutcome('bridge_errored')
-    this.failAudioOn(ws)
+    this.failPendingOn(ws)
     const turn = this.turn
     if (turn?.socket === ws) {
       this.enqueue(turn, () => this.finish(turn, { kind: 'closed' }))
@@ -391,6 +426,14 @@ export class AssistantRelay extends DurableObject<Env> {
     clip.resolve(end)
   }
 
+  private endWarm(model: AssistantModel, loaded: boolean) {
+    const warm = this.warms.get(model)
+    if (warm === undefined) return
+    clearTimeout(warm.timer)
+    this.warms.delete(model)
+    warm.resolve(loaded)
+  }
+
   private endPiece(id: string, end: PieceEnd) {
     const piece = this.pieces.get(id)
     if (piece === undefined) return
@@ -399,8 +442,12 @@ export class AssistantRelay extends DurableObject<Env> {
     piece.resolve(end)
   }
 
-  // Audio on a socket that went away fails at once, never at the timeout.
-  private failAudioOn(ws: WebSocket) {
+  // Audio and warms on a socket that went away fail at once, never at the
+  // timeout.
+  private failPendingOn(ws: WebSocket) {
+    for (const [model, warm] of this.warms) {
+      if (warm.socket === ws) this.endWarm(model, false)
+    }
     for (const [id, clip] of this.clips) {
       if (clip.socket === ws) this.endClip(id, { kind: 'failed' })
     }

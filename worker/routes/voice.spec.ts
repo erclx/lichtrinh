@@ -613,14 +613,15 @@ describe('warming voice', () => {
     const { cookie } = await chatter()
     const bridge = await voiceOnline()
 
-    const res = await warm(cookie)
+    const res = warm(cookie)
 
-    expect(res.status).toBe(202)
     expect((await bridge.next()).type).toBe('warm')
     expect(await bridge.next()).toEqual({
       type: 'voice_warm',
       model: 'phowhisper-large',
     })
+    bridge.send({ type: 'warmed', model: 'lichtrinh-assistant-gemma' })
+    expect((await res).status).toBe(202)
   })
 
   it('loads the model an English account will run on', async () => {
@@ -628,14 +629,15 @@ describe('warming voice', () => {
     const { cookie } = await speaker('en')
     const bridge = await voiceOnline()
 
-    const res = await warm(cookie)
+    const res = warm(cookie)
 
-    expect(res.status).toBe(202)
     expect((await bridge.next()).type).toBe('warm')
     expect(await bridge.next()).toEqual({
       type: 'voice_warm',
       model: 'qwen3-asr-1.7b',
     })
+    bridge.send({ type: 'warmed', model: 'lichtrinh-assistant-gemma' })
+    expect((await res).status).toBe(202)
   })
 
   it('sends no voice frame to a bridge that does not forward clips', async () => {
@@ -643,11 +645,15 @@ describe('warming voice', () => {
     const bridge = await connectBridge()
     open.push(bridge)
 
-    await warm(cookie)
-    await warm(cookie)
+    const first = warm(cookie)
+    expect((await bridge.next()).type).toBe('warm')
+    bridge.send({ type: 'warmed', model: 'lichtrinh-assistant-gemma' })
+    await first
+    const second = warm(cookie)
 
     expect((await bridge.next()).type).toBe('warm')
-    expect((await bridge.next()).type).toBe('warm')
+    bridge.send({ type: 'warmed', model: 'lichtrinh-assistant-gemma' })
+    expect((await second).status).toBe(202)
   })
 })
 
