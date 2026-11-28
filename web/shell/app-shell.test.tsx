@@ -22,6 +22,7 @@ beforeEach(async () => {
 
 afterEach(() => {
   vi.unstubAllGlobals()
+  vi.restoreAllMocks()
 })
 
 describe('the shell by role', () => {
@@ -145,6 +146,72 @@ describe('the desktop nav toggle', () => {
     expect(
       screen.queryByRole('button', { name: 'Hide sidebar' }),
     ).not.toBeInTheDocument()
+  })
+})
+
+describe('the sidebar width', () => {
+  it('opens at the default width with nothing stored', async () => {
+    fakeApi({ 'GET /auth/me': () => json(aUser()) })
+
+    renderAt('/')
+
+    expect(
+      await screen.findByRole('separator', { name: 'Resize sidebar' }),
+    ).toHaveAttribute('aria-valuenow', '188')
+  })
+
+  it('restores a stored width', async () => {
+    localStorage.setItem('lichtrinh.navWidth', '96')
+    fakeApi({ 'GET /auth/me': () => json(aUser()) })
+
+    renderAt('/')
+
+    expect(
+      await screen.findByRole('separator', { name: 'Resize sidebar' }),
+    ).toHaveAttribute('aria-valuenow', '96')
+  })
+
+  it('keeps a width the keyboard set for the next visit', async () => {
+    const user = userEvent.setup()
+    fakeApi({ 'GET /auth/me': () => json(aUser()) })
+    renderAt('/')
+
+    ;(await screen.findByRole('separator', { name: 'Resize sidebar' })).focus()
+    await user.keyboard('{ArrowRight}')
+
+    expect(localStorage.getItem('lichtrinh.navWidth')).toBe('204')
+  })
+
+  it('keeps a stored width through a hide and show', async () => {
+    const user = userEvent.setup()
+    localStorage.setItem('lichtrinh.navWidth', '96')
+    fakeApi({ 'GET /auth/me': () => json(aUser()) })
+    renderAt('/')
+
+    await user.click(
+      await screen.findByRole('button', { name: 'Hide sidebar' }),
+    )
+    expect(
+      screen.queryByRole('separator', { name: 'Resize sidebar' }),
+    ).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Show sidebar' }))
+
+    expect(
+      screen.getByRole('separator', { name: 'Resize sidebar' }),
+    ).toHaveAttribute('aria-valuenow', '96')
+  })
+
+  it('opens at the default width when storage throws', async () => {
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new Error('blocked')
+    })
+    fakeApi({ 'GET /auth/me': () => json(aUser()) })
+
+    renderAt('/')
+
+    expect(
+      await screen.findByRole('separator', { name: 'Resize sidebar' }),
+    ).toHaveAttribute('aria-valuenow', '188')
   })
 })
 

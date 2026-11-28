@@ -1,4 +1,4 @@
-import type { Ref } from 'react'
+import type { ReactNode, Ref } from 'react'
 import { useTranslation } from 'react-i18next'
 import { NavLink } from 'react-router'
 
@@ -12,24 +12,56 @@ const current =
 const focus =
   'outline-none focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset'
 
+// The frame marks a narrow sidebar during a drag as well as at rest, so the
+// icon-only form follows the pointer with no render.
+const narrowRow = 'in-data-nav-narrow:flex-col in-data-nav-narrow:pl-0'
+const narrowLink = 'in-data-nav-narrow:justify-center in-data-nav-narrow:px-0'
+const narrowLabel = 'in-data-nav-narrow:sr-only'
+
 interface SidebarProps {
+  id: string
   destinations: Destination[]
   onHide: () => void
   hideRef: Ref<HTMLButtonElement>
+  /** Whether the width at rest is icon-only, which titles each place. */
+  narrow: boolean
+  /** The resize grip on the right edge. */
+  grip: ReactNode
 }
 
-/** The desktop nav, from 1024 wide, which a person can hide. */
-export function Sidebar({ destinations, onHide, hideRef }: SidebarProps) {
+/**
+ * The desktop nav, from 1024 wide, which a person can hide and resize. Its
+ * width comes from the frame's `--nav-width`.
+ */
+export function Sidebar({
+  id,
+  destinations,
+  onHide,
+  hideRef,
+  narrow,
+  grip,
+}: SidebarProps) {
   const { t } = useTranslation()
 
   return (
     <nav
+      id={id}
       aria-label={t('nav.label')}
-      className="sticky top-0 hidden h-svh w-62 shrink-0 flex-col gap-2 border-r-[1.5px] border-border p-3 lg:flex"
+      className="sticky top-0 hidden h-svh w-(--nav-width) shrink-0 flex-col gap-2 border-r-[1.5px] border-border p-3 lg:flex"
     >
-      <div className="flex min-h-target items-center gap-2.5 pl-2 pb-3">
+      <div
+        className={cn(
+          'flex min-h-target items-center gap-2.5 pl-2 pb-3',
+          narrowRow,
+        )}
+      >
         <BrandMark className="size-8.5 shrink-0" />
-        <span className="font-heading text-lg font-extrabold whitespace-nowrap">
+        <span
+          className={cn(
+            'min-w-0 truncate font-heading text-lg font-extrabold whitespace-nowrap',
+            narrowLabel,
+          )}
+        >
           {t('app.name')}
         </span>
         <button
@@ -38,7 +70,7 @@ export function Sidebar({ destinations, onHide, hideRef }: SidebarProps) {
           onClick={onHide}
           aria-label={t('nav.hide')}
           className={cn(
-            'ml-auto flex size-target shrink-0 items-center justify-center rounded-full bg-muted',
+            'ml-auto flex size-target shrink-0 items-center justify-center rounded-full bg-muted in-data-nav-narrow:ml-0',
             focus,
           )}
         >
@@ -50,16 +82,21 @@ export function Sidebar({ destinations, onHide, hideRef }: SidebarProps) {
           key={path}
           to={path}
           end={path === '/'}
+          title={narrow ? t(labelKey) : undefined}
           className={cn(
             'flex min-h-target items-center gap-3.5 rounded-[--spacing(5.5)] px-4.5 text-base font-extrabold text-muted-foreground hover:text-foreground',
+            narrowLink,
             current,
             focus,
           )}
         >
           <Icon className="size-6.5 shrink-0" />
-          {t(labelKey)}
+          <span className={cn('min-w-0 truncate', narrowLabel)}>
+            {t(labelKey)}
+          </span>
         </NavLink>
       ))}
+      {grip}
     </nav>
   )
 }

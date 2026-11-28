@@ -1,5 +1,11 @@
 import { XIcon } from 'lucide-react'
-import { type KeyboardEvent, useEffect, useId, useRef } from 'react'
+import {
+  type KeyboardEvent,
+  type ReactNode,
+  useEffect,
+  useId,
+  useRef,
+} from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 
@@ -18,13 +24,16 @@ interface ChatDockProps {
    */
   variant: 'dock' | 'sheet'
   onClose: () => void
+  id?: string
+  /** The dock's resize grip on its left edge, which the sheet never takes. */
+  grip?: ReactNode
 }
 
 const focusRing =
   'outline-none focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-offset-2 focus-visible:ring-offset-background'
 
 /** The latest chat beside or over the page, with its close control. */
-export function ChatDock({ variant, onClose }: ChatDockProps) {
+export function ChatDock({ variant, onClose, id, grip }: ChatDockProps) {
   const { t } = useTranslation()
   const titleId = useId()
   const closeRef = useRef<HTMLButtonElement>(null)
@@ -135,9 +144,11 @@ export function ChatDock({ variant, onClose }: ChatDockProps) {
 
   return (
     <aside
+      id={id}
       aria-labelledby={titleId}
-      className="sticky top-0 flex h-svh w-[360px] shrink-0 flex-col border-l-[1.5px] border-border bg-background xl:w-[420px]"
+      className="sticky top-0 flex h-svh w-(--chat-width) shrink-0 flex-col border-l-[1.5px] border-border bg-background"
     >
+      {grip}
       {content}
     </aside>
   )
