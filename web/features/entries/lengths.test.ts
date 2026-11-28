@@ -1,10 +1,4 @@
-import {
-  endFor,
-  lengthOptions,
-  startTimes,
-  stepLength,
-  wheelMinutes,
-} from './lengths'
+import { endFor, startTimes, stepLength, wheelMinutes } from './lengths'
 
 describe('startTimes', () => {
   it('offers every half hour of the day from midnight', () => {
@@ -37,16 +31,6 @@ describe('endFor', () => {
 
   it('runs past midnight into the next day', () => {
     expect(endFor('23:55', 15)).toEqual({ time: '00:10', daysLater: 1 })
-  })
-})
-
-describe('lengthOptions', () => {
-  it('offers the four quick lengths for a new entry', () => {
-    expect(lengthOptions()).toEqual([30, 60, 120, 180])
-  })
-
-  it('adds an entry length that is none of the four in order', () => {
-    expect(lengthOptions(150)).toEqual([30, 60, 120, 150, 180])
   })
 })
 

@@ -61,17 +61,6 @@ export function endFor(start: string, minutes: number): EntryEnd {
 }
 
 /**
- * The How long choices, in minutes. An entry's own length joins them in order
- * when it is none of the quick ones, since the assistant can set any length
- * and an edit must not drop it.
- */
-export function lengthOptions(current?: number): number[] {
-  const options: number[] = [...lengths]
-  if (current === undefined || options.includes(current)) return options
-  return [...options, current].sort((a, b) => a - b)
-}
-
-/**
  * The length one stepper press makes from `minutes`, or undefined when the
  * press would pass a bound. Hours run 0 to 23 and minutes 0 to 55 in 5-minute
  * steps, an off-step minute landing on the step beside it, and no press takes
