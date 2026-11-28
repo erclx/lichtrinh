@@ -6,7 +6,7 @@ import userEvent from '@testing-library/user-event'
 
 import { applyLanguage } from '@/i18n/setup'
 import { anEntry, aTrip } from '@/test/calendar'
-import { aUser, failure, fakeApi, json } from '@/test/fake-api'
+import { aUser, failure, fakeApi, json, offline } from '@/test/fake-api'
 import { renderRoute } from '@/test/render-route'
 
 type User = ReturnType<typeof userEvent.setup>
@@ -293,7 +293,7 @@ describe('the check circle', () => {
     expect(patches).toHaveLength(1)
   })
 
-  it('says a refused tick changed under it, rather than asking to save', async () => {
+  it('names a refused tick on the status bar, which outlives the row', async () => {
     fakeApi({
       'GET /auth/me': () => json(aUser()),
       'GET /trips/trip-river': () => json({ trip: aTrip(), entries: [boat] }),
@@ -306,9 +306,29 @@ describe('the check circle', () => {
       await screen.findByRole('button', { name: 'Check off “Sunset boat”' }),
     )
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(
+    expect(await screen.findByRole('status')).toHaveTextContent(
       'This activity changed just now. Look at the circle, then press it again if needed.',
     )
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(
+      screen.getByRole('button', { name: 'Check off “Sunset boat”' }),
+    ).toBeInTheDocument()
+  })
+
+  it('keeps a lost tick under its row, since nothing re-reads the day', async () => {
+    fakeApi({
+      'GET /auth/me': () => json(aUser()),
+      'GET /trips/trip-river': () => json({ trip: aTrip(), entries: [boat] }),
+      'PATCH /entries/entry-boat': () => offline(),
+    })
+    const user = userEvent.setup()
+    renderRoute(dayPath)
+
+    await user.click(
+      await screen.findByRole('button', { name: 'Check off “Sunset boat”' }),
+    )
+
+    expect(await screen.findByRole('alert')).toBeVisible()
     expect(
       screen.getByRole('button', { name: 'Check off “Sunset boat”' }),
     ).toBeInTheDocument()

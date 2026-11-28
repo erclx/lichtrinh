@@ -1,7 +1,10 @@
 import { createContext, useContext } from 'react'
 
-/** Offers Undo for a change, naming it in `message`, such as `Deleted “Lunch”`. */
-export type OfferUndo = (message: string, changeId: string) => void
+/**
+ * Offers Undo for a change, naming it in `message`, such as `Deleted “Lunch”`.
+ * A null `changeId` shows the message alone, for news that outlives its row.
+ */
+export type OfferUndo = (message: string, changeId: string | null) => void
 
 export const OfferUndoContext = createContext<OfferUndo | null>(null)
 

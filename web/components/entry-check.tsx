@@ -19,10 +19,14 @@ interface EntryCheckProps {
   checked: boolean
 }
 
+function isConflict(error: unknown) {
+  return error instanceof ApiFailure && error.code === 'edit_conflict'
+}
+
 function failureKey(error: unknown) {
-  if (!(error instanceof ApiFailure)) return 'errors.generic'
-  if (error.code === 'network') return 'errors.network'
-  if (error.code === 'edit_conflict') return 'day.checkConflict'
+  if (error instanceof ApiFailure && error.code === 'network') {
+    return 'errors.network'
+  }
   return 'errors.generic'
 }
 
@@ -59,10 +63,10 @@ export function EntryCheck({ entry, checked }: EntryCheckProps) {
         },
         onError: (error) => {
           setSent(null)
-          // A stale version refuses every later press, so read the day again.
-          if (error instanceof ApiFailure && error.code === 'edit_conflict') {
-            void client.invalidateQueries({ queryKey: calendarKeys.all })
-          }
+          if (!isConflict(error)) return
+          // The re-read can move the row, so the status bar carries the news.
+          offerUndo(t('day.checkConflict'), null)
+          void client.invalidateQueries({ queryKey: calendarKeys.all })
         },
       },
     )
@@ -95,7 +99,7 @@ export function EntryCheck({ entry, checked }: EntryCheckProps) {
           {shown && <CheckIcon className="size-4" strokeWidth={3.5} />}
         </span>
       </Button>
-      {update.isError && (
+      {update.isError && !isConflict(update.error) && (
         <p
           role="alert"
           className="relative z-10 col-span-full row-start-2 rounded-xl bg-muted px-4 py-3 text-base text-foreground"
