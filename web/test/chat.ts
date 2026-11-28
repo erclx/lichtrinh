@@ -54,6 +54,7 @@ const breakfast: EntryFields = {
   endTime: '08:00',
   timeZone: 'Asia/Ho_Chi_Minh',
   costMinor: null,
+  done: null,
 }
 
 /** The assistant adding an invented breakfast on the trip's fourth day. */

@@ -1,7 +1,8 @@
 import type { Entry } from '@shared/entries.ts'
 import { nowInZone } from '@shared/trip-time.ts'
 
-export type EntryState = 'done' | 'now' | 'upcoming'
+/** `missed` is a past entry someone unticked, which still needs doing. */
+export type EntryState = 'done' | 'missed' | 'now' | 'upcoming'
 
 export interface DayRow {
   entry: Entry
@@ -19,13 +20,18 @@ function wallMinutes(date: string, time: string) {
   return Date.parse(`${date}T${time}:00Z`) / minuteMs
 }
 
+// A tick overrides the clock, and `false` keeps a past entry out of done.
 function rowOf(entry: Entry, at: Date): DayRow {
+  if (entry.done === true) {
+    return { entry, state: 'done', minutesLeft: null, progress: null }
+  }
   const now = nowInZone(at, entry.timeZone)
   const current = wallMinutes(now.date, '00:00') + now.minute
   const start = wallMinutes(entry.startsOn, entry.startTime)
   const end = wallMinutes(entry.endsOn, entry.endTime)
   if (end <= current) {
-    return { entry, state: 'done', minutesLeft: null, progress: null }
+    const state = entry.done === false ? 'missed' : 'done'
+    return { entry, state, minutesLeft: null, progress: null }
   }
   if (start > current) {
     return { entry, state: 'upcoming', minutesLeft: null, progress: null }
@@ -47,9 +53,9 @@ function byStart(a: Entry, b: Entry) {
 }
 
 /**
- * The entries starting on `date`, in start order, each marked done, now, or
- * upcoming at the instant `at` on its own zone's wall clock, so a phone in
- * another zone reads the trip's clock rather than its own.
+ * The entries starting on `date`, in start order, each marked done, missed,
+ * now, or upcoming at the instant `at` on its own zone's wall clock, so a
+ * phone in another zone reads the trip's clock rather than its own.
  */
 export function dayRows(entries: Entry[], date: string, at: Date): DayRow[] {
   return entries

@@ -36,6 +36,7 @@ const market: EntryFields = {
   endTime: '10:00',
   timeZone: 'Asia/Ho_Chi_Minh',
   costMinor: null,
+  done: null,
 }
 
 /** A person adding an invented market visit, 08:12 in the trip's zone. */

@@ -3,6 +3,8 @@ export const undo = {
   added: 'Added “{{title}}”',
   saved: 'Saved “{{title}}”',
   deleted: 'Deleted “{{title}}”',
+  checked: 'Checked off “{{title}}”',
+  unchecked: 'Unchecked “{{title}}”',
   undo: 'Undo',
   undoing: 'Undoing…',
   undone: 'Undone',

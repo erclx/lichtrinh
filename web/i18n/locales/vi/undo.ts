@@ -5,6 +5,8 @@ export const undo = {
   added: 'Đã thêm “{{title}}”',
   saved: 'Đã lưu “{{title}}”',
   deleted: 'Đã xoá “{{title}}”',
+  checked: 'Đã đánh dấu xong “{{title}}”',
+  unchecked: 'Đã bỏ đánh dấu xong “{{title}}”',
   undo: 'Hoàn tác',
   undoing: 'Đang hoàn tác…',
   undone: 'Đã hoàn tác',

@@ -108,6 +108,14 @@ function entrySentence(
   ) {
     moved.push(() => timeSentence(before, after, reading))
   }
+  // A null side is the clock's own reading, which may go either way.
+  if (before.done !== after.done) {
+    moved.push(() => {
+      if (after.done === true) return t('history.checked', { title })
+      if (after.done === false) return t('history.unchecked', { title })
+      return t('history.returnedToClock', { title })
+    })
+  }
   return moved.length === 1 ? moved[0]() : t('history.edited', { title })
 }
 

@@ -90,6 +90,8 @@ export const entries = sqliteTable(
     // In the trip currency's minor unit, so VND 200000 is 200000 and
     // USD 12.50 is 1250.
     costMinor: integer('cost_minor'),
+    // A person's tick, null while the clock decides whether it is done.
+    done: integer('done', { mode: 'boolean' }),
     version: integer('version').notNull(),
     createdBy: text('created_by')
       .notNull()

@@ -84,11 +84,16 @@ export interface FixtureEntry {
   endTime: string
   costMinor: number | null
   addedBy: string
+  /** A person's tick, left out where the clock decides. */
+  done?: boolean
 }
 
 const river = 'fixture-trip-river'
 
-/** The demo day, which holds a done, a now, and an upcoming entry at `DEMO_INSTANT`. */
+/**
+ * The demo day, which holds a done, a now, and an upcoming entry at
+ * `DEMO_INSTANT`, and one past entry someone unticked as not done.
+ */
 export const DEMO_DAY = { tripId: river, date: '2031-05-15' } as const
 
 /** 09:45 on the demo day in the trip's zone, inside the flower market. */
@@ -165,6 +170,18 @@ export const FIXTURE_ENTRIES: readonly FixtureEntry[] = [
     endTime: '08:00',
     costMinor: 90_000,
     addedBy: 'fixture-traveler',
+  }),
+  // Unticked after it ended, so the day shows a past entry as not done. No
+  // cost, so the day's and the trip's totals stay as they were.
+  onRiver('fixture-entry-coffee', '2031-05-15', {
+    title: 'Coffee on the riverbank',
+    notes: null,
+    kind: 'food',
+    startTime: '08:15',
+    endTime: '08:45',
+    costMinor: null,
+    addedBy: 'fixture-traveler',
+    done: false,
   }),
   onRiver('fixture-entry-market', '2031-05-15', {
     title: 'Sông Mây flower market',
@@ -677,9 +694,9 @@ export function calendarRows<Statement>(
   const entry = db.prepare(
     `INSERT INTO entries
        (id, trip_id, title, notes, kind, starts_on, start_time, ends_on, end_time,
-        time_zone, cost_minor, version, created_by, created_source, created_at,
-        updated_by, updated_source, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, 'person', ?, ?, 'person', ?)
+        time_zone, cost_minor, done, version, created_by, created_source,
+        created_at, updated_by, updated_source, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, 'person', ?, ?, 'person', ?)
      ON CONFLICT (id) DO NOTHING`,
   )
   const zones = new Map(trips.map(({ id, timeZone }) => [id, timeZone]))
@@ -708,6 +725,8 @@ export function calendarRows<Statement>(
         fixture.endTime,
         zones.get(fixture.tripId),
         fixture.costMinor,
+        // SQLite stores a boolean column as 0 or 1.
+        fixture.done === undefined ? null : Number(fixture.done),
         fixture.addedBy,
         at,
         fixture.addedBy,

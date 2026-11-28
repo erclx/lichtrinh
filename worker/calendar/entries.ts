@@ -54,6 +54,7 @@ export function entryFieldsOf(row: EntryRow): EntryFields {
     endTime: row.endTime,
     timeZone: row.timeZone,
     costMinor: row.costMinor,
+    done: row.done,
   }
 }
 
@@ -208,6 +209,7 @@ export async function createEntry(
     endTime: request.endTime,
     timeZone: request.timeZone ?? trip.timeZone,
     costMinor: request.costMinor,
+    done: null,
   }
   const changeId = crypto.randomUUID()
   const [, guard] = await db.batch([
@@ -247,6 +249,8 @@ export async function createEntry(
       {
         id,
         ...fields,
+        // A raw insert binds no boolean, and a new entry follows the clock.
+        done: null,
         version: 1,
         createdBy: actor.userId,
         createdSource: actor.source,
@@ -316,6 +320,7 @@ export async function updateEntry(
     timeZone: request.timeZone ?? before.timeZone,
     costMinor:
       request.costMinor === undefined ? before.costMinor : request.costMinor,
+    done: request.done ?? before.done,
   }
   if (endsBeforeStart(after)) return refused('validation_failed')
   const changeId = crypto.randomUUID()
