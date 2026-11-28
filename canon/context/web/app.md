@@ -60,11 +60,11 @@ Holds one folder per screen area, each importing the session and the shell and n
 
 ### `web/components/`
 
-Holds the app's own components, being the mark, the language toggle, the pickers, the kind icons, the day list with its entry states and swipe row, the delete sheet, the save error, and the undo status, beside the shadcn kit on Base UI in `ui/`.
+Holds the app's own components, being the mark, the language toggle, the pickers, the kind icons, the day list with its entry states, check circle, and swipe row, the delete sheet, the save error, and the undo status, beside the shadcn kit on Base UI in `ui/`.
 
 - Add a kit component with `bunx --bun shadcn@latest add <component>`, and edit it in place
 - `picker-sheet.tsx` opens a drawer under 480px and a dialog above, and `sheet-list.tsx` is the one select, filtering without diacritics
-- `day-state.ts` marks each entry done, now, or upcoming on its zone's clock, and `swipe-row.tsx` reveals Delete under 1024px, never the only route to it
+- `day-state.ts` marks each entry done, missed, now, or upcoming on its zone's clock, a stored tick overriding it, and `swipe-row.tsx` reveals Delete under 1024px, never the only route to it
 - The undo status sits clear of the Talk bar at every width, since the bar shows wherever the dock is closed
 
 ### Other folders
