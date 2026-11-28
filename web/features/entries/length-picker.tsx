@@ -38,7 +38,7 @@ function StepButton({ step, icon, onChange }: StepButtonProps) {
       onClick={() => {
         if (step.next !== undefined) onChange(step.next)
       }}
-      className="size-target px-0"
+      className="size-target px-0 aria-disabled:opacity-50"
     >
       {icon}
     </Button>
