@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test'
 
 import type { CaptureCase } from '../../capture-types'
-import { atDemoInstant, lightAndDark } from '../page-setup'
+import { atDemoInstant, inLanguage, lightAndDark } from '../page-setup'
 
 const INSTALL_PATH = '/settings/install'
 
@@ -9,9 +9,7 @@ const INSTALL_PATH = '/settings/install'
 const PHONE_ONLY = { excludeViewports: ['768', '1280', '1536'] }
 
 async function inVietnamese(page: Page) {
-  await page.addInitScript(() =>
-    localStorage.setItem('lichtrinh.language', 'vi'),
-  )
+  await inLanguage(page, 'vi')
   await atDemoInstant(page)
 }
 

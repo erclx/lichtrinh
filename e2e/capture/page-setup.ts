@@ -42,14 +42,32 @@ export async function asAdmin(page: Page) {
   }
 }
 
+/**
+ * Opens the page in `language` whatever the signed-in account's own, which
+ * outranks a stored press. The account's answer is rewritten in the page
+ * alone, so the shared seed keeps its languages for every later case, and
+ * the press is stored too so the first paint matches.
+ */
+export async function inLanguage(page: Page, language: 'en' | 'vi') {
+  await page.addInitScript(
+    (choice) => localStorage.setItem('lichtrinh.language', choice),
+    language,
+  )
+  await page.route('**/api/auth/me', async (route) => {
+    if (route.request().method() !== 'GET') return route.fallback()
+    const response = await route.fetch()
+    if (!response.ok()) return route.fulfill({ response })
+    const account = (await response.json()) as Record<string, unknown>
+    await route.fulfill({ response, json: { ...account, language } })
+  })
+}
+
 // Signs in as the seeded traveler, the one account that can chat, and opens
 // in English like every other frame, since the traveler's own is Vietnamese.
 export async function asTraveler(page: Page) {
   const traveler = FIXTURE_ACCOUNTS.find(({ canChat }) => canChat)
   if (traveler === undefined) throw new Error('The seed holds no traveler')
-  await page.addInitScript(() =>
-    localStorage.setItem('lichtrinh.language', 'en'),
-  )
+  await inLanguage(page, 'en')
   const response = await page.request.post(`${BASE_URL}/api/auth/sign-in`, {
     data: { username: traveler.username, password: traveler.password },
   })

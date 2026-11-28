@@ -6,6 +6,7 @@ import {
   FIXTURE_ACCOUNTS,
   FIXTURE_ASSISTANT_ENTRY,
 } from '../scripts/seed'
+import { inLanguage } from './capture/page-setup'
 import { connectFakeBridge } from './fake-bridge'
 
 const traveler = FIXTURE_ACCOUNTS.find(({ canChat }) => canChat)
@@ -32,9 +33,7 @@ test('the traveler tells the admin the assistant is off, then chats with it and 
 }) => {
   if (traveler === undefined) throw new Error('The seed holds no traveler')
   if (baseURL === undefined) throw new Error('The config names no base URL')
-  await page.addInitScript(() =>
-    localStorage.setItem('lichtrinh.language', 'en'),
-  )
+  await inLanguage(page, 'en')
   await page.clock.setFixedTime(new Date(DEMO_INSTANT))
   const signIn = await page.request.post('/api/auth/sign-in', {
     data: { username: traveler.username, password: traveler.password },
@@ -116,9 +115,7 @@ test('the traveler speaks a request, fixes the transcript, sends it, and types w
 }) => {
   if (traveler === undefined) throw new Error('The seed holds no traveler')
   if (baseURL === undefined) throw new Error('The config names no base URL')
-  await page.addInitScript(() =>
-    localStorage.setItem('lichtrinh.language', 'en'),
-  )
+  await inLanguage(page, 'en')
   await page.clock.setFixedTime(new Date(DEMO_INSTANT))
   const signIn = await page.request.post('/api/auth/sign-in', {
     data: { username: traveler.username, password: traveler.password },
@@ -218,9 +215,7 @@ test('an opened chat lands on its newest message, and a reader scrolled up stays
 }) => {
   if (traveler === undefined) throw new Error('The seed holds no traveler')
   if (baseURL === undefined) throw new Error('The config names no base URL')
-  await page.addInitScript(() =>
-    localStorage.setItem('lichtrinh.language', 'en'),
-  )
+  await inLanguage(page, 'en')
   await page.clock.setFixedTime(new Date(DEMO_INSTANT))
   const signIn = await page.request.post('/api/auth/sign-in', {
     data: { username: traveler.username, password: traveler.password },
