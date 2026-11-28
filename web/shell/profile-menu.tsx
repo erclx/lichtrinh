@@ -10,12 +10,11 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { chooseLanguage } from '@/i18n/setup'
 import { cn } from '@/lib/utils'
 import { useSession } from '@/session/session-context'
 import { useSignOut } from '@/session/use-sign-out'
 import type { Destination } from '@/shell/destinations'
-import { GlobeIcon, SignOutIcon } from '@/shell/icons'
+import { SignOutIcon } from '@/shell/icons'
 
 interface ProfileMenuProps {
   /** The Settings place the menu links to, from the shell's destinations. */
@@ -25,16 +24,15 @@ interface ProfileMenuProps {
 
 /**
  * The signed-in person's initial, opening a menu that names whose account is
- * open on a shared device, then Settings, the language, and Sign out.
+ * open on a shared device, then Settings and Sign out. The language toggle
+ * beside it is the one place that switches the language.
  */
 export function ProfileMenu({ settings, className }: ProfileMenuProps) {
-  const { t, i18n } = useTranslation()
-  const { user, saveLanguage } = useSession()
+  const { t } = useTranslation()
+  const { user } = useSession()
   const { signOut, pending, error } = useSignOut()
   if (user === null) return null
 
-  const current = i18n.language === 'vi' ? 'vi' : 'en'
-  const other = current === 'vi' ? 'en' : 'vi'
   const role = t(
     user.role === 'admin' ? 'accounts.roleAdmin' : 'accounts.roleMember',
   )
@@ -52,7 +50,8 @@ export function ProfileMenu({ settings, className }: ProfileMenuProps) {
       >
         <AccountInitial name={user.displayName} className="size-target" />
       </DropdownMenuTrigger>
-      <DropdownMenuContent>
+      {/* Sized to its rows, so no row wraps, and held inside the gutter. */}
+      <DropdownMenuContent className="w-max min-w-56">
         <div className="flex items-center gap-3 px-3 py-2">
           <AccountInitial name={user.displayName} className="size-10" />
           <div className="min-w-0">
@@ -67,17 +66,6 @@ export function ProfileMenu({ settings, className }: ProfileMenuProps) {
           <settings.icon />
           {t(settings.labelKey)}
         </DropdownMenuLinkItem>
-        <DropdownMenuItem
-          onClick={() => {
-            void chooseLanguage(other)
-            void saveLanguage(other)
-          }}
-        >
-          <GlobeIcon />
-          {t('shell.profileLanguage', {
-            name: t(current === 'vi' ? 'language.viName' : 'language.enName'),
-          })}
-        </DropdownMenuItem>
         <DropdownMenuSeparator />
         {/* Kept open, so a failed attempt shows its reason here. */}
         <DropdownMenuItem

@@ -2,7 +2,6 @@ import '@/i18n/setup'
 
 import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import i18n from 'i18next'
 
 import { applyLanguage } from '@/i18n/setup'
 import { lastUserKey } from '@/session/provider'
@@ -57,26 +56,6 @@ describe('the profile menu', () => {
       await screen.findByRole('heading', { name: 'Settings' }),
     ).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/settings')
-  })
-
-  it('switches to the other language and saves it to the account', async () => {
-    const api = fakeApi({
-      'GET /auth/me': () => json(traveler),
-      'PATCH /auth/me': () => json({ ...traveler, language: 'vi' }),
-    })
-    renderRoute('/')
-
-    const { user, menu } = await openMenu()
-    await user.click(
-      within(menu).getByRole('menuitem', { name: 'Language: English' }),
-    )
-
-    expect(i18n.language).toBe('vi')
-    expect(api.requests.at(-1)).toMatchObject({
-      method: 'PATCH',
-      path: '/auth/me',
-      body: { language: 'vi' },
-    })
   })
 
   it('signs out to the sign-in card', async () => {

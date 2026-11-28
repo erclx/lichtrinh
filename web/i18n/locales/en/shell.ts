@@ -9,5 +9,4 @@ export const shell = {
   retry: 'Try again',
   loading: 'Loading',
   profileLabel: '{{name}}, account menu',
-  profileLanguage: 'Language: {{name}}',
 } as const

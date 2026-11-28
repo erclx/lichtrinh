@@ -11,5 +11,4 @@ export const shell = {
   retry: 'Thử lại',
   loading: 'Đang tải',
   profileLabel: '{{name}}, menu tài khoản',
-  profileLanguage: 'Ngôn ngữ: {{name}}',
 } satisfies Messages['shell']
