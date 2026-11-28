@@ -40,8 +40,7 @@ export function useAssistantStatus(): {
   const online = status.data?.online ?? null
   const warmed = useRef(false)
 
-  // One warm serves the page, the dock, and the sheet. An offline 503 still
-  // reaches the browser's log, however it is caught.
+  // One warm serves the page, the dock, and the sheet.
   useEffect(() => {
     if (online !== true || warmed.current) return
     warmed.current = true
