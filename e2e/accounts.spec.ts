@@ -61,7 +61,8 @@ test('the admin creates a member, who signs in and is refused the accounts page'
     page.getByRole('listitem').filter({ hasText: displayName }),
   ).toContainText('can chat')
 
-  await page.getByRole('link', { name: 'Settings' }).click()
+  await page.getByRole('button', { name: 'Admin, account menu' }).click()
+  await page.getByRole('menuitem', { name: 'Settings' }).click()
   await page.getByRole('button', { name: 'Sign out' }).click()
   await signIn(page, username, password)
 

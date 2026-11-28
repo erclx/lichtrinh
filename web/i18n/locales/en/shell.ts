@@ -8,4 +8,6 @@ export const shell = {
     'Check the internet and try again. If it still fails, message the admin.',
   retry: 'Try again',
   loading: 'Loading',
+  profileLabel: '{{name}}, account menu',
+  profileLanguage: 'Language: {{name}}',
 } as const
