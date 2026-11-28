@@ -61,14 +61,12 @@ Calm, compact, and plain for an older traveler reading on an iPhone. Near-black 
 
 - Every control's hit area reaches `--spacing-target`, and a control drawn smaller pads out to it, as the header's language and settings controls do on phone.
 - A day cell in a month is an exception, at about 35 to 44px, since seven columns cannot fit wider on a phone.
-- A panel's resize grip is the other, a 16px strip on a mouse and 32px under a finger, centered on the panel's border so it overlaps the padding on both sides.
+- A panel's resize grip is the other, a 16px strip on a mouse and 32px under a finger.
 
 ## Layout
 
 - Phone is under 480, tablet 480 to 1023 with each nav icon labeled, desktop 1024 up with landscape iPad, gutters fixed 16, 32, 40 px.
 - Every app screen has an accepted frame at each draw width, and a frame at one width alone shows something that width alone has.
-- From 1024, a person drags the sidebar between 72 and 240px, opening at 188, and the chat dock between 260 and 460px, opening at 320. Under 120px the sidebar shows its icons alone.
-- The page keeps at least 480px between the two panels, the dock giving way first and then the sidebar, at render and never in the stored width.
 - A view switch, filter, or sort for a card or section sits in its header row, wrapping under the title only without room.
 
 Draw widths: 390, 834, 1440
