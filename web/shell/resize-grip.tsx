@@ -148,11 +148,11 @@ export function ResizeGrip({
       onDoubleClick={() => onCommit(initial)}
       onKeyDown={onKeyDown}
       className={cn(
-        // 16px on a mouse and 32px under a finger, centered on the border.
+        // 16px centered on a mouse, and 32px under a finger reaching 6px in.
         'group absolute inset-y-0 z-10 flex w-[16px] cursor-col-resize touch-none justify-center outline-none select-none pointer-coarse:w-[32px]',
         edge === 'end'
-          ? '-right-[8px] pointer-coarse:-right-[16px]'
-          : '-left-[8px] pointer-coarse:-left-[16px]',
+          ? '-right-[8px] pointer-coarse:-right-[26px] pointer-coarse:justify-start pointer-coarse:pl-[4px]'
+          : '-left-[8px] pointer-coarse:-left-[26px] pointer-coarse:justify-end pointer-coarse:pr-[4px]',
       )}
     >
       <span
