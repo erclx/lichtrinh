@@ -1,16 +1,18 @@
 import type { Entry } from '@shared/entries.ts'
-import { CheckIcon } from 'lucide-react'
-import { useState } from 'react'
+import { CheckIcon, ChevronDownIcon } from 'lucide-react'
+import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 
 import type { DayRow } from '@/components/day-state'
 import { DeleteSheet } from '@/components/delete-sheet'
+import { EntryCheck } from '@/components/entry-check'
 import { KindGlyph } from '@/components/kind-icons'
 import { kindTone } from '@/components/kinds'
 import { SwipeRow } from '@/components/swipe-row'
 import { buttonVariants } from '@/components/ui/button'
 import { formatDuration, formatMoney, formatTime } from '@/i18n/format'
+import type { Language } from '@/i18n/resources'
 import { useLanguage } from '@/i18n/use-language'
 import { cn } from '@/lib/utils'
 import { PlusIcon } from '@/shell/icons'
@@ -21,12 +23,19 @@ interface DayListProps {
   currency: string
   /** Where the empty state's Add leads. */
   addTo: string
+  /**
+   * Whether the day is the trip's current date, which leads with the entry
+   * under way, lists Next, and folds what is done. Other days keep one list.
+   */
+  nowFirst?: boolean
 }
 
-// Each row link sets draggable false, since a mouse drag on a link starts
-// the browser's own link drag, which cancels the swipe before it claims.
-const rowLink =
-  'outline-none focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-offset-2 focus-visible:ring-offset-background'
+// The link stretches over its whole row through `after`, so a tap anywhere
+// opens the entry while the check stays a control of its own beside it. Each
+// link sets draggable false, since a mouse drag on a link starts the
+// browser's own link drag, which cancels the swipe before it claims.
+const stretchedLink =
+  'outline-none after:absolute after:inset-0 after:rounded-xl focus-visible:after:ring-3 focus-visible:after:ring-ring/50'
 
 function minutesOf(entry: Entry) {
   const start = Date.parse(`${entry.startsOn}T${entry.startTime}:00Z`)
@@ -34,15 +43,166 @@ function minutesOf(entry: Entry) {
   return Math.round((end - start) / 60_000)
 }
 
+interface RowProps {
+  row: DayRow
+  cost: string | null
+  language: Language
+}
+
+function NowCard({
+  row: { entry, minutesLeft, progress },
+  cost,
+  language,
+}: RowProps) {
+  const { t } = useTranslation()
+  return (
+    <div
+      className={cn(
+        'relative grid grid-cols-[1fr_auto] items-start gap-x-2 gap-y-1.5 rounded-2xl p-5',
+        entry.kind === null ? 'bg-now text-foreground' : kindTone[entry.kind],
+      )}
+    >
+      <Link
+        to={`/entries/${encodeURIComponent(entry.id)}`}
+        draggable={false}
+        className={cn(
+          'flex min-w-0 flex-col gap-1.5 after:rounded-2xl',
+          stretchedLink,
+        )}
+      >
+        <span className="text-sm font-extrabold">
+          {t('day.happeningNow')} ·{' '}
+          {t('day.timeLeft', {
+            duration: formatDuration(minutesLeft ?? 0, language),
+          })}
+        </span>
+        <span className="font-heading text-xl font-extrabold break-words text-foreground">
+          {entry.title}
+        </span>
+        <span className="text-base text-foreground/80">
+          {formatTime(entry.startTime, language)}–
+          {formatTime(entry.endTime, language)}
+          {cost !== null && ` · ${cost}`}
+        </span>
+      </Link>
+      <EntryCheck entry={entry} checked={false} />
+      <span
+        aria-hidden="true"
+        className="col-span-full mt-1 h-2.5 overflow-hidden rounded-full bg-card"
+      >
+        <span
+          className="block h-full rounded-full bg-current"
+          style={{ width: `${Math.round((progress ?? 0) * 100)}%` }}
+        />
+      </span>
+    </div>
+  )
+}
+
+function DoneRow({ row: { entry }, language }: RowProps) {
+  const { t } = useTranslation()
+  return (
+    <div className="relative grid min-h-target grid-cols-[--spacing(10)_auto_1fr] items-center gap-x-2 rounded-xl px-2 py-1 text-muted-foreground">
+      <span
+        aria-hidden="true"
+        className={cn(
+          'flex size-10 items-center justify-center rounded-lg opacity-60',
+          kindTone[entry.kind ?? 'none'],
+        )}
+      >
+        <KindGlyph kind={entry.kind} className="size-5" />
+      </span>
+      <EntryCheck entry={entry} checked />
+      <Link
+        to={`/entries/${encodeURIComponent(entry.id)}`}
+        draggable={false}
+        className={cn(
+          'grid min-w-0 grid-cols-[1fr_auto] items-center gap-3',
+          stretchedLink,
+        )}
+      >
+        <span className="min-w-0 text-base font-semibold break-words">
+          <span className="sr-only">{t('day.done')}, </span>
+          {entry.title}
+        </span>
+        <span className="text-base font-extrabold">
+          {formatTime(entry.startTime, language)}
+        </span>
+      </Link>
+    </div>
+  )
+}
+
+/** An upcoming row, or a missed one, which still needs doing and says so. */
+function OpenRow({ row: { entry, state }, cost, language }: RowProps) {
+  const { t } = useTranslation()
+  return (
+    <div className="relative grid min-h-target grid-cols-[--spacing(12)_auto_1fr] items-center gap-x-2 rounded-xl px-2 py-1.5">
+      <span
+        aria-hidden="true"
+        className={cn(
+          'flex size-12 items-center justify-center rounded-lg',
+          kindTone[entry.kind ?? 'none'],
+        )}
+      >
+        <KindGlyph kind={entry.kind} className="size-6" />
+      </span>
+      <EntryCheck entry={entry} checked={false} />
+      <Link
+        to={`/entries/${encodeURIComponent(entry.id)}`}
+        draggable={false}
+        className={cn(
+          'grid min-w-0 grid-cols-[1fr_auto] items-center gap-3',
+          stretchedLink,
+        )}
+      >
+        <span className="flex min-w-0 flex-col">
+          <span className="text-lg font-extrabold break-words">
+            {entry.title}
+            {state === 'missed' && (
+              <span className="ms-2 text-sm font-extrabold whitespace-nowrap">
+                {t('day.notDone')}
+              </span>
+            )}
+          </span>
+          <span className="text-sm text-muted-foreground">
+            {formatDuration(minutesOf(entry), language)}
+            {cost !== null && ` · ${cost}`}
+          </span>
+        </span>
+        <span className="text-lg font-extrabold">
+          {formatTime(entry.startTime, language)}
+        </span>
+      </Link>
+    </div>
+  )
+}
+
+function DayRowView(props: RowProps) {
+  if (props.row.state === 'now') return <NowCard {...props} />
+  if (props.row.state === 'done') return <DoneRow {...props} />
+  return <OpenRow {...props} />
+}
+
 /**
- * The day as one list in start order. A done entry collapses, an entry
- * happening now expands with its time left, and each row reveals Delete on
- * a left swipe beside the entry screen's own Delete, never in its place.
+ * The day's entries. A done entry collapses, an entry happening now expands
+ * with its time left, and each row reveals Delete on a left swipe beside the
+ * entry screen's own Delete, never in its place. On the trip's current date
+ * the entry under way leads, Next follows with a missed entry first, and
+ * the done entries fold into one line that opens on a press.
  */
-export function DayList({ rows, currency, addTo }: DayListProps) {
+export function DayList({
+  rows,
+  currency,
+  addTo,
+  nowFirst = false,
+}: DayListProps) {
   const { t } = useTranslation()
   const language = useLanguage()
   const [deleting, setDeleting] = useState<Entry | null>(null)
+  const [foldOpen, setFoldOpen] = useState(false)
+  const nextId = useId()
+  const doneId = useId()
 
   if (rows.length === 0) {
     return (
@@ -56,131 +216,99 @@ export function DayList({ rows, currency, addTo }: DayListProps) {
     )
   }
 
-  function costText(entry: Entry) {
-    return entry.costMinor === null
-      ? null
-      : formatMoney(entry.costMinor, currency, language)
+  function items(list: DayRow[]) {
+    return list.map((row) => (
+      <li key={row.entry.id}>
+        <SwipeRow onDelete={() => setDeleting(row.entry)}>
+          <DayRowView
+            row={row}
+            cost={
+              row.entry.costMinor === null
+                ? null
+                : formatMoney(row.entry.costMinor, currency, language)
+            }
+            language={language}
+          />
+        </SwipeRow>
+      </li>
+    ))
   }
+
+  const sheet = (
+    <DeleteSheet entry={deleting} onClose={() => setDeleting(null)} />
+  )
+
+  if (!nowFirst) {
+    return (
+      <>
+        <ol className="flex flex-col gap-2">{items(rows)}</ol>
+        {sheet}
+      </>
+    )
+  }
+
+  const now = rows.filter(({ state }) => state === 'now')
+  const next = [
+    ...rows.filter(({ state }) => state === 'missed'),
+    ...rows.filter(({ state }) => state === 'upcoming'),
+  ]
+  const done = rows.filter(({ state }) => state === 'done')
+  const doneTitles = new Intl.ListFormat(language, {
+    style: 'short',
+    type: 'unit',
+  }).format(done.map(({ entry }) => entry.title))
 
   return (
     <>
-      <ol className="flex flex-col gap-2">
-        {rows.map(({ entry, state, minutesLeft, progress }) => {
-          const to = `/entries/${encodeURIComponent(entry.id)}`
-          const tone = kindTone[entry.kind ?? 'none']
-          const cost = costText(entry)
-          return (
-            <li key={entry.id}>
-              <SwipeRow onDelete={() => setDeleting(entry)}>
-                {state === 'done' && (
-                  <Link
-                    to={to}
-                    draggable={false}
-                    className={cn(
-                      'grid min-h-target grid-cols-[--spacing(10)_1fr_auto] items-center gap-3 rounded-xl px-2 py-1.5 text-muted-foreground',
-                      rowLink,
-                    )}
-                  >
-                    <span
-                      className={cn(
-                        'flex size-10 items-center justify-center rounded-lg opacity-60',
-                        tone,
-                      )}
-                    >
-                      <KindGlyph kind={entry.kind} className="size-5" />
-                    </span>
-                    <span className="flex min-w-0 items-center gap-1.5 text-base font-semibold">
-                      <CheckIcon
-                        aria-hidden="true"
-                        className="size-5 shrink-0"
-                        strokeWidth={2.6}
-                      />
-                      <span className="sr-only">{t('day.done')}, </span>
-                      <span className="min-w-0 break-words">{entry.title}</span>
-                    </span>
-                    <span className="text-base font-extrabold">
-                      {formatTime(entry.startTime, language)}
-                    </span>
-                  </Link>
-                )}
+      <div className="flex flex-col gap-4">
+        {now.length > 0 && (
+          <ol className="flex flex-col gap-2">{items(now)}</ol>
+        )}
 
-                {state === 'now' && (
-                  <Link
-                    to={to}
-                    draggable={false}
-                    className={cn(
-                      'flex flex-col gap-1.5 rounded-2xl p-5',
-                      entry.kind === null
-                        ? 'bg-now text-foreground'
-                        : kindTone[entry.kind],
-                      rowLink,
-                    )}
-                  >
-                    <span className="text-sm font-extrabold">
-                      {t('day.happeningNow')} ·{' '}
-                      {t('day.timeLeft', {
-                        duration: formatDuration(minutesLeft ?? 0, language),
-                      })}
-                    </span>
-                    <span className="font-heading text-xl font-extrabold break-words text-foreground">
-                      {entry.title}
-                    </span>
-                    <span className="text-base text-foreground/80">
-                      {formatTime(entry.startTime, language)}–
-                      {formatTime(entry.endTime, language)}
-                      {cost !== null && ` · ${cost}`}
-                    </span>
-                    <span
-                      aria-hidden="true"
-                      className="mt-1 h-2.5 overflow-hidden rounded-full bg-card"
-                    >
-                      <span
-                        className="block h-full rounded-full bg-current"
-                        style={{
-                          width: `${Math.round((progress ?? 0) * 100)}%`,
-                        }}
-                      />
-                    </span>
-                  </Link>
-                )}
+        {next.length > 0 && (
+          <section aria-labelledby={nextId} className="flex flex-col gap-1">
+            <h2
+              id={nextId}
+              className="px-2 text-sm font-extrabold tracking-wide text-muted-foreground uppercase"
+            >
+              {t('day.next')}
+            </h2>
+            <ol className="flex flex-col gap-1">{items(next)}</ol>
+          </section>
+        )}
 
-                {state === 'upcoming' && (
-                  <Link
-                    to={to}
-                    draggable={false}
-                    className={cn(
-                      'grid min-h-target grid-cols-[--spacing(12)_1fr_auto] items-center gap-3 rounded-xl px-2 py-2',
-                      rowLink,
-                    )}
-                  >
-                    <span
-                      className={cn(
-                        'flex size-12 items-center justify-center rounded-lg',
-                        tone,
-                      )}
-                    >
-                      <KindGlyph kind={entry.kind} className="size-6" />
-                    </span>
-                    <span className="flex min-w-0 flex-col">
-                      <span className="text-lg font-extrabold break-words">
-                        {entry.title}
-                      </span>
-                      <span className="text-sm text-muted-foreground">
-                        {formatDuration(minutesOf(entry), language)}
-                        {cost !== null && ` · ${cost}`}
-                      </span>
-                    </span>
-                    <span className="text-lg font-extrabold">
-                      {formatTime(entry.startTime, language)}
-                    </span>
-                  </Link>
-                )}
-              </SwipeRow>
-            </li>
-          )
-        })}
-      </ol>
-      <DeleteSheet entry={deleting} onClose={() => setDeleting(null)} />
+        {done.length > 0 && (
+          <div className="flex flex-col gap-1">
+            <button
+              type="button"
+              aria-expanded={foldOpen}
+              aria-controls={doneId}
+              onClick={() => setFoldOpen((open) => !open)}
+              className="flex min-h-target w-full items-center gap-2 rounded-xl border-[2.5px] border-dashed border-border px-4 text-start text-base font-bold text-muted-foreground outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50"
+            >
+              <CheckIcon
+                aria-hidden="true"
+                className="size-5 shrink-0"
+                strokeWidth={2.6}
+              />
+              <span className="min-w-0 flex-1 truncate">
+                {t('day.doneFold', { titles: doneTitles })}
+                <span className="sr-only">
+                  , {foldOpen ? t('day.hideDone') : t('day.showDone')}
+                </span>
+              </span>
+              <ChevronDownIcon
+                aria-hidden="true"
+                className={cn('size-5 shrink-0', foldOpen && 'rotate-180')}
+              />
+            </button>
+            <ol id={doneId} hidden={!foldOpen} className="flex flex-col gap-1">
+              {items(done)}
+            </ol>
+          </div>
+        )}
+      </div>
+      {sheet}
     </>
   )
 }

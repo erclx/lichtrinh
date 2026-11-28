@@ -61,9 +61,12 @@ describe('DayList', () => {
     dayWith([
       anEntry({ title: 'Pho breakfast', startTime: '07:00', endTime: '08:00' }),
     ])
+    const user = userEvent.setup()
     renderRoute(dayPath)
 
-    const row = await screen.findByRole('link', { name: /Pho breakfast/ })
+    await user.click(await screen.findByRole('button', { name: /^Done:/ }))
+
+    const row = screen.getByRole('link', { name: /Pho breakfast/ })
     expect(row).toHaveTextContent('Done, Pho breakfast')
     expect(row).not.toHaveTextContent('Happening now')
   })
@@ -115,5 +118,192 @@ describe('DayList', () => {
     await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
     expect(screen.getByText('Sunset boat')).toBeInTheDocument()
     expect(api.requests.some(({ method }) => method === 'DELETE')).toBe(false)
+  })
+})
+
+// The current day at 09:30: one entry done, one under way, one later.
+const breakfast = anEntry({
+  id: 'entry-breakfast',
+  title: 'Pho breakfast',
+  startTime: '07:00',
+  endTime: '08:00',
+})
+const market = anEntry({
+  id: 'entry-market',
+  title: 'Flower market',
+  startTime: '09:00',
+  endTime: '10:15',
+})
+const boat = anEntry({
+  id: 'entry-boat',
+  title: 'Sunset boat',
+  startTime: '17:00',
+  endTime: '18:00',
+})
+
+/** Whether `a` comes before `b` in the document. */
+function precedes(a: Element, b: Element) {
+  return Boolean(
+    a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING,
+  )
+}
+
+describe('DayList on the trip’s current date', () => {
+  it('leads with the entry under way, then Next, with done folded away', async () => {
+    dayWith([breakfast, market, boat])
+    renderRoute(dayPath)
+
+    const now = await screen.findByRole('link', { name: /Flower market/ })
+    const next = screen.getByRole('heading', { name: 'Next' })
+    const later = screen.getByRole('link', { name: /Sunset boat/ })
+
+    expect(precedes(now, next)).toBe(true)
+    expect(precedes(next, later)).toBe(true)
+    expect(
+      screen.queryByRole('link', { name: /Pho breakfast/ }),
+    ).not.toBeInTheDocument()
+  })
+
+  it('names the done entries on a fold that opens on a press', async () => {
+    dayWith([breakfast, market, boat])
+    const user = userEvent.setup()
+    renderRoute(dayPath)
+
+    const fold = await screen.findByRole('button', {
+      name: /Done: Pho breakfast/,
+    })
+    expect(fold).toHaveAttribute('aria-expanded', 'false')
+    await user.click(fold)
+
+    expect(fold).toHaveAttribute('aria-expanded', 'true')
+    expect(
+      screen.getByRole('link', { name: /Pho breakfast/ }),
+    ).toBeInTheDocument()
+  })
+
+  it('lists an unticked past entry first under Next, tagged not done', async () => {
+    dayWith([{ ...breakfast, done: false }, market, boat])
+    renderRoute(dayPath)
+
+    const missed = await screen.findByRole('link', { name: /Pho breakfast/ })
+    const later = screen.getByRole('link', { name: /Sunset boat/ })
+
+    expect(missed).toHaveTextContent('Not done')
+    expect(
+      precedes(screen.getByRole('heading', { name: 'Next' }), missed),
+    ).toBe(true)
+    expect(precedes(missed, later)).toBe(true)
+    expect(screen.queryByRole('button', { name: /^Done:/ })).toBeNull()
+  })
+
+  it('leads Next with no empty card once the entry under way is ticked', async () => {
+    dayWith([{ ...market, done: true }, boat])
+    renderRoute(dayPath)
+
+    const next = await screen.findByRole('heading', { name: 'Next' })
+
+    expect(screen.queryByText(/Happening now/)).toBeNull()
+    expect(
+      screen.getByRole('button', { name: /Done: Flower market/ }),
+    ).toBeInTheDocument()
+    expect(
+      precedes(next, screen.getByRole('link', { name: /Sunset boat/ })),
+    ).toBe(true)
+  })
+
+  it('keeps an earlier day as one list in start order, with no fold', async () => {
+    dayWith([
+      { ...breakfast, startsOn: '2031-05-14', endsOn: '2031-05-14' },
+      { ...boat, startsOn: '2031-05-14', endsOn: '2031-05-14' },
+    ])
+    renderRoute('/trips/trip-river/days/2031-05-14')
+
+    const first = await screen.findByRole('link', { name: /Pho breakfast/ })
+
+    expect(
+      precedes(first, screen.getByRole('link', { name: /Sunset boat/ })),
+    ).toBe(true)
+    expect(screen.queryByRole('heading', { name: 'Next' })).toBeNull()
+    expect(screen.queryByRole('button', { name: /^Done:/ })).toBeNull()
+  })
+})
+
+describe('the check circle', () => {
+  it('ticks a later entry at the version read and offers Undo', async () => {
+    const api = fakeApi({
+      'GET /auth/me': () => json(aUser()),
+      'GET /trips/trip-river': () =>
+        json({ trip: aTrip(), entries: [{ ...boat, version: 4 }] }),
+      'PATCH /entries/entry-boat': () =>
+        json({ entry: { ...boat, version: 5, done: true }, changeId: 'c1' }),
+    })
+    const user = userEvent.setup()
+    renderRoute(dayPath)
+
+    await user.click(
+      await screen.findByRole('button', { name: 'Check off “Sunset boat”' }),
+    )
+
+    expect(await screen.findByText('Checked off “Sunset boat”')).toBeVisible()
+    const patch = api.requests.find(({ method }) => method === 'PATCH')
+    expect(patch?.body).toEqual({ version: 4, done: true })
+    expect(screen.getByRole('button', { name: 'Undo' })).toBeInTheDocument()
+  })
+
+  it('unticks a done entry, sending done false', async () => {
+    const api = fakeApi({
+      'GET /auth/me': () => json(aUser()),
+      'GET /trips/trip-river': () =>
+        json({ trip: aTrip(), entries: [{ ...boat, done: true }] }),
+      'PATCH /entries/entry-boat': () =>
+        json({ entry: { ...boat, version: 2, done: false }, changeId: 'c1' }),
+    })
+    const user = userEvent.setup()
+    renderRoute(dayPath)
+
+    await user.click(await screen.findByRole('button', { name: /^Done:/ }))
+    await user.click(
+      screen.getByRole('button', { name: 'Uncheck “Sunset boat”' }),
+    )
+
+    await screen.findByText('Unchecked “Sunset boat”')
+    const patch = api.requests.find(({ method }) => method === 'PATCH')
+    expect(patch?.body).toEqual({ version: 1, done: false })
+  })
+
+  it('sits beside the row link rather than inside it', async () => {
+    dayWith([boat])
+    renderRoute(dayPath)
+
+    const check = await screen.findByRole('button', {
+      name: 'Check off “Sunset boat”',
+    })
+
+    expect(check.closest('a')).toBeNull()
+  })
+
+  it('carries a circle on the entry under way', async () => {
+    dayWith([market])
+    renderRoute(dayPath)
+
+    expect(
+      await screen.findByRole('button', { name: 'Check off “Flower market”' }),
+    ).toBeInTheDocument()
+  })
+
+  it('waits offline with the reason, and sends nothing', async () => {
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
+    const api = dayWith([boat])
+    const user = userEvent.setup()
+    renderRoute(dayPath)
+
+    const check = await screen.findByRole('button', {
+      name: 'Check off “Sunset boat”',
+    })
+    await user.click(check)
+
+    expect(check).toHaveAttribute('aria-disabled', 'true')
+    expect(check).toHaveAttribute('aria-describedby', 'offline-reason')
+    expect(api.requests.some(({ method }) => method === 'PATCH')).toBe(false)
   })
 })

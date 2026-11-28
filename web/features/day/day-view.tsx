@@ -183,7 +183,12 @@ export function DayView({
         </ul>
       </nav>
 
-      <DayList rows={rows} currency={trip.currency} addTo={addTo} />
+      <DayList
+        rows={rows}
+        currency={trip.currency}
+        addTo={addTo}
+        nowFirst={date === today}
+      />
     </>
   )
 }
