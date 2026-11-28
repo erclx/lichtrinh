@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useLocation, useNavigate } from 'react-router'
 
+import { AccountInitial } from '@/components/account-initial'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { listAccounts, resetPassword } from '@/features/accounts/accounts-api'
 import { BackupDownload } from '@/features/accounts/backup-download'
@@ -11,6 +12,7 @@ import { ResetConfirm } from '@/features/accounts/reset-confirm'
 import { ApiFailure } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import { useSession } from '@/session/session-context'
+import { useSignOut } from '@/session/use-sign-out'
 import { PlusIcon } from '@/shell/icons'
 import { PageHeader } from '@/shell/page-header'
 
@@ -54,9 +56,10 @@ function resetRequestOf(state: unknown): string | null {
 }
 
 export function AccountsPage() {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
   const { user } = useSession()
   const { load, retry } = useAccounts()
+  const { signOut, pending: signingOut, error: signOutError } = useSignOut()
   const location = useLocation()
   const navigate = useNavigate()
   const [chosen, setChosen] = useState<User | null>(null)
@@ -198,14 +201,7 @@ export function AccountsPage() {
                     aria-describedby={`account-${account.id}-subtitle`}
                     className="-my-3 flex min-h-16 min-w-0 flex-1 items-center gap-4 rounded-xl py-3 outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
                   >
-                    <span
-                      aria-hidden="true"
-                      className="flex size-12 shrink-0 items-center justify-center rounded-full bg-muted text-lg font-extrabold"
-                    >
-                      {Array.from(account.displayName)[0]?.toLocaleUpperCase(
-                        i18n.language,
-                      )}
-                    </span>
+                    <AccountInitial name={account.displayName} />
                     <div className="min-w-0 flex-1">
                       <p className="font-extrabold break-words">
                         {account.displayName}
@@ -218,7 +214,18 @@ export function AccountsPage() {
                       </p>
                     </div>
                   </Link>
-                  {!own && (
+                  {own ? (
+                    <Button
+                      variant="outline"
+                      onClick={() => void signOut()}
+                      aria-busy={signingOut}
+                      className="rounded-lg px-4 text-sm"
+                    >
+                      {t(
+                        signingOut ? 'settings.signingOut' : 'settings.signOut',
+                      )}
+                    </Button>
+                  ) : (
                     <Button
                       variant="ghost"
                       aria-label={t('accounts.resetLabel', {
@@ -238,6 +245,11 @@ export function AccountsPage() {
               )
             })}
           </ul>
+          {signOutError !== null && (
+            <p role="alert" className="rounded-xl bg-muted px-4 py-3 text-base">
+              {signOutError}
+            </p>
+          )}
           {newAccount}
         </div>
       )}

@@ -13,7 +13,7 @@ describe('applyLanguage', () => {
     expect(document.documentElement).toHaveAttribute('lang', 'vi')
   })
 
-  it('leaves the device choice unwritten, so an account language never pins itself', async () => {
+  it('leaves the device choice unwritten, so a switch for one page never outlives it', async () => {
     await applyLanguage('vi')
 
     expect(readStoredLanguage()).toBeNull()

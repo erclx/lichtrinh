@@ -462,26 +462,19 @@
                     EN
                   </button>
                 </div>
-                <a
-                  aria-label="Settings"
-                  class="inline-flex size-target items-center justify-center rounded-full bg-muted aria-[current=page]:bg-primary aria-[current=page]:text-primary-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-offset-2 focus-visible:ring-offset-background"
-                  href="#"
-                  data-discover="true"
-                  ><svg
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2.2"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
+                <button
+                  type="button"
+                  aria-label="Admin, account menu"
+                  aria-haspopup="menu"
+                  aria-expanded="false"
+                  class="inline-flex size-target shrink-0 items-center justify-center rounded-full outline-none focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+                >
+                  <span
                     aria-hidden="true"
-                    class="size-6.5"
+                    class="flex size-target shrink-0 items-center justify-center rounded-full bg-muted text-lg font-extrabold"
+                    >A</span
                   >
-                    <circle cx="12" cy="12" r="3"></circle>
-                    <path
-                      d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"
-                    ></path></svg
-                ></a>
+                </button>
               </div>
             </header>
             <main class="flex-1 px-4 pb-6 min-[480px]:px-8 lg:px-10">
@@ -549,10 +542,17 @@
                             id="account-fixture-admin-subtitle"
                             class="text-sm text-muted-foreground"
                           >
-                            Admin · you
+                            Admin · can chat · you
                           </p>
                         </div></a
+                      ><button
+                        type="button"
+                        tabindex="0"
+                        data-slot="button"
+                        class="group/button inline-flex shrink-0 items-center justify-center border bg-clip-padding whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&amp;_svg]:pointer-events-none [&amp;_svg]:shrink-0 border-border bg-background hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50 h-target gap-2 font-extrabold has-data-[icon=inline-end]:pr-5 has-data-[icon=inline-start]:pl-5 [&amp;_svg:not([class*='size-'])]:size-6 rounded-[18px] px-4 text-sm"
                       >
+                        Sign out
+                      </button>
                     </li>
                     <li
                       class="flex items-center gap-4 border-b-[1.5px] border-border py-3"
@@ -644,6 +644,33 @@
                 </section>
               </div>
             </main>
+            <div
+              class="sticky bottom-[max(98px,calc(84px+env(safe-area-inset-bottom)))] z-10 bg-background px-4 pt-2 pb-3 min-[480px]:bottom-0 min-[480px]:px-8 min-[480px]:pb-[max(16px,env(safe-area-inset-bottom))] lg:px-10"
+            >
+              <div class="mx-auto flex w-full max-w-[760px] flex-col gap-2">
+                <button
+                  type="button"
+                  aria-disabled="false"
+                  class="flex min-h-target w-full items-center justify-center gap-3 rounded-full bg-primary px-6 text-lg font-extrabold text-primary-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+                >
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2.2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                    class="size-7 shrink-0"
+                  >
+                    <path
+                      d="M5 4.5h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-8l-4.5 3.5v-3.5H5a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2z"
+                    ></path>
+                    <path d="M8 11h.01M12 11h.01M16 11h.01"></path></svg
+                  >Talk to the assistant
+                </button>
+              </div>
+            </div>
           </div>
           <nav
             aria-label="Main"
@@ -1159,26 +1186,19 @@
                     EN
                   </button>
                 </div>
-                <a
-                  aria-label="Cài đặt"
-                  class="inline-flex size-target items-center justify-center rounded-full bg-muted aria-[current=page]:bg-primary aria-[current=page]:text-primary-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-offset-2 focus-visible:ring-offset-background"
-                  href="#"
-                  data-discover="true"
-                  ><svg
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2.2"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
+                <button
+                  type="button"
+                  aria-label="Admin, menu tài khoản"
+                  aria-haspopup="menu"
+                  aria-expanded="false"
+                  class="inline-flex size-target shrink-0 items-center justify-center rounded-full outline-none focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+                >
+                  <span
                     aria-hidden="true"
-                    class="size-6.5"
+                    class="flex size-target shrink-0 items-center justify-center rounded-full bg-muted text-lg font-extrabold"
+                    >A</span
                   >
-                    <circle cx="12" cy="12" r="3"></circle>
-                    <path
-                      d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"
-                    ></path></svg
-                ></a>
+                </button>
               </div>
             </header>
             <main class="flex-1 px-4 pb-6 min-[480px]:px-8 lg:px-10">
@@ -1248,10 +1268,17 @@
                             id="account-fixture-admin-subtitle-vi"
                             class="text-sm text-muted-foreground"
                           >
-                            Quản trị · bạn
+                            Quản trị · được chat · bạn
                           </p>
                         </div></a
+                      ><button
+                        type="button"
+                        tabindex="0"
+                        data-slot="button"
+                        class="group/button inline-flex shrink-0 items-center justify-center border bg-clip-padding whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&amp;_svg]:pointer-events-none [&amp;_svg]:shrink-0 border-border bg-background hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50 h-target gap-2 font-extrabold has-data-[icon=inline-end]:pr-5 has-data-[icon=inline-start]:pl-5 [&amp;_svg:not([class*='size-'])]:size-6 rounded-[18px] px-4 text-sm"
                       >
+                        Đăng xuất
+                      </button>
                     </li>
                     <li
                       class="flex items-center gap-4 border-b-[1.5px] border-border py-3"
@@ -1343,6 +1370,33 @@
                 </section>
               </div>
             </main>
+            <div
+              class="sticky bottom-[max(98px,calc(84px+env(safe-area-inset-bottom)))] z-10 bg-background px-4 pt-2 pb-3 min-[480px]:bottom-0 min-[480px]:px-8 min-[480px]:pb-[max(16px,env(safe-area-inset-bottom))] lg:px-10"
+            >
+              <div class="mx-auto flex w-full max-w-[760px] flex-col gap-2">
+                <button
+                  type="button"
+                  aria-disabled="false"
+                  class="flex min-h-target w-full items-center justify-center gap-3 rounded-full bg-primary px-6 text-lg font-extrabold text-primary-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+                >
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2.2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                    class="size-7 shrink-0"
+                  >
+                    <path
+                      d="M5 4.5h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-8l-4.5 3.5v-3.5H5a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2z"
+                    ></path>
+                    <path d="M8 11h.01M12 11h.01M16 11h.01"></path></svg
+                  >Nói chuyện với trợ lý
+                </button>
+              </div>
+            </div>
           </div>
           <nav
             aria-label="Chính"

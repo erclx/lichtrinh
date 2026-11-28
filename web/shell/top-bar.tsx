@@ -1,6 +1,5 @@
 import type { Ref } from 'react'
 import { useTranslation } from 'react-i18next'
-import { NavLink } from 'react-router'
 
 import { BrandMark } from '@/components/brand-mark'
 import { LanguageToggle } from '@/components/language-toggle'
@@ -8,6 +7,7 @@ import { cn } from '@/lib/utils'
 import { useSession } from '@/session/session-context'
 import type { Destination } from '@/shell/destinations'
 import { SidebarIcon } from '@/shell/icons'
+import { ProfileMenu } from '@/shell/profile-menu'
 
 interface TopBarProps {
   header: Destination | undefined
@@ -56,7 +56,7 @@ export function TopBar({ header, navHidden, onShowNav, showRef }: TopBarProps) {
             navHidden && 'lg:block',
           )}
         />
-        {/* Where the toggle and Settings leave no room for the name, at a
+        {/* Where the toggle and the initial leave no room for the name, at a
             narrow width or a large Text Size, the mark stands alone rather
             than cutting the name short. The bound is in em, so it grows with
             the text. */}
@@ -66,18 +66,7 @@ export function TopBar({ header, navHidden, onShowNav, showRef }: TopBarProps) {
       </div>
       <div className="ml-auto flex shrink-0 items-center gap-2">
         <LanguageToggle onChange={(language) => void saveLanguage(language)} />
-        {header !== undefined && (
-          <NavLink
-            to={header.path}
-            aria-label={t(header.labelKey)}
-            className={cn(
-              'inline-flex size-target items-center justify-center rounded-full bg-muted aria-[current=page]:bg-primary aria-[current=page]:text-primary-foreground',
-              focus,
-            )}
-          >
-            <header.icon className="size-6.5" />
-          </NavLink>
-        )}
+        {header !== undefined && <ProfileMenu settings={header} />}
       </div>
     </header>
   )

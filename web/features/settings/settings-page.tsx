@@ -1,12 +1,12 @@
 import { ArrowLeftRight } from 'lucide-react'
-import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link, useNavigate } from 'react-router'
+import { Link } from 'react-router'
 
+import { AccountInitial } from '@/components/account-initial'
 import { LanguageToggle } from '@/components/language-toggle'
-import { ApiFailure } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import { useSession } from '@/session/session-context'
+import { useSignOut } from '@/session/use-sign-out'
 import {
   AccountsIcon,
   AssistantIcon,
@@ -32,34 +32,38 @@ const pressable =
 /** Later rows add their own rows here, such as the tutorial. */
 export function SettingsPage() {
   const { t } = useTranslation()
-  const navigate = useNavigate()
-  const { user, signOut, saveLanguage } = useSession()
-  const [pending, setPending] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-
-  async function onSignOut() {
-    if (pending) return
-    setPending(true)
-    setError(null)
-    try {
-      await signOut()
-      // Today, so whoever signs in next on this device starts there.
-      void navigate('/', { replace: true })
-    } catch (failure) {
-      setError(
-        t(
-          failure instanceof ApiFailure && failure.code === 'network'
-            ? 'errors.network'
-            : 'errors.generic',
-        ),
-      )
-      setPending(false)
-    }
-  }
+  const { user, saveLanguage } = useSession()
+  const { signOut, pending, error } = useSignOut()
 
   return (
     <>
       <PageHeader title={t('settings.title')} backTo="/" />
+      {user !== null && (
+        <div className="mb-4 flex items-center gap-4 rounded-xl border-[1.5px] border-border p-4">
+          <AccountInitial name={user.displayName} className="size-14" />
+          <div className="min-w-0">
+            <p className="text-lg font-extrabold break-words">
+              {user.displayName}
+            </p>
+            <p className="text-sm text-muted-foreground">
+              {[
+                // Offline reads the device, which keeps no username.
+                user.username === ''
+                  ? null
+                  : t('settings.username', { username: user.username }),
+                t(
+                  user.role === 'admin'
+                    ? 'accounts.roleAdmin'
+                    : 'accounts.roleMember',
+                ),
+                user.canChat ? t('accounts.canChat') : null,
+              ]
+                .filter((part) => part !== null)
+                .join(' · ')}
+            </p>
+          </div>
+        </div>
+      )}
       <ul>
         <li className={cn(row, divider, 'flex-wrap')}>
           <span aria-hidden="true" className={rowIcon}>
@@ -134,7 +138,7 @@ export function SettingsPage() {
         <li className={divider}>
           <button
             type="button"
-            onClick={() => void onSignOut()}
+            onClick={() => void signOut()}
             aria-busy={pending}
             className={cn(row, pressable)}
           >

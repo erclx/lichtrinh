@@ -24,5 +24,5 @@ paths:
 
 - Read copy through `useTranslation()` from `react-i18next` and a typed key, never a literal string.
 - Format numbers, money, and dates through `Intl` with the active language, never by hand.
-- Switch the language through `web/i18n/setup.ts`, with `chooseLanguage` for a person's press, which remembers it on the device, and `applyLanguage` for an account's language, which never does.
-- Never read the browser's language. A device choice wins, then the account's language, then the build default.
+- Switch the language through `web/i18n/setup.ts`, with `chooseLanguage` for a press or an account's language, which it remembers on the device, and `applyLanguage` for one page.
+- Never read the browser's language. The signed-in account's language wins, then the device choice, then the build default.

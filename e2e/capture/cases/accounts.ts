@@ -5,6 +5,7 @@ import {
   asAdmin,
   atDemoInstant,
   atDemoInstantInTripZone,
+  inLanguage,
   lightAndDark,
 } from '../page-setup'
 
@@ -58,9 +59,7 @@ async function downloaded(page: Page, answer: BackupAnswer) {
 }
 
 async function inVietnamese(page: Page) {
-  await page.addInitScript(() =>
-    localStorage.setItem('lichtrinh.language', 'vi'),
-  )
+  await inLanguage(page, 'vi')
   await atDemoInstant(page)
 }
 

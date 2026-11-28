@@ -102,6 +102,22 @@ describe('POST /api/admin/users', () => {
     expect(createdUser.parse(await res.json()).user.canChat).toBe(true)
   })
 
+  it('reads an admin created with chat off as one who chats', async () => {
+    const { cookie } = await signedIn({ role: 'admin' })
+
+    const res = await createAccount(cookie, {
+      username: newUsername(),
+      displayName: 'Invented Uncle',
+      role: 'admin',
+      canChat: false,
+    })
+
+    expect(createdUser.parse(await res.json()).user).toMatchObject({
+      role: 'admin',
+      canChat: true,
+    })
+  })
+
   it('refuses a username already taken with username_taken', async () => {
     const { cookie } = await signedIn({ role: 'admin' })
     const username = newUsername()
@@ -153,6 +169,16 @@ describe('GET /api/admin/users', () => {
     const names = users.map((u) => u.username)
     expect(names).toEqual([...names].sort())
     expect(names).toContain('aa-first')
+  })
+
+  it('lists an admin stored with chat off as one who chats', async () => {
+    const { cookie } = await signedIn({ role: 'admin' })
+    const admin = await addUser({ role: 'admin', canChat: false })
+
+    const res = await app.request('/api/admin/users', bare('GET', cookie), env)
+
+    const { users: listed } = userList.parse(await res.json())
+    expect(listed.find((u) => u.id === admin.id)?.canChat).toBe(true)
   })
 
   it('refuses a member with forbidden', async () => {
@@ -409,6 +435,17 @@ describe('PATCH /api/admin/users/:id', () => {
     expect(user.parse(await me.json())).toMatchObject({
       role: 'admin',
       canChat: true,
+    })
+  })
+
+  it('reads a demoted admin by its stored chat flag again', async () => {
+    const [first, second] = await onlyAdmins(2)
+
+    const res = await edit(first.cookie, second.user.id, { role: 'member' })
+
+    expect(updatedUser.parse(await res.json()).user).toMatchObject({
+      role: 'member',
+      canChat: false,
     })
   })
 

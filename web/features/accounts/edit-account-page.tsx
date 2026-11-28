@@ -113,7 +113,9 @@ function EditAccountForm({ account }: { account: User }) {
     const changed: UpdateUserRequest = {}
     if (name !== account.displayName) changed.displayName = name
     if (!own && role !== account.role) changed.role = role
-    if (canChat !== account.canChat) changed.canChat = canChat
+    // An admin reads as chatting, so a demotion sends the choice now shown.
+    const demoted = changed.role === 'member' && account.role === 'admin'
+    if (canChat !== account.canChat || demoted) changed.canChat = canChat
     if (language !== shownLanguage) changed.language = language
     return changed
   }

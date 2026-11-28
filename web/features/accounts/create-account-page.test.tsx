@@ -63,8 +63,8 @@ describe('CreateAccountPage', () => {
 
     await user.type(await screen.findByLabelText('Display name'), ' Du khách ')
     await user.type(screen.getByLabelText('Username'), 'Traveler')
-    await user.click(screen.getByRole('button', { name: 'Admin' }))
     await user.click(screen.getByRole('button', { name: 'On' }))
+    await user.click(screen.getByRole('button', { name: 'Admin' }))
     await user.click(screen.getByRole('button', { name: 'English' }))
     await user.click(
       screen.getByRole('button', { name: 'Create and get the password' }),
@@ -107,6 +107,19 @@ describe('CreateAccountPage', () => {
       canChat: false,
       language: 'vi',
     })
+  })
+
+  it('says an admin always chats in place of the chat choice', async () => {
+    const user = userEvent.setup()
+    fakeApi({ 'GET /auth/me': () => json(admin) })
+    renderCreate()
+
+    await user.click(await screen.findByRole('button', { name: 'Admin' }))
+
+    expect(
+      screen.getByText('An admin can always chat with the assistant.'),
+    ).toBeVisible()
+    expect(screen.queryByRole('button', { name: 'On' })).not.toBeInTheDocument()
   })
 
   it('shows the password once, grouped in fours', async () => {

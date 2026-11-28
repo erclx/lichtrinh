@@ -32,15 +32,18 @@ i18n.on('languageChanged', (language) => {
 })
 
 /**
- * Applies a language without remembering it, the seam a signed-in account's
- * language goes through. Storing it there would make the device outrank the
- * account on every later visit.
+ * Applies a language for this visit alone, leaving the device's remembered
+ * choice as it was, so a test or a preview can switch without it outliving
+ * the page.
  */
 export function applyLanguage(language: Language) {
   return i18n.changeLanguage(language)
 }
 
-/** Applies a language a person picked and remembers it on the device. */
+/**
+ * Applies a language and remembers it on the device, for a person's press
+ * and for a signed-in account's language, which outranks any earlier press.
+ */
 export async function chooseLanguage(language: Language) {
   storeLanguage(language)
   await applyLanguage(language)

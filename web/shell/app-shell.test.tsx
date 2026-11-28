@@ -76,14 +76,20 @@ describe('the shell by role', () => {
     expect(new Set(marks)).toEqual(new Set(['page']))
   })
 
-  it('gives everyone the Settings button in the top bar', async () => {
-    fakeApi({ 'GET /auth/me': () => json(aUser({ role: 'member' })) })
+  it('gives everyone the profile menu in the top bar, reaching Settings', async () => {
+    const user = userEvent.setup()
+    fakeApi({
+      'GET /auth/me': () =>
+        json(aUser({ role: 'member', displayName: 'Thành viên' })),
+    })
+    const router = renderAt('/')
 
-    renderAt('/')
+    await user.click(
+      await screen.findByRole('button', { name: 'Thành viên, account menu' }),
+    )
+    await user.click(await screen.findByRole('menuitem', { name: 'Settings' }))
 
-    expect(
-      await screen.findByRole('link', { name: 'Settings' }),
-    ).toHaveAttribute('href', '/settings')
+    expect(router.state.location.pathname).toBe('/settings')
   })
 })
 

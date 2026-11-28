@@ -1,6 +1,6 @@
 import '@/i18n/setup'
 
-import { act, render, screen } from '@testing-library/react'
+import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import i18n from 'i18next'
 
@@ -346,8 +346,9 @@ describe('the account language', () => {
     expect(i18n.language).toBe('vi')
   })
 
-  it('applies the account language at sign-in without storing it', async () => {
+  it('applies the account language over a stored press at sign-in', async () => {
     const user = userEvent.setup()
+    storeLanguage('en')
     fakeApi({
       'GET /auth/me': () => failure('unauthenticated', 401),
       'POST /auth/sign-in': () => json(aUser({ language: 'vi' })),
@@ -359,17 +360,42 @@ describe('the account language', () => {
     await screen.findByText('status: signed-in')
 
     expect(i18n.language).toBe('vi')
-    expect(readStoredLanguage()).toBeNull()
+    expect(readStoredLanguage()).toBe('vi')
   })
 
-  it('keeps the device choice over the account language', async () => {
+  // Stored too, so the next boot paints it before the session answers.
+  it('applies the account language over the device choice on a reload', async () => {
     storeLanguage('en')
     fakeApi({ 'GET /auth/me': () => json(aUser({ language: 'vi' })) })
 
     renderSession()
     await screen.findByText('status: signed-in')
 
-    expect(i18n.language).toBe('en')
+    expect(i18n.language).toBe('vi')
+    expect(readStoredLanguage()).toBe('vi')
+  })
+
+  it('keeps a signed-in press through an offline reload', async () => {
+    const user = userEvent.setup()
+    fakeApi({
+      'GET /auth/me': () => json(aUser({ language: 'en' })),
+      'PATCH /auth/me': () => json(aUser({ language: 'vi' })),
+    })
+    const first = renderSession()
+    await screen.findByText('status: signed-in')
+    storeLanguage('vi')
+    await user.click(screen.getByRole('button', { name: 'save vi' }))
+    await waitFor(() =>
+      expect(localStorage.getItem(lastUserKey)).toContain('"language":"vi"'),
+    )
+    first.unmount()
+    fakeApi({ 'GET /auth/me': offline })
+
+    renderSession()
+    await screen.findByText('status: offline')
+
+    expect(i18n.language).toBe('vi')
+    expect(readStoredLanguage()).toBe('vi')
   })
 
   it('keeps the current language for an account with none set', async () => {

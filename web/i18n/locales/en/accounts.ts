@@ -31,6 +31,7 @@ export const accounts = {
   on: 'On',
   off: 'Off',
   canChatHint: 'Only on for the traveler.',
+  adminAlwaysChats: 'An admin can always chat with the assistant.',
   language: 'Language',
   passwordNote: 'The system makes the password; you never type one.',
   create: 'Create and get the password',

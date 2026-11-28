@@ -10,4 +10,5 @@ export const settings = {
   assistant: 'Assistant',
   signOut: 'Sign out',
   signingOut: 'Signing out…',
+  username: 'Username: {{username}}',
 } as const

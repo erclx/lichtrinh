@@ -14,8 +14,7 @@ import {
 } from 'react'
 
 import { refreshMs } from '@/calendar-data/query-client'
-import { readStoredLanguage } from '@/i18n/language'
-import { applyLanguage } from '@/i18n/setup'
+import { chooseLanguage } from '@/i18n/setup'
 import { ApiFailure, apiFetch, onUnauthenticated } from '@/lib/api'
 import { SessionContext, type SessionStatus } from '@/session/session-context'
 
@@ -69,12 +68,11 @@ function readLastUser(): User | null {
   }
 }
 
-// A device choice outranks the account, so the account's language applies
-// only where nobody has pressed the toggle, and never gets stored.
+// The account's language outranks the device, so a press on the sign-in
+// page holds only until someone signs in. It is stored as the device choice
+// too, so the next boot paints it before the session answers.
 function applyAccountLanguage(account: User) {
-  if (account.language !== null && readStoredLanguage() === null) {
-    void applyLanguage(account.language)
-  }
+  if (account.language !== null) void chooseLanguage(account.language)
 }
 
 function signedIn(account: User): State {
@@ -189,6 +187,8 @@ export function SessionProvider({
         body: { language },
         schema: user,
       })
+      // An offline boot applies the remembered language, so it must be this one.
+      storeLastUser(account)
       setState((current) =>
         current.status === 'signed-in'
           ? { ...current, user: account }

@@ -12,4 +12,5 @@ export const settings = {
   assistant: 'Trợ lý',
   signOut: 'Đăng xuất',
   signingOut: 'Đang đăng xuất…',
+  username: 'Tên đăng nhập: {{username}}',
 } satisfies Messages['settings']

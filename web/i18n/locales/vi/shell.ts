@@ -10,4 +10,5 @@ export const shell = {
     'Kiểm tra mạng rồi thử lại. Nếu vẫn không được, nhắn cho quản trị viên.',
   retry: 'Thử lại',
   loading: 'Đang tải',
+  profileLabel: '{{name}}, menu tài khoản',
 } satisfies Messages['shell']

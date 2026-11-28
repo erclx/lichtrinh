@@ -5,14 +5,18 @@ import { and, eq, sql } from 'drizzle-orm'
 import type { createDb } from './client.ts'
 import { users } from './schema.ts'
 
-/** The API's view of a users row, which never carries the password hash. */
+/**
+ * The API's view of a users row, which never carries the password hash. The
+ * admin role grants chat whatever the stored flag, so a demoted admin reads
+ * its own flag again and no migration keeps the two in step.
+ */
 export function toUser(row: typeof users.$inferSelect): User {
   return {
     id: row.id,
     username: row.username,
     displayName: row.displayName,
     role: row.role,
-    canChat: row.canChat,
+    canChat: row.role === 'admin' || row.canChat,
     language: row.language,
   }
 }

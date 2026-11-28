@@ -121,23 +121,33 @@ export function AccountChoices({
         <p id={`${idPrefix}-chat`} className={labelClass}>
           {t('accounts.canChatLabel')}
         </p>
-        <ToggleGroup
-          aria-labelledby={`${idPrefix}-chat`}
-          aria-describedby={`${idPrefix}-chat-hint`}
-          value={[canChat ? 'on' : 'off']}
-          onValueChange={([next]) => {
-            if (next === 'on' || next === 'off') onCanChat(next === 'on')
-          }}
-        >
-          <ToggleGroupItem value="on">{t('accounts.on')}</ToggleGroupItem>
-          <ToggleGroupItem value="off">{t('accounts.off')}</ToggleGroupItem>
-        </ToggleGroup>
-        <p
-          id={`${idPrefix}-chat-hint`}
-          className="text-center text-sm text-muted-foreground"
-        >
-          {t('accounts.canChatHint')}
-        </p>
+        {/* The server grants an admin chat whatever the stored flag, so a
+            toggle here would offer a choice that changes nothing. */}
+        {role === 'admin' ? (
+          <p className="text-base text-muted-foreground">
+            {t('accounts.adminAlwaysChats')}
+          </p>
+        ) : (
+          <>
+            <ToggleGroup
+              aria-labelledby={`${idPrefix}-chat`}
+              aria-describedby={`${idPrefix}-chat-hint`}
+              value={[canChat ? 'on' : 'off']}
+              onValueChange={([next]) => {
+                if (next === 'on' || next === 'off') onCanChat(next === 'on')
+              }}
+            >
+              <ToggleGroupItem value="on">{t('accounts.on')}</ToggleGroupItem>
+              <ToggleGroupItem value="off">{t('accounts.off')}</ToggleGroupItem>
+            </ToggleGroup>
+            <p
+              id={`${idPrefix}-chat-hint`}
+              className="text-center text-sm text-muted-foreground"
+            >
+              {t('accounts.canChatHint')}
+            </p>
+          </>
+        )}
       </div>
 
       <div className="flex flex-col gap-2">
