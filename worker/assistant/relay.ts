@@ -179,10 +179,8 @@ export class AssistantRelay extends DurableObject<Env> {
   }
 
   /**
-   * Asks the bridge to load a model ahead of a turn and waits until it says
-   * `warmed` or the wait runs out, so the caller's request spans the load.
-   * A warm of a model already loading joins that wait rather than asking
-   * twice. False when offline, or when the socket drops mid-load.
+   * Loads a model ahead of a turn, resolving on `warmed` or the wait's end.
+   * A second warm joins the first. False offline or on a mid-load drop.
    */
   warm(model: AssistantModel): Promise<boolean> {
     const socket = this.liveSocket()

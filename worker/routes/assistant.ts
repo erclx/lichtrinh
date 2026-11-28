@@ -23,10 +23,9 @@ export const assistantRoutes = new Hono<AuthEnv>()
     )
     return c.json(body)
   })
-  // Answers once the model has loaded, or the relay's wait ran out, so the
-  // app can show the load while this request is in flight. Warms the speech
-  // model beside it, since a press of the talk button comes before the send.
-  // Voice being off refuses nothing here.
+  // Answers once the model loads or the relay stops waiting, so the app can
+  // show the load. Warms speech beside it, since the talk press comes first,
+  // and voice being off refuses nothing.
   .post('/assistant/warm', requireChat, async (c) => {
     const db = createDb(c.env.DB)
     const relay = relayOf(c.env)
