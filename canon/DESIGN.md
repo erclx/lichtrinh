@@ -67,6 +67,7 @@ Calm, compact, and plain for an older traveler reading on an iPhone. Near-black 
 - Phone is under 480 wide, tablet runs from 480 to 1023, and desktop starts at 1024, landscape iPad included.
 - Gutters stay in px whatever the Text Size, being 16 on phone, 32 on tablet, whose nav labels each icon, and 40 on desktop.
 - Every app screen has an accepted frame at each draw width, and a frame at one width alone shows something that width alone has.
+- A control acting on a card or section, such as a view switch, a filter, or a sort, sits in its header row beside the title or total, wrapping under it only when the row has no room.
 
 Draw widths: 390, 834, 1440
 
