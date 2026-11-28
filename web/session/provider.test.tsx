@@ -363,8 +363,7 @@ describe('the account language', () => {
     expect(readStoredLanguage()).toBe('vi')
   })
 
-  // Stored too, so the next boot paints the account's language before
-  // the session answers.
+  // Stored too, so the next boot paints it before the session answers.
   it('applies the account language over the device choice on a reload', async () => {
     storeLanguage('en')
     fakeApi({ 'GET /auth/me': () => json(aUser({ language: 'vi' })) })

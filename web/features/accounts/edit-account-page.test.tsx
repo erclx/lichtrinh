@@ -211,8 +211,7 @@ describe('EditAccountPage', () => {
     expect(screen.queryByRole('button', { name: 'On' })).not.toBeInTheDocument()
   })
 
-  // The list reads an admin as chatting whatever its stored flag, so a
-  // demotion sends the choice the form shows rather than leaving it unsaid.
+  // The list reads an admin as chatting, so a demotion sends the shown choice.
   it('sends the shown chat choice with a demotion', async () => {
     const user = userEvent.setup()
     const otherAdmin = aUser({

@@ -15,11 +15,8 @@ interface InitialLanguageInputs {
 }
 
 /**
- * The device's choice wins, then the account's, then the build default. The
- * device holds the last language applied, being a press or the signed-in
- * account's, so at boot, before any account answers, it stands in for the
- * account. The browser's own language is never read, so a phone set to
- * English still opens production in Vietnamese.
+ * The boot language, before any account answers. The device holds the last
+ * language applied, a press or the account's, and the browser's is never read.
  */
 export function resolveInitialLanguage({
   stored,

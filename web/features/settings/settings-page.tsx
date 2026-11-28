@@ -47,8 +47,7 @@ export function SettingsPage() {
             </p>
             <p className="text-sm text-muted-foreground">
               {[
-                // Offline reads the person from the device, which never
-                // keeps a username.
+                // Offline reads the device, which keeps no username.
                 user.username === ''
                   ? null
                   : t('settings.username', { username: user.username }),

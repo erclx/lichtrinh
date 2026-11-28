@@ -43,10 +43,8 @@ export async function asAdmin(page: Page) {
 }
 
 /**
- * Opens the page in `language` whatever the signed-in account's own, which
- * outranks a stored press. The account's answer is rewritten in the page
- * alone, so the shared seed keeps its languages for every later case, and
- * the press is stored too so the first paint matches.
+ * Opens the page in `language` over the account's own by rewriting its answer
+ * in the page alone, so the shared seed keeps its languages for later cases.
  */
 export async function inLanguage(page: Page, language: 'en' | 'vi') {
   await page.addInitScript(

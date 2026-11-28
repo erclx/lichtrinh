@@ -20,8 +20,7 @@ describe('AccountInitial', () => {
     expect(container).toHaveTextContent(/^D$/)
   })
 
-  // A decomposed Vietnamese letter is two code points, so cutting at the
-  // first code point would drop its mark.
+  // A decomposed letter is two code points, and the first alone drops the mark.
   it('keeps a combining mark with its letter', () => {
     const { container } = render(<AccountInitial name={'ừ Invented'} />)
 
