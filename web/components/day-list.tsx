@@ -101,11 +101,11 @@ function NowCard({
 function DoneRow({ row: { entry }, language }: RowProps) {
   const { t } = useTranslation()
   return (
-    <div className="relative grid min-h-target grid-cols-[--spacing(10)_auto_1fr] items-center gap-x-2 rounded-xl px-2 py-1 text-muted-foreground">
+    <div className="relative grid min-h-target grid-cols-[auto_1fr] @min-[21rem]:grid-cols-[--spacing(10)_auto_1fr] items-center gap-x-2 rounded-xl px-2 py-1 text-muted-foreground">
       <span
         aria-hidden="true"
         className={cn(
-          'flex size-10 items-center justify-center rounded-lg opacity-60',
+          'hidden size-10 items-center @min-[21rem]:flex justify-center rounded-lg opacity-60',
           kindTone[entry.kind ?? 'none'],
         )}
       >
@@ -116,7 +116,7 @@ function DoneRow({ row: { entry }, language }: RowProps) {
         to={`/entries/${encodeURIComponent(entry.id)}`}
         draggable={false}
         className={cn(
-          'grid min-w-0 grid-cols-[1fr_auto] items-center gap-3',
+          'grid min-w-0 items-center gap-x-3 @min-[21rem]:grid-cols-[1fr_auto]',
           stretchedLink,
         )}
       >
@@ -136,11 +136,11 @@ function DoneRow({ row: { entry }, language }: RowProps) {
 function OpenRow({ row: { entry, state }, cost, language }: RowProps) {
   const { t } = useTranslation()
   return (
-    <div className="relative grid min-h-target grid-cols-[--spacing(12)_auto_1fr] items-center gap-x-2 rounded-xl px-2 py-1.5">
+    <div className="relative grid min-h-target grid-cols-[auto_1fr] @min-[21rem]:grid-cols-[--spacing(12)_auto_1fr] items-center gap-x-2 rounded-xl px-2 py-1.5">
       <span
         aria-hidden="true"
         className={cn(
-          'flex size-12 items-center justify-center rounded-lg',
+          'hidden size-12 items-center @min-[21rem]:flex justify-center rounded-lg',
           kindTone[entry.kind ?? 'none'],
         )}
       >
@@ -151,7 +151,7 @@ function OpenRow({ row: { entry, state }, cost, language }: RowProps) {
         to={`/entries/${encodeURIComponent(entry.id)}`}
         draggable={false}
         className={cn(
-          'grid min-w-0 grid-cols-[1fr_auto] items-center gap-3',
+          'grid min-w-0 items-center gap-x-3 @min-[21rem]:grid-cols-[1fr_auto]',
           stretchedLink,
         )}
       >
@@ -215,7 +215,7 @@ export function DayList({
 
   function items(list: DayRow[]) {
     return list.map((row) => (
-      <li key={row.entry.id}>
+      <li key={row.entry.id} className="@container">
         <SwipeRow onDelete={() => setDeleting(row.entry)}>
           <DayRowView
             row={row}
@@ -288,7 +288,9 @@ export function DayList({
                 className="size-5 shrink-0"
                 strokeWidth={2.6}
               />
-              <span className="min-w-0 flex-1 truncate">
+              {/* Relative, so the clip holds the hidden suffix, which would
+                  otherwise sit past the line's end and scroll the page. */}
+              <span className="relative min-w-0 flex-1 truncate">
                 {t('day.doneFold', { titles: doneTitles })}
                 <span className="sr-only">
                   , {foldOpen ? t('day.hideDone') : t('day.showDone')}
