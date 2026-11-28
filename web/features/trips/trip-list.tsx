@@ -99,6 +99,19 @@ export function TripList() {
             <PlusIcon className="size-6" />
           </Link>
         }
+        titleAction={
+          trips.data !== undefined && trips.data.length > 0 ? (
+            <ViewSwitch
+              label={t('trips.layout')}
+              options={[
+                { value: 'grid', label: t('trips.grid'), icon: GridIcon },
+                { value: 'list', label: t('trips.list'), icon: ListIcon },
+              ]}
+              value={layout}
+              onChange={chooseLayout}
+            />
+          ) : undefined
+        }
       />
 
       {trips.isPending && (
@@ -123,17 +136,6 @@ export function TripList() {
 
       {trips.data !== undefined && trips.data.length > 0 && (
         <>
-          <div className="mb-3 flex justify-end">
-            <ViewSwitch
-              label={t('trips.layout')}
-              options={[
-                { value: 'grid', label: t('trips.grid'), icon: GridIcon },
-                { value: 'list', label: t('trips.list'), icon: ListIcon },
-              ]}
-              value={layout}
-              onChange={chooseLayout}
-            />
-          </div>
           <ul
             aria-label={t('nav.trips')}
             data-layout={layout}
