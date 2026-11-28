@@ -187,6 +187,8 @@ export class AssistantRelay extends DurableObject<Env> {
     if (socket === undefined) return Promise.resolve(false)
     const waiting = this.warms.get(model)
     if (waiting?.socket === socket) return waiting.done
+    // A warm left on a replaced socket whose close has not arrived yet.
+    if (waiting !== undefined) this.endWarm(model, false)
     let resolve: (loaded: boolean) => void = () => {}
     const done = new Promise<boolean>((settle) => {
       resolve = settle

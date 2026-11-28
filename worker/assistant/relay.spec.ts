@@ -588,6 +588,34 @@ describe('a warm while the model loads', () => {
     bridge.send({ type: 'warmed', model: 'lichtrinh-assistant' })
     expect(await third).toBe(true)
   })
+
+  it('ends a warm left on a replaced socket when the new bridge warms the model', async () => {
+    const bridge = await bridgeOnline()
+    const model = 'lichtrinh-assistant-gemma'
+    // A replaced socket whose close has not reached the relay yet.
+    const { stale } = await runInDurableObject(
+      relayOf(env),
+      (relay: AssistantRelay) => {
+        const replaced = new WebSocketPair()[0]
+        const warms = (relay as unknown as { warms: Map<string, unknown> })
+          .warms
+        let resolve: (loaded: boolean) => void = () => {}
+        const done = new Promise<boolean>((settle) => {
+          resolve = settle
+        })
+        const timer = setTimeout(() => {}, relay.warmTimeoutMs)
+        warms.set(model, { socket: replaced, done, resolve, timer })
+        return { stale: done }
+      },
+    )
+
+    const fresh = relayOf(env).warm(model)
+    await nextOf(bridge, 'warm')
+    bridge.send({ type: 'warmed', model })
+
+    expect(await stale).toBe(false)
+    expect(await fresh).toBe(true)
+  })
 })
 
 describe('when each service last came up', () => {
