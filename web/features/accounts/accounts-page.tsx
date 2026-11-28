@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useLocation, useNavigate } from 'react-router'
 
+import { AccountInitial } from '@/components/account-initial'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { listAccounts, resetPassword } from '@/features/accounts/accounts-api'
 import { BackupDownload } from '@/features/accounts/backup-download'
@@ -55,7 +56,7 @@ function resetRequestOf(state: unknown): string | null {
 }
 
 export function AccountsPage() {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
   const { user } = useSession()
   const { load, retry } = useAccounts()
   const { signOut, pending: signingOut, error: signOutError } = useSignOut()
@@ -200,14 +201,7 @@ export function AccountsPage() {
                     aria-describedby={`account-${account.id}-subtitle`}
                     className="-my-3 flex min-h-16 min-w-0 flex-1 items-center gap-4 rounded-xl py-3 outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
                   >
-                    <span
-                      aria-hidden="true"
-                      className="flex size-12 shrink-0 items-center justify-center rounded-full bg-muted text-lg font-extrabold"
-                    >
-                      {Array.from(account.displayName)[0]?.toLocaleUpperCase(
-                        i18n.language,
-                      )}
-                    </span>
+                    <AccountInitial name={account.displayName} />
                     <div className="min-w-0 flex-1">
                       <p className="font-extrabold break-words">
                         {account.displayName}
