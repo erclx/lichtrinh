@@ -63,6 +63,15 @@ describe('POST /api/entries', () => {
     })
   })
 
+  it('leaves a new entry to the clock, with done null', async () => {
+    const { cookie } = await signedIn()
+    const { trip } = await addTrip(cookie)
+
+    const { entry } = await addEntry(cookie, trip.id)
+
+    expect(entry.done).toBeNull()
+  })
+
   it('keeps a zone of its own when the body names one', async () => {
     const { cookie } = await signedIn()
     const { trip } = await addTrip(cookie, { timeZone: 'Asia/Ho_Chi_Minh' })
@@ -328,6 +337,61 @@ describe('PATCH /api/entries/:id', () => {
     })
     expect(changed.addedBy.displayName).toBe(adder.user.displayName)
     expect(changed.changedBy.displayName).toBe(changer.user.displayName)
+  })
+
+  it('stores a tick as done true and bumps the version', async () => {
+    const { cookie } = await signedIn()
+    const { trip } = await addTrip(cookie)
+    const { entry } = await addEntry(cookie, trip.id)
+
+    const res = await patchEntry(cookie, entry.id, { version: 1, done: true })
+
+    expect(res.status).toBe(200)
+    expect(entryWrite.parse(await res.json()).entry).toMatchObject({
+      done: true,
+      version: 2,
+    })
+    const stored = entryRead.parse(
+      await (await getEntry(cookie, entry.id)).json(),
+    )
+    expect(stored.entry.done).toBe(true)
+  })
+
+  it('stores an untick as done false, apart from the clock', async () => {
+    const { cookie } = await signedIn()
+    const { trip } = await addTrip(cookie)
+    const { entry } = await addEntry(cookie, trip.id)
+    await patchEntry(cookie, entry.id, { version: 1, done: true })
+
+    const res = await patchEntry(cookie, entry.id, { version: 2, done: false })
+
+    expect(entryWrite.parse(await res.json()).entry.done).toBe(false)
+  })
+
+  it('keeps done when an edit leaves it out', async () => {
+    const { cookie } = await signedIn()
+    const { trip } = await addTrip(cookie)
+    const { entry } = await addEntry(cookie, trip.id)
+    await patchEntry(cookie, entry.id, { version: 1, done: true })
+
+    const res = await patchEntry(cookie, entry.id, {
+      version: 2,
+      title: 'Renamed After The Tick',
+    })
+
+    expect(entryWrite.parse(await res.json()).entry.done).toBe(true)
+  })
+
+  it('refuses a tick at a stale version with edit_conflict', async () => {
+    const { cookie } = await signedIn()
+    const { trip } = await addTrip(cookie)
+    const { entry } = await addEntry(cookie, trip.id)
+    await patchEntry(cookie, entry.id, { version: 1, title: 'First Edit' })
+
+    const res = await patchEntry(cookie, entry.id, { version: 1, done: true })
+
+    expect(res.status).toBe(409)
+    expect(await errorCode(res)).toBe('edit_conflict')
   })
 
   it('refuses a stale version with edit_conflict and changes nothing', async () => {

@@ -37,6 +37,7 @@ export function anEntry(overrides: Partial<Entry> = {}): Entry {
     endTime: '10:00',
     timeZone: 'Asia/Ho_Chi_Minh',
     costMinor: null,
+    done: null,
     addedBy: stamp,
     changedBy: stamp,
     ...overrides,

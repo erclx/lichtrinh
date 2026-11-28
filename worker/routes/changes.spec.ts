@@ -51,6 +51,16 @@ async function readEntry(cookie: string, id: string) {
   return app.request(`/api/entries/${id}`, bare('GET', cookie), env)
 }
 
+// Rewrites a stored change's snapshots the way a row written before the
+// done column reads, with no done key on either side.
+async function stripDone(changeId: string) {
+  await env.DB.prepare(
+    "update changes set before = json_remove(before, '$.done'), after = json_remove(after, '$.done') where id = ?",
+  )
+    .bind(changeId)
+    .run()
+}
+
 async function readTrip(cookie: string, id: string) {
   const res = await app.request(`/api/trips/${id}`, bare('GET', cookie), env)
   return tripWithEntries.parse(await res.json())
@@ -213,6 +223,49 @@ describe('POST /api/changes/:id/undo', () => {
       await (await readEntry(cookie, entry.id)).json(),
     ).entry
     expect(restored.title).toBe('Before')
+  })
+
+  it('returns a ticked entry to the clock, with done null', async () => {
+    const { cookie } = await signedIn()
+    const { trip } = await addTrip(cookie)
+    const { entry } = await addEntry(cookie, trip.id)
+    const res = await patch(cookie, `/api/entries/${entry.id}`, {
+      version: 1,
+      done: true,
+    })
+    const { changeId } = entryWrite.parse(await res.json())
+
+    await undoOk(cookie, changeId)
+
+    const restored = entryRead.parse(
+      await (await readEntry(cookie, entry.id)).json(),
+    ).entry
+    expect(restored.done).toBeNull()
+  })
+
+  it('lists and undoes a change stored before entries carried done', async () => {
+    const { cookie } = await signedIn()
+    const { trip } = await addTrip(cookie)
+    const { entry } = await addEntry(cookie, trip.id, { title: 'Before' })
+    const res = await patch(cookie, `/api/entries/${entry.id}`, {
+      version: 1,
+      title: 'After',
+    })
+    const { changeId } = entryWrite.parse(await res.json())
+    await stripDone(changeId)
+
+    const [listed] = (await history(cookie, trip.id)).changes
+    await undoOk(cookie, changeId)
+
+    expect(listed).toMatchObject({
+      id: changeId,
+      before: { title: 'Before', done: null },
+      after: { title: 'After', done: null },
+    })
+    const restored = entryRead.parse(
+      await (await readEntry(cookie, entry.id)).json(),
+    ).entry
+    expect(restored).toMatchObject({ title: 'Before', done: null })
   })
 
   it('removes a created entry', async () => {

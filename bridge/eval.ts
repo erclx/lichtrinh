@@ -79,6 +79,7 @@ const entries: Entry[] = fixtures.trip.entries.map((e) => ({
   endTime: e.end,
   timeZone: trip.timeZone,
   costMinor: e.cost,
+  done: null,
   version: 1,
   addedBy: stamp,
   changedBy: stamp,

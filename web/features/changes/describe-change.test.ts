@@ -17,6 +17,7 @@ const dinner: EntryFields = {
   endTime: '18:30',
   timeZone: 'Asia/Ho_Chi_Minh',
   costMinor: 450_000,
+  done: null,
 }
 
 const trip: TripFields = {

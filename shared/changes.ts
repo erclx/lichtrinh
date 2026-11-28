@@ -42,7 +42,8 @@ export type EntryKind = z.infer<typeof entryKind>
 
 // The fields a person sets on an entry, snapshotted the same way. The
 // times read on the wall in `timeZone`, and `costMinor` is an integer in
-// the trip currency's minor unit.
+// the trip currency's minor unit. `done` is a person's tick, null while the
+// clock decides, and defaults so a snapshot stored before it still parses.
 export const entryFields = z.strictObject({
   tripId: z.string(),
   title: z.string(),
@@ -54,6 +55,7 @@ export const entryFields = z.strictObject({
   endTime: clockTime,
   timeZone: z.string(),
   costMinor: z.number().int().nullable(),
+  done: z.boolean().nullable().default(null),
 })
 export type EntryFields = z.infer<typeof entryFields>
 

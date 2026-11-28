@@ -35,6 +35,7 @@ function entry(overrides: Partial<Entry> = {}): Entry {
     endTime: '10:30',
     timeZone: trip.timeZone,
     costMinor: 1250,
+    done: null,
     version: 3,
     addedBy: stamp,
     changedBy: stamp,

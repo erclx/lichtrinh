@@ -43,6 +43,13 @@
       "when": 1795643051533,
       "tag": "0005_notices",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1795906394272,
+      "tag": "0006_entry_done",
+      "breakpoints": true
     }
   ]
 }

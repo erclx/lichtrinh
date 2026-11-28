@@ -103,6 +103,7 @@ export const updateEntryRequest = z.strictObject({
   endTime: clockTime.optional(),
   timeZone: timeZone.optional(),
   costMinor: costMinor.nullable().optional(),
+  done: z.boolean().optional(),
 })
 export type UpdateEntryRequest = z.input<typeof updateEntryRequest>
 
