@@ -314,6 +314,7 @@ export class AssistantRelay extends DurableObject<Env> {
       )
       return
     }
+    if (frame.type === 'warmed') return
     const turn = this.turn
     if (turn?.socket !== ws || frame.turnId !== turn.input.messageId) return
     this.enqueue(turn, () => this.receive(turn, frame))

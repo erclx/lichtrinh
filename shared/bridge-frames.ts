@@ -154,6 +154,9 @@ export const upFrame = z.discriminatedUnion('type', [
     heard: z.int().nonnegative(),
   }),
   z.strictObject({ type: z.literal('live_failed'), liveId }),
+  // Answers a `warm` once the model's load ends, loaded or failed, so a warm
+  // request waiting on it ends. An older relay drops it as an unknown frame.
+  z.strictObject({ type: z.literal('warmed'), model: assistantModel }),
 ])
 export type UpFrame = z.infer<typeof upFrame>
 
