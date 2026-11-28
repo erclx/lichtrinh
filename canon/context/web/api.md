@@ -34,7 +34,7 @@ Holds sign-in and the guard every route sits behind. The app runs the body limit
 
 Holds the chat store, the calendar tools, and the `AssistantRelay` Durable Object. The workspace PC's bridge dials into the relay and runs the model there, and the relay runs every tool call here as the chat's owner.
 
-- `relay.ts` keeps the bridge socket through the hibernation API and holds one turn at a time. A second send answers `409 assistant_busy`, and no live socket answers `503 assistant_unavailable`.
+- `relay.ts` holds one turn at a time on a hibernating socket, answering `409 assistant_busy` or `503 assistant_unavailable`, and holds a warm until `warmed` or 30 seconds
 - A turn streams NDJSON chat events to the send's response and saves the reply on `final`. A dropped socket, a cancel, or the 120-second backstop saves it `failed` or `stopped` with the changes it made.
 - `tools.ts` parses each call against `shared/assistant-tools.ts` and writes with the version the turn's prompt showed, so an entry a person edited mid-turn answers `edit_conflict` to the model
 - `chats.ts` binds a new chat to the trip under way, else the next, else the latest. A reply names the message it answers in `reply_to`, so a retried send answers the saved reply.
