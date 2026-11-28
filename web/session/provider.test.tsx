@@ -1,6 +1,6 @@
 import '@/i18n/setup'
 
-import { act, render, screen } from '@testing-library/react'
+import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import i18n from 'i18next'
 
@@ -370,6 +370,29 @@ describe('the account language', () => {
 
     renderSession()
     await screen.findByText('status: signed-in')
+
+    expect(i18n.language).toBe('vi')
+    expect(readStoredLanguage()).toBe('vi')
+  })
+
+  it('keeps a signed-in press through an offline reload', async () => {
+    const user = userEvent.setup()
+    fakeApi({
+      'GET /auth/me': () => json(aUser({ language: 'en' })),
+      'PATCH /auth/me': () => json(aUser({ language: 'vi' })),
+    })
+    const first = renderSession()
+    await screen.findByText('status: signed-in')
+    storeLanguage('vi')
+    await user.click(screen.getByRole('button', { name: 'save vi' }))
+    await waitFor(() =>
+      expect(localStorage.getItem(lastUserKey)).toContain('"language":"vi"'),
+    )
+    first.unmount()
+    fakeApi({ 'GET /auth/me': offline })
+
+    renderSession()
+    await screen.findByText('status: offline')
 
     expect(i18n.language).toBe('vi')
     expect(readStoredLanguage()).toBe('vi')

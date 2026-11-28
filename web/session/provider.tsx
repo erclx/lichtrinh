@@ -187,6 +187,8 @@ export function SessionProvider({
         body: { language },
         schema: user,
       })
+      // An offline boot applies the remembered language, so it must be this one.
+      storeLastUser(account)
       setState((current) =>
         current.status === 'signed-in'
           ? { ...current, user: account }

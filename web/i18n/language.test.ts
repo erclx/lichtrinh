@@ -19,46 +19,16 @@ function throwingStorage(): Storage {
 }
 
 describe('resolveInitialLanguage', () => {
-  it('opens production in Vietnamese with nothing stored and no account', () => {
+  it('opens production in Vietnamese with nothing stored', () => {
     expect(resolveInitialLanguage({ stored: null, isProduction: true })).toBe(
       'vi',
     )
   })
 
-  it('opens development in English with nothing stored and no account', () => {
+  it('opens development in English with nothing stored', () => {
     expect(resolveInitialLanguage({ stored: null, isProduction: false })).toBe(
       'en',
     )
-  })
-
-  it('takes the account language over the build default', () => {
-    expect(
-      resolveInitialLanguage({
-        stored: null,
-        account: 'en',
-        isProduction: true,
-      }),
-    ).toBe('en')
-  })
-
-  it('takes the device choice over the account language', () => {
-    expect(
-      resolveInitialLanguage({
-        stored: 'vi',
-        account: 'en',
-        isProduction: false,
-      }),
-    ).toBe('vi')
-  })
-
-  it('falls through a null account to the build default', () => {
-    expect(
-      resolveInitialLanguage({
-        stored: null,
-        account: null,
-        isProduction: true,
-      }),
-    ).toBe('vi')
   })
 })
 
