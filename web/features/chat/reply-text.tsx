@@ -3,8 +3,8 @@ import Markdown, { type Components } from 'react-markdown'
 import remarkBreaks from 'remark-breaks'
 
 // A reply is model output on a shared page, so only text formatting renders.
-// A link or an image unwraps to its text, and raw HTML, never parsed, shows
-// as the characters the model wrote.
+// A link unwraps to its text, an image, having no text, is dropped, and raw
+// HTML, never parsed, shows as the characters the model wrote.
 const allowedElements = [
   'p',
   'br',
