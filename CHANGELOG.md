@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.0.10](https://github.com/erclx/lichtrinh/compare/v0.0.9...v0.0.10) (2026-11-28)
+
+
+### Features
+
+* **accounts:** give the admin chat and add a profile menu ([#66](https://github.com/erclx/lichtrinh/issues/66)) ([6d859b3](https://github.com/erclx/lichtrinh/commit/6d859b3e12dc197762918f0587a6075b79712dd6))
+* **chat:** render markdown, name the trip, and show the model loading ([#65](https://github.com/erclx/lichtrinh/issues/65)) ([fc52ffc](https://github.com/erclx/lichtrinh/commit/fc52ffc9f5334d9db1e0edf9500f68edd5f62710))
+* **theme:** scale the app from a Text Size root with square controls ([#61](https://github.com/erclx/lichtrinh/issues/61)) ([36a5b36](https://github.com/erclx/lichtrinh/commit/36a5b369ef2d2f97d062ef4cee7b8811416b0f99))
+* **trips:** switch trips to a grid and budget to a ring or bars ([#64](https://github.com/erclx/lichtrinh/issues/64)) ([727b198](https://github.com/erclx/lichtrinh/commit/727b19829f2faca7a4e25d718715d80d50f84884))
+
+
+### Bug Fixes
+
+* **assistant:** get weekdays, bulk removals, kinds, and rates right ([#60](https://github.com/erclx/lichtrinh/issues/60)) ([6f0632e](https://github.com/erclx/lichtrinh/commit/6f0632e1c2deb3d940f687a40ea9551996fe38d0))
+
 ## [0.0.9](https://github.com/erclx/lichtrinh/compare/v0.0.8...v0.0.9) (2026-11-27)
 
 
