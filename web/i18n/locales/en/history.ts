@@ -29,6 +29,7 @@ export const history = {
   changedNotes: 'Changed the notes of “{{title}}”',
   checked: 'Checked off “{{title}}”',
   unchecked: 'Unchecked “{{title}}”',
+  returnedToClock: '“{{title}}” follows its time again',
   addedTrip: 'Created the trip “{{title}}”',
   removedTrip: 'Removed the trip “{{title}}”',
   editedTrip: 'Edited the trip “{{title}}”',

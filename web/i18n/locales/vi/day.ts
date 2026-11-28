@@ -15,6 +15,8 @@ export const day = {
   hideDone: 'ẩn',
   check: 'Đánh dấu xong “{{title}}”',
   uncheck: 'Bỏ đánh dấu xong “{{title}}”',
+  checkConflict:
+    'Hoạt động này vừa được cập nhật. Xem lại vòng tròn rồi bấm lại nếu cần.',
   notDone: 'chưa xong',
   daysLabel: 'Các ngày trong chuyến',
   today: 'Hôm nay',

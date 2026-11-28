@@ -31,6 +31,7 @@ export const history = {
   changedNotes: 'Đổi ghi chú “{{title}}”',
   checked: 'Đánh dấu xong “{{title}}”',
   unchecked: 'Bỏ đánh dấu xong “{{title}}”',
+  returnedToClock: '“{{title}}” lại tính theo giờ',
   addedTrip: 'Tạo chuyến đi “{{title}}”',
   removedTrip: 'Xoá chuyến đi “{{title}}”',
   editedTrip: 'Sửa chuyến đi “{{title}}”',

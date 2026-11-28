@@ -1,6 +1,7 @@
 import type { Entry } from '@shared/entries.ts'
 import { useQueryClient } from '@tanstack/react-query'
 import { CheckIcon } from 'lucide-react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { useUpdateEntry } from '@/calendar-data/mutations'
@@ -21,14 +22,14 @@ interface EntryCheckProps {
 function failureKey(error: unknown) {
   if (!(error instanceof ApiFailure)) return 'errors.generic'
   if (error.code === 'network') return 'errors.network'
-  if (error.code === 'edit_conflict') return 'entries.editConflict'
+  if (error.code === 'edit_conflict') return 'day.checkConflict'
   return 'errors.generic'
 }
 
 /**
- * The round check beside a day-list row, outside the row's link. A press
- * stores the opposite of what the row reads, so a row the clock finished
- * unticks to `false`, and an error takes a grid row of its own under it.
+ * The round check beside a day-list row, outside its link. A press stores
+ * the opposite of what the row reads and shows at once, taking no second press
+ * until the day reads past the version sent, which would conflict.
  */
 export function EntryCheck({ entry, checked }: EntryCheckProps) {
   const { t } = useTranslation()
@@ -36,13 +37,19 @@ export function EntryCheck({ entry, checked }: EntryCheckProps) {
   const offerUndo = useOfferUndo()
   const client = useQueryClient()
   const update = useUpdateEntry()
-  const label = checked
+  const [sent, setSent] = useState<{ version: number; done: boolean } | null>(
+    null,
+  )
+  const waiting = sent !== null && sent.version === entry.version
+  const shown = waiting ? sent.done : checked
+  const label = shown
     ? t('day.uncheck', { title: entry.title })
     : t('day.check', { title: entry.title })
 
   function onPress() {
-    if (!online || update.isPending) return
+    if (!online || waiting) return
     const done = !checked
+    setSent({ version: entry.version, done })
     update.mutate(
       { id: entry.id, version: entry.version, done },
       {
@@ -51,6 +58,7 @@ export function EntryCheck({ entry, checked }: EntryCheckProps) {
           offerUndo(t(key, { title: entry.title }), changeId)
         },
         onError: (error) => {
+          setSent(null)
           // A stale version refuses every later press, so read the day again.
           if (error instanceof ApiFailure && error.code === 'edit_conflict') {
             void client.invalidateQueries({ queryKey: calendarKeys.all })
@@ -67,7 +75,7 @@ export function EntryCheck({ entry, checked }: EntryCheckProps) {
         variant="ghost"
         onClick={onPress}
         aria-label={label}
-        aria-busy={update.isPending}
+        aria-busy={waiting}
         // Offline the circle waits like Add, and the card's sentence says why.
         disabled={!online}
         focusableWhenDisabled
@@ -78,19 +86,19 @@ export function EntryCheck({ entry, checked }: EntryCheckProps) {
           aria-hidden="true"
           className={cn(
             'flex size-7 items-center justify-center rounded-full border-[2.5px]',
-            checked
+            shown
               ? 'border-foreground bg-foreground text-background'
               : 'border-foreground/70 bg-card',
             !online && 'opacity-50',
           )}
         >
-          {checked && <CheckIcon className="size-4" strokeWidth={3.5} />}
+          {shown && <CheckIcon className="size-4" strokeWidth={3.5} />}
         </span>
       </Button>
       {update.isError && (
         <p
           role="alert"
-          className="relative z-10 col-span-full rounded-xl bg-muted px-4 py-3 text-base text-foreground"
+          className="relative z-10 col-span-full row-start-2 rounded-xl bg-muted px-4 py-3 text-base text-foreground"
         >
           {t(failureKey(update.error))}
         </p>

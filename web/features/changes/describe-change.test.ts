@@ -169,8 +169,14 @@ describe('describeChange on an entry', () => {
     [
       'an undone tick, which hands it back to the clock',
       entryChange({ ...dinner, done: true }, dinner),
-      'Unchecked “Dinner”',
-      'Bỏ đánh dấu xong “Dinner”',
+      '“Dinner” follows its time again',
+      '“Dinner” lại tính theo giờ',
+    ],
+    [
+      'an undone untick, which hands it back to the clock',
+      entryChange({ ...dinner, done: false }, dinner),
+      '“Dinner” follows its time again',
+      '“Dinner” lại tính theo giờ',
     ],
     [
       'a tick beside a rename',

@@ -13,6 +13,8 @@ export const day = {
   hideDone: 'hide',
   check: 'Check off “{{title}}”',
   uncheck: 'Uncheck “{{title}}”',
+  checkConflict:
+    'This activity changed just now. Look at the circle, then press it again if needed.',
   notDone: 'Not done',
   daysLabel: 'Days of the trip',
   today: 'Today',

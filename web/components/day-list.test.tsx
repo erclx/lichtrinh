@@ -271,6 +271,49 @@ describe('the check circle', () => {
     expect(patch?.body).toEqual({ version: 1, done: false })
   })
 
+  it('shows the tick at once and holds a second press until the day reads again', async () => {
+    const api = fakeApi({
+      'GET /auth/me': () => json(aUser()),
+      'GET /trips/trip-river': () => json({ trip: aTrip(), entries: [boat] }),
+      'PATCH /entries/entry-boat': () =>
+        json({ entry: { ...boat, version: 2, done: true }, changeId: 'c1' }),
+    })
+    const user = userEvent.setup()
+    renderRoute(dayPath)
+
+    await user.click(
+      await screen.findByRole('button', { name: 'Check off “Sunset boat”' }),
+    )
+    await screen.findByText('Checked off “Sunset boat”')
+    await user.click(
+      screen.getByRole('button', { name: 'Uncheck “Sunset boat”' }),
+    )
+
+    const patches = api.requests.filter(({ method }) => method === 'PATCH')
+    expect(patches).toHaveLength(1)
+  })
+
+  it('says a refused tick changed under it, rather than asking to save', async () => {
+    fakeApi({
+      'GET /auth/me': () => json(aUser()),
+      'GET /trips/trip-river': () => json({ trip: aTrip(), entries: [boat] }),
+      'PATCH /entries/entry-boat': () => failure('edit_conflict', 409),
+    })
+    const user = userEvent.setup()
+    renderRoute(dayPath)
+
+    await user.click(
+      await screen.findByRole('button', { name: 'Check off “Sunset boat”' }),
+    )
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'This activity changed just now. Look at the circle, then press it again if needed.',
+    )
+    expect(
+      screen.getByRole('button', { name: 'Check off “Sunset boat”' }),
+    ).toBeInTheDocument()
+  })
+
   it('sits beside the row link rather than inside it', async () => {
     dayWith([boat])
     renderRoute(dayPath)
