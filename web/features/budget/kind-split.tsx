@@ -142,7 +142,13 @@ export function KindSplit({ byKind, totalMinor, view, money }: KindSplitProps) {
           return (
             <li
               key={kind ?? 'none'}
-              className="col-span-full grid grid-cols-subgrid items-center"
+              className={cn(
+                'col-span-full grid grid-cols-subgrid items-center not-supports-[grid-template-columns:subgrid]:gap-x-3',
+                // Safari before 16 has no subgrid, so each row takes fixed columns.
+                view === 'ring'
+                  ? 'not-supports-[grid-template-columns:subgrid]:grid-cols-[auto_minmax(0,1fr)_14ch_5ch]'
+                  : 'not-supports-[grid-template-columns:subgrid]:grid-cols-[minmax(0,30%)_minmax(0,1fr)_14ch_5ch]',
+              )}
             >
               {view === 'ring' && (
                 <span

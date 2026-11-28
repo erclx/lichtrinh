@@ -129,12 +129,13 @@ export function BudgetPage() {
         {t('budget.byDay')}
       </h2>
       {/* One grid for every row, so each column sizes to its widest cell and
-          every track starts and ends at the same place. */}
+          every track starts and ends at the same place. Safari before 16 has
+          no subgrid, so each row there takes fixed columns of its own. */}
       <ul className="grid grid-cols-[auto_minmax(0,1fr)_auto] gap-x-3">
         {budget.byDay.map(({ date, totalMinor }) => (
           <li
             key={date}
-            className="col-span-full grid min-h-target grid-cols-subgrid items-center border-b-[1.5px] border-border py-2"
+            className="col-span-full grid min-h-target grid-cols-subgrid items-center border-b-[1.5px] border-border py-2 not-supports-[grid-template-columns:subgrid]:grid-cols-[3.5rem_minmax(0,1fr)_14ch] not-supports-[grid-template-columns:subgrid]:gap-x-3"
           >
             <span className="flex flex-col leading-tight">
               <span className="text-lg font-extrabold">
