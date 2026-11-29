@@ -57,6 +57,9 @@ export function FormRow({
   )
 }
 
-/** The field a row holds, with no edge of its own since the row draws one. */
+/**
+ * The field a row holds, with no edge of its own since the row draws one. It
+ * sizes to its text, so a long value wraps under the label rather than clipping.
+ */
 export const rowFieldClass =
-  'h-10 min-w-0 flex-1 bg-transparent text-right text-base outline-none placeholder:text-muted-foreground'
+  'h-10 max-w-full min-w-24 flex-auto bg-transparent text-right text-base outline-none field-sizing-content placeholder:text-muted-foreground'
