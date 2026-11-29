@@ -44,8 +44,7 @@ export function HourScroller({
   // Read once, so the now line's tick never scrolls the grid under a reader.
   const [initialMinute] = useState(openMinute)
 
-  // A box that scrolls takes the offset, and on a phone, where the hours draw
-  // at full height, the page scrolls to the opening hour instead.
+  // A phone draws the hours at full height, so the page scrolls instead.
   useLayoutEffect(() => {
     const scroller = scrollerRef.current
     if (scroller === null) return

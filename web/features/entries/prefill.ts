@@ -7,10 +7,9 @@ export interface Prefill {
 }
 
 /**
- * Where a new entry on a day starts and how long it runs. An asked start or
- * length, such as an hour picked on the calendar's grid, wins. Otherwise the
- * entry starts at the rule the assistant's tool reads too, so a hand add and an
- * assistant add agree, and runs for one hour.
+ * Where a new entry starts and how long it runs. An asked start or length wins,
+ * and otherwise it starts at the assistant tool's own rule for an hour, so a
+ * hand add and an assistant add agree.
  */
 export function prefillFor(
   dayEntries: Entry[],

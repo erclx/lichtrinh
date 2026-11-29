@@ -118,8 +118,7 @@ export function CalendarScreen() {
     year: { from: `${year}-01-01`, to: `${year}-12-31` },
   }
   const range = ranges[view]
-  // A day and a week read from the day before, for a tail past midnight, and
-  // the year draws trips alone, so it reads no entries.
+  // From the day before, for a tail past midnight. The year reads no entries.
   const read =
     view === 'day' || view === 'week'
       ? { from: addDays(range.from, -1), to: range.to }
