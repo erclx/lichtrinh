@@ -217,3 +217,9 @@
   outline: 3px solid var(--ring);
   outline-offset: 3px;
 }
+
+/* The toast is drawn in the ring's own ink, so its Undo takes the page's. */
+[data-coach='undo'] [data-tutorial-target='undo'] {
+  outline-color: var(--background);
+  outline-offset: -3px;
+}
