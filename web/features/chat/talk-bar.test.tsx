@@ -7,12 +7,15 @@ import { createRef } from 'react'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 
 import { DockedField } from '@/features/chat/talk-bar'
-import { takeListenRequest } from '@/features/chat/voice/listen-request'
+import {
+  requestListen,
+  takeListenRequest,
+} from '@/features/chat/voice/listen-request'
 import { applyLanguage } from '@/i18n/setup'
 import { OfflineCard } from '@/offline/offline-card'
 import { aTrip } from '@/test/calendar'
 import { aChat } from '@/test/chat'
-import { fakeApi, json } from '@/test/fake-api'
+import { failure, fakeApi, json } from '@/test/fake-api'
 
 /** Wide enough for the sheet, or a phone, which opens the chat's page. */
 function renderBar({ roomy = false, at = '/' } = {}) {
@@ -175,6 +178,33 @@ describe('DockedField', () => {
   it('opens without listening from the field itself', async () => {
     const user = userEvent.setup()
     fakeApi({})
+    renderBar({ roomy: true })
+
+    await user.click(screen.getByRole('button', { name: field }))
+
+    expect(takeListenRequest()).toBe(false)
+  })
+
+  it('drops its listen request when the chat fails to open', async () => {
+    const user = userEvent.setup()
+    fakeApi({
+      'GET /chats': () => failure('network', 503),
+      'GET /assistant/status': () => json(aStatus(true, true)),
+    })
+    renderBar()
+
+    await user.click(
+      await screen.findByRole('button', { name: 'Talk to the assistant' }),
+    )
+    await screen.findByRole('alert')
+
+    expect(takeListenRequest()).toBe(false)
+  })
+
+  it('drops a standing listen request on a press of the field itself', async () => {
+    const user = userEvent.setup()
+    fakeApi({})
+    requestListen()
     renderBar({ roomy: true })
 
     await user.click(screen.getByRole('button', { name: field }))

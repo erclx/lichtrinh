@@ -12,7 +12,10 @@ import {
 } from '@/features/chat/chat-api'
 import { StartFailed } from '@/features/chat/start-failed'
 import { useTripInView } from '@/features/chat/trip-in-view'
-import { requestListen } from '@/features/chat/voice/listen-request'
+import {
+  requestListen,
+  takeListenRequest,
+} from '@/features/chat/voice/listen-request'
 import { useMediaQuery } from '@/hooks/use-media-query'
 import { cn } from '@/lib/utils'
 import { useOnline } from '@/offline/connection'
@@ -62,7 +65,9 @@ export function DockedField({
 
   async function press({ listen }: { listen: boolean }) {
     if (!online || opening) return
+    // A press of the field itself spends a request a failed mic press left.
     if (listen) requestListen()
+    else takeListenRequest()
     if (roomy) {
       onOpenPanel()
       return
@@ -76,6 +81,7 @@ export function DockedField({
         state: { from: `${pathname}${search}` },
       })
     } catch (caught) {
+      takeListenRequest()
       setError(caught)
     } finally {
       setOpening(false)
