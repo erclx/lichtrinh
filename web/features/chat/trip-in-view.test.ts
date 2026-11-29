@@ -36,6 +36,28 @@ describe('tripInView', () => {
     )
   })
 
+  it('reads the trip covering the day Today was picked to', () => {
+    expect(
+      tripInView('/', [underWay, later], midTrip, {
+        search: '?date=2031-08-02',
+      }),
+    ).toBe('trip-hills')
+  })
+
+  it("falls back to today's trip for a picked day outside every trip", () => {
+    expect(
+      tripInView('/', [underWay, later], midTrip, {
+        search: '?date=2031-06-20',
+      }),
+    ).toBe('trip-river')
+  })
+
+  it('reads no picked day off a malformed date', () => {
+    expect(
+      tripInView('/', [underWay, later], midTrip, { search: '?date=soon' }),
+    ).toBe('trip-river')
+  })
+
   it('reads the trip under way on any other page', () => {
     expect(tripInView('/', [later, underWay], midTrip)).toBe('trip-river')
   })
