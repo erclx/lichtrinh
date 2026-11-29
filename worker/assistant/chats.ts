@@ -47,9 +47,9 @@ function toChat(row: ChatRow): Chat {
 }
 
 /**
- * Creates a chat under a client id, bound to the live trip `tripId` names,
- * else to a trip per `chooseTrip`. A retry by the same owner answers the
- * stored chat, and an id another account holds is refused.
+ * Creates a chat under a client id, bound to the trip `tripId` names if the
+ * owner reaches it, else to a shared trip per `chooseTrip`. A retry by the
+ * same owner answers the stored chat, and another account's id is refused.
  */
 export async function createChat(
   db: Db,
@@ -64,8 +64,6 @@ export async function createChat(
       ? toChat(stored)
       : { refused: 'id_conflict' }
   }
-  // A named trip is any the owner reaches, so their own practice trip too,
-  // while the fallback picks among shared trips alone.
   const [named, live] = await Promise.all([
     tripId === undefined ? undefined : liveTrip(db, tripId, ownerId),
     listTrips(db),
@@ -98,10 +96,9 @@ function toLastMessage(text: string | null): string | null {
 }
 
 /**
- * The owner's chats on shared trips, most recently active first, each with
- * its last message, so a practice chat stays out of the real list. One
- * statement reads them all, since a read per chat would spend the free
- * plan's queries per request.
+ * The owner's chats on shared trips, newest activity first, each with its
+ * last message. One statement reads them all, since a read per chat would
+ * spend the free plan's queries per request.
  */
 export async function listChats(db: Db, ownerId: string): Promise<Chat[]> {
   // SQLite's own trim takes spaces alone, so a reply of line breaks would pass.
