@@ -195,7 +195,7 @@ export function DayGrid({
         draggable={false}
         data-block=""
         className={cn(
-          // Above the free hours, which a short block's 48px floor can reach into.
+          // Over the free hours a short block's floor reaches, under the phone tabs.
           'absolute z-10 flex flex-col overflow-hidden rounded-lg px-2.5 py-1 text-start',
           kindTone[entry.kind ?? 'none'],
           focusRing,
@@ -298,7 +298,7 @@ export function DayGrid({
             event.preventDefault()
             event.stopPropagation()
           }}
-          className="relative h-full select-none"
+          className="relative isolate h-full select-none"
         >
           {items.map(({ node }) => node)}
 

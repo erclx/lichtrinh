@@ -113,3 +113,66 @@ test('a tap on the bottom of a short entry opens it rather than adding', async (
 
   await expect(page).toHaveURL(`/entries/${entryId}`)
 })
+
+test.describe('on a phone', () => {
+  test.use({ viewport: { width: 390, height: 844 } })
+
+  test('a tab over a block scrolled under it takes the tap', async ({
+    page,
+  }) => {
+    if (fixtureAdmin === undefined) throw new Error('The seed holds no admin')
+    const tripId = crypto.randomUUID()
+    await page.clock.setFixedTime(new Date('2031-12-01T03:00:00Z'))
+
+    const signIn = await page.request.post('/api/auth/sign-in', {
+      data: {
+        username: fixtureAdmin.username,
+        password: fixtureAdmin.password,
+      },
+    })
+    expect(signIn.ok()).toBe(true)
+    const trip = await page.request.post('/api/trips', {
+      data: {
+        id: tripId,
+        name: 'Rice terraces',
+        startsOn: '2031-12-10',
+        endsOn: '2031-12-12',
+        timeZone: 'Asia/Ho_Chi_Minh',
+        currency: 'VND',
+        homeCurrency: 'USD',
+      },
+    })
+    expect(trip.ok()).toBe(true)
+    // Long enough that the block fills the screen behind the tabs wherever the page opens.
+    const entry = await page.request.post('/api/entries', {
+      data: {
+        id: crypto.randomUUID(),
+        tripId,
+        title: 'Terrace walk',
+        startsOn: '2031-12-11',
+        startTime: '06:00',
+        endsOn: '2031-12-11',
+        endTime: '22:00',
+      },
+    })
+    expect(entry.ok()).toBe(true)
+    await page.goto('/calendar?view=day&date=2031-12-11')
+
+    const trips = page.getByRole('link', { name: 'Trips', exact: true })
+    const tab = await trips.boundingBox()
+    const block = await page
+      .getByRole('link', { name: /^Terrace walk/ })
+      .boundingBox()
+    if (tab === null || block === null)
+      throw new Error('The tab or the block drew no box')
+    const x = tab.x + tab.width / 2
+    const y = tab.y + tab.height / 2
+    expect(x).toBeGreaterThan(block.x)
+    expect(x).toBeLessThan(block.x + block.width)
+    expect(y).toBeGreaterThan(block.y)
+    expect(y).toBeLessThan(block.y + block.height)
+    await page.mouse.click(x, y)
+
+    await expect(page).toHaveURL('/trips')
+  })
+})
