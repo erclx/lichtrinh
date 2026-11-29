@@ -8,10 +8,9 @@ export function deviceZone(): string {
 }
 
 /**
- * Every zone `Intl` knows, labeled with its city and its offset at `at`, such
- * as `Ho Chi Minh (GMT+7)`, in alphabetical order of the label. The device's
- * own zone and `kept`, a trip's saved zone, join the list when the runtime
- * leaves them out, as some do for UTC or a zone's newer name.
+ * Every zone `Intl` knows, labeled such as `Ho Chi Minh (GMT+7)` at `at` and
+ * sorted by label, plus the device's zone and `kept`, a trip's saved zone,
+ * which some runtimes leave out, as for UTC or a zone's newer name.
  */
 export function zoneOptions(
   language: Language,
