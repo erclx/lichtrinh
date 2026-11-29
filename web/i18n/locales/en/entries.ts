@@ -7,7 +7,6 @@ export const entries = {
   titleRequired: 'Enter what it is',
   titleTooLong: 'Keep it to 120 characters',
   kind: 'Kind',
-  kindHint: 'Optional. Tap again to clear.',
   food: 'Food',
   sights: 'Sights',
   rest: 'Rest',

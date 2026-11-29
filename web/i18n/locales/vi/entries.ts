@@ -9,7 +9,6 @@ export const entries = {
   titleRequired: 'Nhập tên hoạt động',
   titleTooLong: 'Tối đa 120 ký tự',
   kind: 'Loại',
-  kindHint: 'Không bắt buộc. Chạm lần nữa để bỏ chọn.',
   food: 'Ăn uống',
   sights: 'Tham quan',
   rest: 'Nghỉ',
