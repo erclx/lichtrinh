@@ -67,7 +67,7 @@ interface PeriodNavProps {
 
 function PeriodNav({ title, previous, next }: PeriodNavProps) {
   return (
-    <div className="flex items-center justify-between gap-3 py-2">
+    <div className="flex min-w-0 flex-[1_1_16rem] items-center justify-between gap-3">
       <Link to={previous.to} aria-label={previous.label} className={navClass}>
         <ChevronLeftIcon aria-hidden="true" className="size-6" />
       </Link>
@@ -149,8 +149,8 @@ function CalendarDayView({
 }
 
 /**
- * The Calendar tab: every trip on one month, week, or day, with any trip
- * hidden from the legend. The view, the date, and the hidden trips live in
+ * The Calendar tab: every trip on one day, week, month, or year, with any
+ * trip hidden from the legend. The view, the date, and the hidden trips live in
  * the address, so a reload and Back return to the same place.
  */
 export function CalendarScreen() {
@@ -280,47 +280,49 @@ export function CalendarScreen() {
       <PageHeader title={t('nav.calendar')} />
 
       <div className="flex flex-col gap-3">
-        <ToggleGroup
-          aria-label={t('calendar.views')}
-          value={[view]}
-          onValueChange={([next]) => onSelectView(next)}
-        >
-          {calendarView.options.map((option) => (
-            <ToggleGroupItem key={option} value={option}>
-              {t(`calendar.${option}`)}
-            </ToggleGroupItem>
-          ))}
-        </ToggleGroup>
-
         <TripLegend
           trips={legendTrips}
           hidden={hidden}
           jumpHref={jumpHref}
           onToggle={onToggleTrip}
         />
-      </div>
 
-      <RefreshFailed show={trips.isError || entries.isError} />
+        <RefreshFailed show={trips.isError || entries.isError} />
 
-      {failed ? (
-        <LoadFailed
-          message={t('calendar.loadFailed')}
-          error={trips.error ?? entries.error}
-          onRetry={() => {
-            void trips.refetch()
-            if (entries.isError) void entries.refetch()
-          }}
-        />
-      ) : (
         <div
           className={cn(
-            'flex flex-col gap-2 pt-2',
+            'flex flex-col gap-3',
             (view === 'month' || view === 'year') &&
               'rounded-3xl border-[1.5px] border-border bg-card p-2 text-card-foreground sm:p-4',
           )}
         >
-          <PeriodNav {...navs[view]} />
-          {trips.isPending || (view !== 'year' && entries.isPending) ? (
+          {/* The switch wraps under the title only where the row has no room. */}
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-3 py-2">
+            <PeriodNav {...navs[view]} />
+            <ToggleGroup
+              aria-label={t('calendar.views')}
+              value={[view]}
+              onValueChange={([next]) => onSelectView(next)}
+              className="flex-[1_1_18rem] sm:max-w-md"
+            >
+              {calendarView.options.map((option) => (
+                <ToggleGroupItem key={option} value={option}>
+                  {t(`calendar.${option}`)}
+                </ToggleGroupItem>
+              ))}
+            </ToggleGroup>
+          </div>
+
+          {failed ? (
+            <LoadFailed
+              message={t('calendar.loadFailed')}
+              error={trips.error ?? entries.error}
+              onRetry={() => {
+                void trips.refetch()
+                if (entries.isError) void entries.refetch()
+              }}
+            />
+          ) : trips.isPending || (view !== 'year' && entries.isPending) ? (
             <p role="status" className="text-base text-muted-foreground">
               {t('shell.loading')}
             </p>
@@ -357,7 +359,7 @@ export function CalendarScreen() {
             />
           )}
         </div>
-      )}
+      </div>
     </>
   )
 }
