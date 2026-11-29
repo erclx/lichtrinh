@@ -1,13 +1,17 @@
 import type { CreateEntryRequest, UpdateEntryRequest } from '@shared/entries.ts'
-import type { CreateTripRequest } from '@shared/trips.ts'
+import type { CreateTripRequest, UpdateTripRequest } from '@shared/trips.ts'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
+
+import { ApiFailure } from '@/lib/api'
 
 import {
   createEntry,
   createTrip,
   deleteEntry,
+  deleteTrip,
   undoChange,
   updateEntry,
+  updateTrip,
 } from './api'
 import { calendarKeys } from './queries'
 
@@ -31,6 +35,32 @@ export function useCreateTrip() {
   return useMutation({
     mutationFn: (request: CreateTripRequest) => createTrip(request),
     onSuccess: () => refresh(),
+  })
+}
+
+/** Sends the `version` read, so a change another person made first refuses. */
+export function useUpdateTrip() {
+  const refresh = useRefreshAfter()
+  return useMutation({
+    mutationFn: ({ id, ...request }: UpdateTripRequest & { id: string }) =>
+      updateTrip(id, request),
+    onSuccess: () => refresh(),
+    // A conflict reads the trip again, so the next save carries its version.
+    onError: (error) => {
+      if (error instanceof ApiFailure && error.code === 'edit_conflict') {
+        refresh()
+      }
+    },
+  })
+}
+
+/** Reads nothing back for the deleted trip, which would answer not_found. */
+export function useDeleteTrip() {
+  const refresh = useRefreshAfter()
+  return useMutation({
+    mutationFn: ({ id, version }: { id: string; version: number }) =>
+      deleteTrip(id, version),
+    onSuccess: (_removed, { id }) => refresh(calendarKeys.trip(id)),
   })
 }
 

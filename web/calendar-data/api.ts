@@ -12,6 +12,7 @@ import {
   tripList,
   tripWithEntries,
   tripWrite,
+  type UpdateTripRequest,
 } from '@shared/trips.ts'
 
 import { apiFetch } from '@/lib/api'
@@ -33,6 +34,24 @@ export function createTrip(request: CreateTripRequest) {
     method: 'POST',
     body: request,
     schema: tripWrite,
+  })
+}
+
+/** Changes some of a trip's fields at the `version` read. */
+export function updateTrip(id: string, request: UpdateTripRequest) {
+  return apiFetch(`/trips/${segment(id)}`, {
+    method: 'PATCH',
+    body: request,
+    schema: tripWrite,
+  })
+}
+
+/** Deletes the trip and hides its entries with it, as one change to undo. */
+export function deleteTrip(id: string, version: number) {
+  return apiFetch(`/trips/${segment(id)}`, {
+    method: 'DELETE',
+    body: { version },
+    schema: removed,
   })
 }
 

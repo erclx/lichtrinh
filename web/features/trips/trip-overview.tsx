@@ -70,7 +70,15 @@ export function TripOverview() {
 
   return (
     <>
-      <PageHeader title={trip.name} backTo="/trips" />
+      <PageHeader
+        title={trip.name}
+        backTo="/trips"
+        action={
+          <Link to={`${tripPath}/edit`} className={cn(buttonVariants())}>
+            {t('trips.edit')}
+          </Link>
+        }
+      />
       <RefreshFailed show={query.isError} />
       <section className="flex flex-col gap-2 rounded-2xl border-[1.5px] border-border bg-card p-5 text-card-foreground">
         <p className="text-base text-muted-foreground">

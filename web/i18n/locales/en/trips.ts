@@ -29,6 +29,31 @@ export const trips = {
   nothingYet: 'Nothing yet',
   notFound: "This trip isn't here. It may have been deleted.",
   allTrips: 'All trips',
+  edit: 'Edit',
+  editTrip: 'Edit trip',
+  save: 'Save trip',
+  saving: 'Saving…',
+  editConflict:
+    'Someone else changed this trip just now. Check it and save again.',
+  entriesOutside:
+    'Some activities fall outside these dates. Move or delete them first.',
+  currencyHasCosts:
+    'Some activities carry a cost in this currency. Clear their costs first.',
+  rezoneTitle: 'Change the time zone?',
+  rezoneBody_one:
+    '{{count}} activity keeps its clock time in the new time zone, so it happens at a different moment.',
+  rezoneBody_other:
+    '{{count}} activities keep their clock times in the new time zone, so they happen at a different moment.',
+  saveAnyway: 'Save anyway',
+  keepEditing: 'Keep editing',
+  delete: 'Delete this trip',
+  deleteTitle: 'Delete “{{name}}”?',
+  deleteBody_one:
+    'Its {{count}} activity goes with it. You can still undo right after.',
+  deleteBody_other:
+    'Its {{count}} activities go with it. You can still undo right after.',
+  deleteBodyEmpty:
+    'The family will no longer see it. You can still undo right after.',
   layout: 'Layout',
   grid: 'Grid',
   list: 'List',
