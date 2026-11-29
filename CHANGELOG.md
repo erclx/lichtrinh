@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.0.13](https://github.com/erclx/lichtrinh/compare/v0.0.12...v0.0.13) (2026-11-29)
+
+
+### Features
+
+* **practice:** add a per-account practice trip kept off shared reads ([#80](https://github.com/erclx/lichtrinh/issues/80)) ([b8a84f8](https://github.com/erclx/lichtrinh/commit/b8a84f896d21db48f1c4a37fd9b75949490284cc))
+* **practice:** add practice mode and a four-step tutorial to the app ([#82](https://github.com/erclx/lichtrinh/issues/82)) ([d3ad4eb](https://github.com/erclx/lichtrinh/commit/d3ad4eb4f853d9a832f28bc4bd0b13de284d0d65))
+* **trips:** edit and delete trips by hand and label the admin controls ([#78](https://github.com/erclx/lichtrinh/issues/78)) ([6c6ddaa](https://github.com/erclx/lichtrinh/commit/6c6ddaa475096ccf79938e735d1f7853c3600310))
+* **trips:** export a trip to the phone's calendar as an ics file ([#81](https://github.com/erclx/lichtrinh/issues/81)) ([f45833e](https://github.com/erclx/lichtrinh/commit/f45833e69fefc1dc57142ad7556e1d9be57db3e1))
+
 ## [0.0.12](https://github.com/erclx/lichtrinh/compare/v0.0.11...v0.0.12) (2026-11-29)
 
 
