@@ -18,7 +18,7 @@ Holds the device-side cache and the offline state, one role every calendar scree
 - `persist.ts` saves every calendar read to `localStorage` under `lichtrinh.calendarCache` for 7 days, dropped when another app version saved it, and `clearCalendarCache` forgets it on sign-out
 - `connection.ts` reads offline as the browser's flag or any API call that got no answer, through `onReach` in `web/lib/api.ts`, so a connection with no internet behind it still counts
 - `offline-card.tsx` is the card from `canon/design/states/offline`, naming the saved time on the device's clock, and exports the reason id and the muted look each waiting control takes
-- Add, Edit, Delete, Undo, the Talk bar, and the message row stay on screen offline and say they wait
+- Add, Edit, Delete, Undo, the docked field, and the message box stay on screen offline and say they wait
 - A write already started fails at once to the save error, since mutations run with `networkMode: 'always'`
 
 ### `vite.config.ts`
