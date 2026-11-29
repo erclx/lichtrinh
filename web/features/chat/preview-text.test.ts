@@ -25,6 +25,18 @@ describe('previewText', () => {
     )
   })
 
+  test('drops a dash marker opening a list after a colon', () => {
+    expect(previewText('Free today: - 16:00 boat - 21:00 walk')).toBe(
+      'Free today: 16:00 boat - 21:00 walk',
+    )
+  })
+
+  test('drops a dash marker before a bold item', () => {
+    expect(
+      previewText('Free today: - **16:00–17:00** boat - **21:00** walk'),
+    ).toBe('Free today: 16:00–17:00 boat 21:00 walk')
+  })
+
   test('keeps a dash between times, which is prose rather than a marker', () => {
     expect(previewText('Free 14:00 - 16:00 today')).toBe(
       'Free 14:00 - 16:00 today',
