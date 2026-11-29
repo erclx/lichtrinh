@@ -10,6 +10,10 @@ import { useLanguage } from '@/i18n/use-language'
 
 const customValue = 'custom'
 
+// Five to a row at any width, so a chip shrinks rather than wrapping.
+const chipClass =
+  'min-w-0 border-2 border-input bg-card px-0 text-foreground whitespace-nowrap aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground'
+
 function isQuick(minutes: number) {
   return (lengths as readonly number[]).includes(minutes)
 }
@@ -85,8 +89,8 @@ interface LengthPickerProps {
 }
 
 /**
- * How long, as quick chips and a Custom chip opening an hour stepper and a
- * minute stepper. A length none of the chips offer opens on Custom as stored,
+ * How long, as four quick chips and an Other chip opening an hour stepper and a
+ * minute stepper. A length none of the chips offer opens on Other as stored,
  * so an edit keeps it until a person moves it.
  */
 export function LengthPicker({ label, value, onChange }: LengthPickerProps) {
@@ -122,22 +126,19 @@ export function LengthPicker({ label, value, onChange }: LengthPickerProps) {
           setCustomChosen(false)
           onChange(Number(next))
         }}
-        className="flex-wrap gap-1.5 rounded-none bg-transparent p-0"
+        className="grid w-full grid-cols-5 gap-1.5 rounded-none bg-transparent p-0"
       >
         {lengths.map((length) => (
           <ToggleGroupItem
             key={length}
             value={String(length)}
-            className="flex-none border-2 border-input bg-card px-3 text-foreground aria-pressed:border-primary"
+            className={chipClass}
           >
             {formatDuration(length, language)}
           </ToggleGroupItem>
         ))}
-        <ToggleGroupItem
-          value={customValue}
-          className="flex-none border-2 border-input bg-card px-3 text-foreground aria-pressed:border-primary"
-        >
-          {t('entries.custom')}
+        <ToggleGroupItem value={customValue} className={chipClass}>
+          {t('entries.otherLength')}
         </ToggleGroupItem>
       </ToggleGroup>
       {custom && (

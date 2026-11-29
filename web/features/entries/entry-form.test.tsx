@@ -254,7 +254,7 @@ describe('EntryForm', () => {
     expect(
       await screen.findByRole('group', { name: 'Hours' }),
     ).toHaveTextContent('7 hr')
-    expect(screen.getByRole('button', { name: 'Custom' })).toHaveAttribute(
+    expect(screen.getByRole('button', { name: 'Other' })).toHaveAttribute(
       'aria-pressed',
       'true',
     )

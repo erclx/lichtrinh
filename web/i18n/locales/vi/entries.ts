@@ -18,6 +18,7 @@ export const entries = {
   starts: 'Bắt đầu',
   howLong: 'Trong bao lâu',
   custom: 'Tùy chỉnh',
+  otherLength: 'Khác',
   exactTime: 'Chọn giờ chính xác',
   hour: 'Giờ',
   minute: 'Phút',

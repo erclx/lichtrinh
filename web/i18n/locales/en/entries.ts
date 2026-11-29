@@ -16,6 +16,7 @@ export const entries = {
   starts: 'Starts',
   howLong: 'How long',
   custom: 'Custom',
+  otherLength: 'Other',
   exactTime: 'Choose the exact time',
   hour: 'Hour',
   minute: 'Minute',
