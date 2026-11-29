@@ -7,11 +7,12 @@ import {
   useSyncExternalStore,
 } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Outlet, useLocation, useMatch } from 'react-router'
+import { matchPath, Outlet, useLocation, useMatch } from 'react-router'
 
 import { ChatDock } from '@/features/chat/chat-dock'
 import { TalkBar } from '@/features/chat/talk-bar'
 import { useMediaQuery } from '@/hooks/use-media-query'
+import { cn } from '@/lib/utils'
 import { useOnline } from '@/offline/connection'
 import { OfflineCard } from '@/offline/offline-card'
 import { useSession } from '@/session/session-context'
@@ -29,6 +30,22 @@ import {
 } from '@/shell/panel-width'
 import { ResizeGrip } from '@/shell/resize-grip'
 import { takeRelease } from '@/update/take-release'
+
+// A grid of days or cards earns the room a wide screen gives, while a page of
+// rows and sentences stays at a reading width.
+const gridPages = ['/calendar', '/trips', '/trips/:tripId/budget']
+
+const pageWidths = {
+  grid: 'max-w-[1200px]',
+  read: 'max-w-[760px]',
+} as const
+
+/** How wide a route's content column runs, by the page it opens. */
+export function pageWidthOf(pathname: string): keyof typeof pageWidths {
+  return gridPages.some((pattern) => matchPath(pattern, pathname) !== null)
+    ? 'grid'
+    : 'read'
+}
 
 const navHiddenKey = 'lichtrinh.navHidden'
 const chatClosedKey = 'lichtrinh.chatClosed'
@@ -230,7 +247,9 @@ export function AppShell() {
       <Rail destinations={nav} />
       <div className="flex min-w-0 flex-1 flex-col">
         <main className="flex-1 pb-6 px-gutter min-[480px]:px-gutter-tablet lg:px-gutter-desktop">
-          <div className="mx-auto w-full max-w-[760px]">
+          <div
+            className={cn('mx-auto w-full', pageWidths[pageWidthOf(pathname)])}
+          >
             {!online && <OfflineCard />}
             <Outlet />
           </div>

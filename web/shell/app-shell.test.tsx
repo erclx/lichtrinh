@@ -6,6 +6,7 @@ import userEvent from '@testing-library/user-event'
 import { applyLanguage } from '@/i18n/setup'
 import { apiFetch } from '@/lib/api'
 import { lastUserKey } from '@/session/provider'
+import { pageWidthOf } from '@/shell/app-shell'
 import { aUser, failure, fakeApi, json, offline } from '@/test/fake-api'
 import { renderRoute } from '@/test/render-route'
 
@@ -103,6 +104,20 @@ describe('the shell by role', () => {
     await screen.findByRole('heading', { name: 'Today' })
 
     expect(screen.queryByRole('banner')).not.toBeInTheDocument()
+  })
+})
+
+describe('the page width', () => {
+  it.each([
+    ['/calendar', 'grid'],
+    ['/trips', 'grid'],
+    ['/trips/trip-1/budget', 'grid'],
+    ['/', 'read'],
+    ['/trips/trip-1', 'read'],
+    ['/settings', 'read'],
+    ['/admin/accounts', 'read'],
+  ] as const)('gives %s the %s width', (path, kind) => {
+    expect(pageWidthOf(path)).toBe(kind)
   })
 })
 
