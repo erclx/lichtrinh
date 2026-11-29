@@ -89,6 +89,8 @@ export function AppShell() {
   const [navHidden, setNavHidden] = useState(() => readFlag(navHiddenKey))
   const [chatClosed, setChatClosed] = useState(() => readFlag(chatClosedKey))
   const [sheetOpen, setSheetOpen] = useState(false)
+  // Set by a press, so a dock open from load offers a chat rather than starting one.
+  const [dockPressed, setDockPressed] = useState(false)
   const [navWidth, setNavWidth] = useState(() => readWidth(navPanel))
   const [chatWidth, setChatWidth] = useState(() => readWidth(chatPanel))
   const frameRef = useRef<HTMLDivElement>(null)
@@ -187,6 +189,7 @@ export function AppShell() {
     if (wide) {
       storeFlag(chatClosedKey, false)
       setChatClosed(false)
+      setDockPressed(true)
     } else {
       setSheetOpen(true)
     }
@@ -277,6 +280,7 @@ export function AppShell() {
         <ChatDock
           id={chatId}
           variant="dock"
+          pressed={dockPressed}
           onClose={closeChat}
           grip={
             <ResizeGrip
@@ -294,7 +298,7 @@ export function AppShell() {
           }
         />
       )}
-      {sheetShown && <ChatDock variant="sheet" onClose={closeChat} />}
+      {sheetShown && <ChatDock variant="sheet" pressed onClose={closeChat} />}
       {/* Three tabs fit a 320 wide phone. A chat's page keeps the foot for its
           composer, as the chat frames draw it. */}
       {!onThread && <Tabs destinations={main} />}

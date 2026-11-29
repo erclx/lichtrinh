@@ -30,6 +30,8 @@ interface ChatDockProps {
   id?: string
   /** The dock's resize grip on its left edge, which the sheet never takes. */
   grip?: ReactNode
+  /** A press opened it, so a trip with no chat gets one rather than an offer. */
+  pressed: boolean
 }
 
 const focusRing =
@@ -97,10 +99,16 @@ export function ChatHeader({
 }
 
 /**
- * The chat of the trip in view beside or over the page, starting one bound
- * to that trip when it has none, under the chat's head.
+ * The chat of the trip in view beside or over the page, under the chat's
+ * head. Opened by a press on a trip with no chat, it starts one for it.
  */
-export function ChatDock({ variant, onClose, id, grip }: ChatDockProps) {
+export function ChatDock({
+  variant,
+  onClose,
+  id,
+  grip,
+  pressed,
+}: ChatDockProps) {
   const { t } = useTranslation()
   const titleId = useId()
   const closeRef = useRef<HTMLButtonElement>(null)
@@ -116,12 +124,12 @@ export function ChatDock({ variant, onClose, id, grip }: ChatDockProps) {
   const firstPick = useRef(true)
   const { mutate: startChat } = start
 
-  // Only the first pick starts a chat, so browsing trips never fills the list.
+  // Only a pressed open's first pick starts one, so loads never fill the list.
   useEffect(() => {
     if (picking || !firstPick.current) return
     firstPick.current = false
-    if (needsChat && tripId !== undefined) startChat(tripId)
-  }, [picking, needsChat, tripId, startChat])
+    if (pressed && needsChat && tripId !== undefined) startChat(tripId)
+  }, [picking, pressed, needsChat, tripId, startChat])
 
   // A pressed sheet takes focus, and the dock, there from load, takes none.
   useEffect(() => {

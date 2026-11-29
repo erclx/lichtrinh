@@ -1,6 +1,7 @@
 import '@/i18n/setup'
 
 import { screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 
 import { applyLanguage } from '@/i18n/setup'
 import { aTrip } from '@/test/calendar'
@@ -88,7 +89,9 @@ describe('the chat dock', () => {
     ).toBeInTheDocument()
   })
 
-  it('starts a chat bound to the trip in view when it has none', async () => {
+  it('starts a chat bound to the trip in view when a press opens it on none', async () => {
+    const user = userEvent.setup()
+    localStorage.setItem('lichtrinh.chatClosed', 'true')
     let chats = [hillsChat]
     const fresh = aChat({ id: 'river-new', title: null })
     const { requests } = laptopApi({
@@ -99,8 +102,13 @@ describe('the chat dock', () => {
       },
       'GET /chats/river-new': () => json({ chat: fresh, messages: [] }),
     })
-
     renderRoute('/')
+
+    await user.click(
+      await screen.findByRole('button', {
+        name: 'Message or talk to the assistant…',
+      }),
+    )
 
     expect(
       await within(await dock()).findByRole('heading', { name: 'New chat' }),
@@ -109,6 +117,19 @@ describe('the chat dock', () => {
       id: expect.any(String),
       tripId: 'trip-river',
     })
+  })
+
+  it('offers New chat, and starts none, when open from load on a trip with no chat', async () => {
+    const { requests } = laptopApi({
+      'GET /chats': () => json({ chats: [hillsChat] }),
+    })
+
+    renderRoute('/')
+
+    expect(
+      await within(await dock()).findByRole('button', { name: 'New chat' }),
+    ).toBeInTheDocument()
+    expect(requests.some(({ method }) => method === 'POST')).toBe(false)
   })
 
   it('heads the chat with a row back to all chats and a close', async () => {
