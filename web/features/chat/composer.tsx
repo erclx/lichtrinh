@@ -10,6 +10,7 @@ import {
 import { useTranslation } from 'react-i18next'
 
 import { editRatio } from '@/features/chat/voice/edit-ratio'
+import { takeListenRequest } from '@/features/chat/voice/listen-request'
 import { ListeningBar } from '@/features/chat/voice/listening-bar'
 import { MicButton } from '@/features/chat/voice/mic-button'
 import { isRecording, type TalkState } from '@/features/chat/voice/talk'
@@ -99,6 +100,18 @@ export function Composer({
   useEffect(() => {
     if (talk.state.phase === 'review') box.current?.focus()
   }, [talk.state])
+
+  // The docked field's mic opened this chat to listen. A timer takes the
+  // request, so the extra mount a development build runs never spends it.
+  const listenOff = blocked || voiceOnline === false
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      if (takeListenRequest() && !listenOff) void talk.tap()
+    }, 0)
+    return () => clearTimeout(timer)
+    // Runs on mount alone, since a request belongs to the box that opens.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   function tapMic() {
     // A second clip in review replaces the first, after the same typed text.
@@ -223,7 +236,7 @@ export function Composer({
             />
             <div className="flex items-center justify-end gap-2.5">
               <MicButton
-                off={blocked || voiceOnline === false}
+                off={listenOff}
                 reason={t(
                   connected ? 'talk.micOff' : 'offline.needsConnection',
                 )}

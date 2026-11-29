@@ -2,10 +2,11 @@ import '@/i18n/setup'
 
 import type { VoiceSend } from '@shared/voice.ts'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen } from '@testing-library/react'
+import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
 import { Composer } from '@/features/chat/composer'
+import { requestListen } from '@/features/chat/voice/listen-request'
 import { applyLanguage } from '@/i18n/setup'
 import { onReach, onUnauthenticated } from '@/lib/api'
 import { failure, fakeApi, json } from '@/test/fake-api'
@@ -445,6 +446,60 @@ describe('Composer with the mic', () => {
     ).toBeInTheDocument()
     expect(screen.queryByText(/Tap the mic to talk/)).toBeNull()
     expect(screen.queryByRole('list', { name: 'Sample requests' })).toBeNull()
+  })
+})
+
+describe('Composer opened by the docked mic', () => {
+  beforeEach(() => {
+    fakeApi({ 'POST /assistant/warm': () => json(null, 202) })
+    vi.useFakeTimers()
+  })
+
+  afterEach(() => {
+    vi.runOnlyPendingTimers()
+    vi.useRealTimers()
+  })
+
+  /** Runs the timer that takes a request, as the next tick would. */
+  const settle = () => act(() => vi.runOnlyPendingTimers())
+
+  it('starts listening at once when the mic asked before it opened', () => {
+    requestListen()
+
+    renderComposer()
+    settle()
+
+    expect(
+      screen.getByRole('button', { name: 'Stop and write it down' }),
+    ).toBeInTheDocument()
+  })
+
+  it('opens on the box when nothing asked it to listen', () => {
+    renderComposer()
+    settle()
+
+    expect(screen.getByLabelText('Message the assistant')).toBeInTheDocument()
+  })
+
+  it('spends a request once, so a second box opens on typing', () => {
+    requestListen()
+    const first = renderComposer()
+    settle()
+    first.unmount()
+
+    renderComposer()
+    settle()
+
+    expect(screen.getByLabelText('Message the assistant')).toBeInTheDocument()
+  })
+
+  it('leaves the mic shut with voice off', () => {
+    requestListen()
+
+    renderComposer({ voiceOnline: false })
+    settle()
+
+    expect(screen.getByLabelText('Message the assistant')).toBeInTheDocument()
   })
 })
 
