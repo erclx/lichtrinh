@@ -136,13 +136,11 @@ export function AccountsPage() {
       <PageHeader
         title={t('accounts.title')}
         backTo="/settings"
+        inSidebar
         action={
-          <Link
-            to="new"
-            aria-label={t('accounts.newAccount')}
-            className="inline-flex size-target items-center justify-center rounded-full bg-muted outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
-          >
-            <PlusIcon className="size-6" />
+          <Link to="new" className={buttonVariants()}>
+            <PlusIcon />
+            {t('accounts.newAccount')}
           </Link>
         }
       />

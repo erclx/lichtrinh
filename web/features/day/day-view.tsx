@@ -103,8 +103,7 @@ export function DayView({
       <PageHeader
         title={longDate}
         backTo={isHome ? undefined : tripPath}
-        titleAction={isHome ? add : undefined}
-        action={isHome ? undefined : add}
+        action={add}
       />
 
       <RefreshFailed show={stale} />

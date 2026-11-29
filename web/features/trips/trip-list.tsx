@@ -8,6 +8,7 @@ import { useEntries, useTrips } from '@/calendar-data/queries'
 import { LoadFailed } from '@/components/load-failed'
 import { NoTrips } from '@/components/no-trips'
 import { RefreshFailed } from '@/components/refresh-failed'
+import { buttonVariants } from '@/components/ui/button'
 import { ViewSwitch } from '@/components/view-switch'
 import { useMediaQuery } from '@/hooks/use-media-query'
 import { useNow } from '@/hooks/use-now'
@@ -91,26 +92,30 @@ export function TripList() {
       <PageHeader
         title={t('nav.trips')}
         action={
-          <Link
-            to="/trips/new"
-            aria-label={t('trips.newTrip')}
-            className="inline-flex size-target items-center justify-center rounded-full bg-muted outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
-          >
-            <PlusIcon className="size-6" />
-          </Link>
-        }
-        titleAction={
-          trips.data !== undefined && trips.data.length > 0 ? (
-            <ViewSwitch
-              label={t('trips.layout')}
-              options={[
-                { value: 'grid', label: t('trips.grid'), icon: GridIcon },
-                { value: 'list', label: t('trips.list'), icon: ListIcon },
-              ]}
-              value={layout}
-              onChange={chooseLayout}
-            />
-          ) : undefined
+          <>
+            {trips.data !== undefined && trips.data.length > 0 && (
+              <ViewSwitch
+                label={t('trips.layout')}
+                options={[
+                  { value: 'grid', label: t('trips.grid'), icon: GridIcon },
+                  { value: 'list', label: t('trips.list'), icon: ListIcon },
+                ]}
+                value={layout}
+                onChange={chooseLayout}
+              />
+            )}
+            {/* A phone keeps the round plus, and a wider screen names it. */}
+            <Link
+              to="/trips/new"
+              className={cn(
+                buttonVariants(),
+                'max-[479px]:w-target max-[479px]:rounded-full max-[479px]:px-0',
+              )}
+            >
+              <PlusIcon />
+              <span className="max-[479px]:sr-only">{t('trips.newTrip')}</span>
+            </Link>
+          </>
         }
       />
 

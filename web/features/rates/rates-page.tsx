@@ -99,7 +99,9 @@ export function RatesPage() {
   const rates = useRates()
   const trips = useTrips()
 
-  const header = <PageHeader title={t('rates.title')} backTo="/settings" />
+  const header = (
+    <PageHeader title={t('rates.title')} backTo="/settings" inSidebar />
+  )
 
   if (rates.isPending || trips.isPending) {
     return (

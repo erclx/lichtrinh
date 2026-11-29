@@ -132,12 +132,12 @@ function EditAccountForm({ account }: { account: User }) {
 
     const changed = changes(name)
     if (Object.keys(changed).length === 0) {
-      return void navigate('/admin/accounts')
+      return void navigate('/admin/accounts', { replace: true })
     }
     setPending(true)
     try {
       await updateAccount(account.id, changed)
-      void navigate('/admin/accounts')
+      void navigate('/admin/accounts', { replace: true })
     } catch (failure) {
       if (failure instanceof ApiFailure && failure.code === 'last_admin') {
         setRoleError(t('accounts.lastAdmin'))
