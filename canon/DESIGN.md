@@ -60,7 +60,7 @@ Calm, compact, and plain for an older traveler reading on an iPhone. Near-black 
 
 ## Spacing
 
-- Every control's hit area reaches `--spacing-target`, being 48px under a coarse pointer and 36px under a fine one, keyed on the pointer and never on width, so a landscape iPad keeps the touch size, and a control drawn smaller pads out to it.
+- Every control's hit area reaches `--spacing-target`, 48px under a coarse pointer and 36px under a fine one, and a smaller one pads out to it.
 - A day cell in a month is an exception, at about 35 to 44px, since seven columns cannot fit wider on a phone.
 - A panel's resize grip is the other, a 16px strip on a mouse and 32px under a finger.
 

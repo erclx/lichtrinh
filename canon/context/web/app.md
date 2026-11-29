@@ -18,6 +18,7 @@ Holds the React entry and the route table. `main.tsx` loads `web/i18n/setup.ts` 
 - `app.tsx` renders `SessionProvider`, then the query cache from `canon/context/web/calendar-data.md`, then `UndoProvider`, around a data router built once from `router.tsx`
 - `router.tsx` is the one route table, the session gate over the shell over every page, gathering each feature's `routes.tsx` by glob, so a page is added there and never here
 - Light values sit on `:root` and dark on `:root[data-theme='dark']`, which the head script in `index.html` sets and the `dark:` variant reads
+- `--spacing-target` keys on the pointer rather than the width, so a landscape iPad keeps the 48px touch size while a mouse gets 36px
 - Tailwind v4 runs through `@tailwindcss/vite`, so there is no `tailwind.config` file
 
 ### `web/i18n/`
