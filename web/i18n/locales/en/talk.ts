@@ -2,6 +2,7 @@ export const talk = {
   mic: 'Talk',
   micOff: 'Talk is off while voice is offline',
   stop: 'Stop and write it down',
+  stopWord: 'Stop',
   starting: 'Opening the microphone…',
   listening: 'Listening…',
   transcribing: 'Writing down what you said…',
