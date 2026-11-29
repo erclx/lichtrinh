@@ -1,9 +1,11 @@
+import { CircleAlertIcon } from 'lucide-react'
 import { type FormEvent, useEffect, useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { BrandMark } from '@/components/brand-mark'
 import { LanguageToggle } from '@/components/language-toggle'
 import { Button } from '@/components/ui/button'
+import { FieldError } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { ApiFailure } from '@/lib/api'
@@ -75,12 +77,14 @@ export function SignInPage() {
   const alertId = `${ids}-alert`
 
   return (
-    <div className="flex min-h-svh flex-col items-center bg-background text-foreground min-[480px]:bg-muted min-[480px]:p-8">
+    <div className="flex min-h-svh flex-col items-center bg-background text-foreground min-[480px]:p-8">
       {/* From 480 up, two growing spacers set the card's middle at 40 percent
           of the height, the lower one starting a fifth of it taller, and both
           give way on a short screen. A phone starts the form at the top. */}
       <div aria-hidden="true" className="hidden grow min-[480px]:block" />
-      <main className="flex w-full max-w-[460px] flex-col gap-5 px-gutter py-4 min-[480px]:rounded-3xl min-[480px]:bg-background min-[480px]:p-6 min-[480px]:shadow-xl">
+      {/* A phone takes the form bare on the ground. From 480 up it sits on a
+          card, which every theme draws lighter than the ground. */}
+      <main className="flex w-full max-w-[400px] flex-col gap-5 px-gutter py-4 min-[480px]:rounded-4xl min-[480px]:border-[1.5px] min-[480px]:border-border min-[480px]:bg-card min-[480px]:p-[2rem] min-[480px]:shadow-[0_8px_30px_rgb(0_0_0/0.08)]">
         <LanguageToggle className="self-end" />
         <div className="flex flex-col items-center gap-2 pt-4 text-center">
           <BrandMark className="size-24" />
@@ -96,13 +100,18 @@ export function SignInPage() {
             id={alertId}
             role="alert"
             tabIndex={-1}
-            className="rounded-xl bg-muted px-4 py-3 text-base outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+            className="flex items-start gap-1.5 rounded-sm text-sm font-bold text-err outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
           >
+            <CircleAlertIcon
+              aria-hidden="true"
+              className="mt-[0.1em] size-[1.15em] shrink-0"
+              strokeWidth={2.4}
+            />
             {refusal.problem === 'paused' ? (
-              <>
+              <div>
                 <p className="font-extrabold">{t('signIn.pausedTitle')}</p>
                 <p>{t('signIn.pausedBody')}</p>
-              </>
+              </div>
             ) : (
               <p>
                 {t(
@@ -150,9 +159,9 @@ export function SignInPage() {
               }
             />
             {missing.username && (
-              <p id={`${ids}-username-error`} className="text-sm">
+              <FieldError id={`${ids}-username-error`}>
                 {t('signIn.usernameRequired')}
-              </p>
+              </FieldError>
             )}
           </div>
 
@@ -198,9 +207,9 @@ export function SignInPage() {
               </Button>
             </div>
             {missing.password && (
-              <p id={`${ids}-password-error`} className="text-sm">
+              <FieldError id={`${ids}-password-error`}>
                 {t('signIn.passwordRequired')}
-              </p>
+              </FieldError>
             )}
           </div>
 
