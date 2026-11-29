@@ -105,12 +105,12 @@ export function YearGrid({ year, trips, today, monthHref }: YearGridProps) {
                 </span>
                 <span
                   aria-hidden="true"
-                  className="grid grid-cols-7 gap-y-1 text-xs font-semibold tracking-tighter @md:text-sm @md:font-bold @md:tracking-normal"
+                  className="grid grid-cols-7 gap-y-1 text-sm font-semibold tracking-tighter @md:font-bold @md:tracking-normal"
                 >
                   {initials.map((initial, column) => (
                     <span
                       key={weekdayColumns[column]}
-                      className="text-center text-xs font-extrabold text-muted-foreground"
+                      className="text-center text-sm font-extrabold text-muted-foreground"
                     >
                       {initial}
                     </span>
