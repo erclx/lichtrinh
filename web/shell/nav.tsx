@@ -1,8 +1,11 @@
-import type { ReactNode, Ref } from 'react'
+import { Fragment, type ReactNode, type Ref, useId } from 'react'
 import { useTranslation } from 'react-i18next'
-import { NavLink } from 'react-router'
+import { Link, NavLink } from 'react-router'
 
+import { useTrips } from '@/calendar-data/queries'
 import { BrandMark } from '@/components/brand-mark'
+import { inListOrder } from '@/features/trips/trip-list'
+import { useNow } from '@/hooks/use-now'
 import { cn } from '@/lib/utils'
 import type { Destination } from '@/shell/destinations'
 import { SidebarIcon } from '@/shell/icons'
@@ -18,6 +21,81 @@ const focus =
 const narrowRow = 'in-data-nav-narrow:flex-col in-data-nav-narrow:pl-0'
 const narrowLink = 'in-data-nav-narrow:justify-center in-data-nav-narrow:px-0'
 const narrowLabel = 'in-data-nav-narrow:sr-only'
+
+// A trip is a step under Trips, so it lights on the muted fill and leaves the
+// full fill to the place it sits under.
+const subCurrent =
+  'aria-[current=page]:bg-muted aria-[current=page]:text-foreground'
+const subLink =
+  'flex min-h-target items-center rounded-[--spacing(5.5)] pr-3 pl-15 text-base font-bold text-muted-foreground hover:text-foreground'
+
+// Enough to hold the trips under way and coming up while Calendar and the
+// admin group stay in view.
+const sidebarTrips = 5
+
+function SidebarLink({
+  destination: { path, labelKey, icon: Icon },
+  narrow,
+}: {
+  destination: Destination
+  narrow: boolean
+}) {
+  const { t } = useTranslation()
+
+  return (
+    <NavLink
+      to={path}
+      end={path === '/'}
+      title={narrow ? t(labelKey) : undefined}
+      className={cn(
+        'flex min-h-target shrink-0 items-center gap-3.5 rounded-[--spacing(5.5)] px-4.5 text-base font-extrabold text-muted-foreground hover:text-foreground',
+        narrowLink,
+        current,
+        focus,
+      )}
+    >
+      <Icon className="size-6.5 shrink-0" />
+      <span className={cn('min-w-0 truncate', narrowLabel)}>{t(labelKey)}</span>
+    </NavLink>
+  )
+}
+
+/**
+ * The trips under Trips, under way or next first, with a row to the whole
+ * list past five. The icon-only sidebar has no room for names, so it drops
+ * them.
+ */
+function SidebarTrips() {
+  const { t } = useTranslation()
+  const now = useNow()
+  const trips = useTrips()
+  if (trips.data === undefined || trips.data.length === 0) return null
+  const ordered = inListOrder(trips.data, now)
+
+  return (
+    <ul className="-mt-1 flex shrink-0 flex-col gap-0.5 in-data-nav-narrow:hidden">
+      {ordered.slice(0, sidebarTrips).map(({ trip }) => (
+        <li key={trip.id}>
+          <NavLink
+            to={`/trips/${encodeURIComponent(trip.id)}`}
+            className={cn(subLink, subCurrent, focus)}
+          >
+            <span className="min-w-0 truncate">{trip.name}</span>
+          </NavLink>
+        </li>
+      ))}
+      {ordered.length > sidebarTrips && (
+        <li>
+          <Link to="/trips" className={cn(subLink, focus)}>
+            <span className="min-w-0 truncate">
+              {t('shell.allTrips', { count: ordered.length })}
+            </span>
+          </Link>
+        </li>
+      )}
+    </ul>
+  )
+}
 
 interface SidebarProps {
   id: string
@@ -43,6 +121,9 @@ export function Sidebar({
   grip,
 }: SidebarProps) {
   const { t } = useTranslation()
+  const adminId = useId()
+  const main = destinations.filter(({ group }) => group === 'main')
+  const admin = destinations.filter(({ group }) => group === 'admin')
 
   return (
     <nav
@@ -78,26 +159,38 @@ export function Sidebar({
           <SidebarIcon className="size-6" />
         </button>
       </div>
-      {destinations.map(({ path, labelKey, icon: Icon }) => (
-        <NavLink
-          key={path}
-          to={path}
-          end={path === '/'}
-          title={narrow ? t(labelKey) : undefined}
-          className={cn(
-            'flex min-h-target items-center gap-3.5 rounded-[--spacing(5.5)] px-4.5 text-base font-extrabold text-muted-foreground hover:text-foreground',
-            narrowLink,
-            current,
-            focus,
-          )}
-        >
-          <Icon className="size-6.5 shrink-0" />
-          <span className={cn('min-w-0 truncate', narrowLabel)}>
-            {t(labelKey)}
-          </span>
-        </NavLink>
-      ))}
-      <div className="mt-auto border-t-[1.5px] border-border pt-2">
+      {/* The places scroll on their own, so a long trip list never pushes
+          the account off the foot. */}
+      <div className="-mx-1 flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-1 pb-2">
+        {main.map((destination) => (
+          <Fragment key={destination.path}>
+            <SidebarLink destination={destination} narrow={narrow} />
+            {destination.path === '/trips' && <SidebarTrips />}
+          </Fragment>
+        ))}
+        {admin.length > 0 && (
+          <div
+            role="group"
+            aria-labelledby={adminId}
+            className="flex flex-col gap-2 pt-3"
+          >
+            <p
+              id={adminId}
+              className="px-4.5 text-sm font-extrabold tracking-wide text-muted-foreground uppercase in-data-nav-narrow:sr-only"
+            >
+              {t('shell.adminGroup')}
+            </p>
+            {admin.map((destination) => (
+              <SidebarLink
+                key={destination.path}
+                destination={destination}
+                narrow={narrow}
+              />
+            ))}
+          </div>
+        )}
+      </div>
+      <div className="border-t-[1.5px] border-border pt-2">
         <ProfileMenu variant="block" />
       </div>
       {grip}

@@ -11,4 +11,7 @@ export const shell = {
   resizeNav: 'Resize sidebar',
   resizeChat: 'Resize chat',
   profileLabel: '{{name}}, account menu',
+  adminGroup: 'Admin',
+  preferencesGroup: 'Preferences',
+  allTrips: 'All trips ({{count}})',
 } as const

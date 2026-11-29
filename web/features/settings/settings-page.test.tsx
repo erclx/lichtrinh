@@ -138,7 +138,9 @@ describe('SettingsPage', () => {
     renderSettings()
 
     expect(
-      await screen.findByRole('link', { name: 'Exchange rates' }),
+      await within(await screen.findByRole('main')).findByRole('link', {
+        name: 'Exchange rates',
+      }),
     ).toHaveAttribute('href', '/admin/rates')
   })
 
@@ -159,7 +161,9 @@ describe('SettingsPage', () => {
     renderSettings()
 
     expect(
-      await screen.findByRole('link', { name: 'Assistant' }),
+      await within(await screen.findByRole('main')).findByRole('link', {
+        name: 'Assistant',
+      }),
     ).toHaveAttribute('href', '/admin/assistant')
   })
 
@@ -221,7 +225,10 @@ describe('SettingsPage', () => {
       expect(
         within(group).getByRole('button', { name: 'Dark' }),
       ).toHaveAttribute('aria-pressed', 'true')
-      expect(api.requests.map((request) => request.method)).toEqual(['GET'])
+      // The choice stays on the device, so the page sends no write.
+      expect(
+        api.requests.filter((request) => request.method !== 'GET'),
+      ).toEqual([])
     })
 
     it('opens on the choice the device remembers', async () => {

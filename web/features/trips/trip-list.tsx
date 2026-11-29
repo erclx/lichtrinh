@@ -39,7 +39,7 @@ const layouts = ['grid', 'list'] as const
 const rank = { 'under-way': 0, coming: 1, past: 2 } as const
 
 // Under way first, then the soonest to come, then the most recent past trip.
-function inListOrder(trips: Trip[], at: Date) {
+export function inListOrder(trips: Trip[], at: Date) {
   return trips
     .map((trip) => ({ trip, status: statusOf(trip, at) }))
     .sort((a, b) => {

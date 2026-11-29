@@ -212,6 +212,9 @@ export function AppShell() {
   }
 
   const nav = visibleDestinations(user?.role ?? 'member')
+  // Below 1024 the admin reaches the admin pages from Settings, so the rail
+  // and the tabs keep to the places everyone moves between.
+  const main = nav.filter(({ group }) => group === 'main')
 
   return (
     <div
@@ -244,7 +247,7 @@ export function AppShell() {
       {navHidden && (
         <HiddenNav onShow={() => toggleNav(false)} showRef={showRef} />
       )}
-      <Rail destinations={nav} />
+      <Rail destinations={main} />
       <div className="flex min-w-0 flex-1 flex-col">
         <main className="flex-1 pb-6 px-gutter min-[480px]:px-gutter-tablet lg:px-gutter-desktop">
           <div
@@ -280,12 +283,9 @@ export function AppShell() {
         />
       )}
       {sheetShown && <ChatDock variant="sheet" onClose={closeChat} />}
-      {/* Three tabs fit a 320 wide phone, so the admin reaches Accounts from
-          Settings there, as the admin frames draw it. A chat's page keeps the
-          foot for its composer, as the chat frames draw it. */}
-      {!onThread && (
-        <Tabs destinations={nav.filter(({ adminOnly }) => !adminOnly)} />
-      )}
+      {/* Three tabs fit a 320 wide phone. A chat's page keeps the foot for its
+          composer, as the chat frames draw it. */}
+      {!onThread && <Tabs destinations={main} />}
     </div>
   )
 }
