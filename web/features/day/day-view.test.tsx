@@ -188,7 +188,9 @@ describe('the strip on Today', () => {
     renderRoute('/')
 
     expect(
-      await screen.findByRole('link', { name: 'Trip to Sông Mây · day 8 of 8' }),
+      await screen.findByRole('link', {
+        name: 'Trip to Sông Mây · day 8 of 8',
+      }),
     ).toBeInTheDocument()
   })
 })
