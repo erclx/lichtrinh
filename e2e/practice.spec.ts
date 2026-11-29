@@ -43,7 +43,9 @@ test('a person walks the tutorial on the practice trip, which no other account s
     page.getByRole('heading', { name: 'Step 4/4 · The clock checks it off' }),
   ).toBeVisible()
   await page.getByRole('button', { name: /“Lunch”/ }).click()
-  await expect(page.getByRole('heading', { name: 'Tutorial done' })).toBeVisible()
+  await expect(
+    page.getByRole('heading', { name: 'Tutorial done' }),
+  ).toBeVisible()
 
   const practice = await page.request.get('/api/practice')
   const { trip } = (await practice.json()) as { trip: { id: string } }
