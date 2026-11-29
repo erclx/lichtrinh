@@ -6,7 +6,7 @@ import { clockTime, localDate } from '@shared/trip-time.ts'
 import type { Trip } from '@shared/trips.ts'
 import { type FormEvent, useEffect, useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useNavigate, useParams, useSearchParams } from 'react-router'
+import { useParams, useSearchParams } from 'react-router'
 import { z } from 'zod'
 
 import { useCreateEntry, useUpdateEntry } from '@/calendar-data/mutations'
@@ -26,6 +26,7 @@ import { LengthPicker } from '@/features/entries/length-picker'
 import { endFor, startTimes } from '@/features/entries/lengths'
 import { type Prefill, prefillFor } from '@/features/entries/prefill'
 import { TimeWheel } from '@/features/entries/time-wheel'
+import { useLeave } from '@/hooks/use-leave'
 import { formatLongDate, formatTime } from '@/i18n/format'
 import { useLanguage } from '@/i18n/use-language'
 import { ApiFailure } from '@/lib/api'
@@ -93,7 +94,7 @@ export function EntryForm({
 }: EntryFormProps) {
   const { t } = useTranslation()
   const language = useLanguage()
-  const navigate = useNavigate()
+  const leave = useLeave()
   const offerUndo = useOfferUndo()
   const ids = useId()
   const create = useCreateEntry()
@@ -185,7 +186,7 @@ export function EntryForm({
         {
           onSuccess: ({ entry, changeId }) => {
             offerUndo(t('undo.added', { title: entry.title }), changeId)
-            void navigate(dayPathOf(trip.id, date), { replace: true })
+            leave(dayPathOf(trip.id, date))
           },
           onError: (error) => void onFailed(error),
         },
@@ -197,9 +198,7 @@ export function EntryForm({
       {
         onSuccess: ({ entry, changeId }) => {
           offerUndo(t('undo.saved', { title: entry.title }), changeId)
-          void navigate(`/entries/${encodeURIComponent(entry.id)}`, {
-            replace: true,
-          })
+          leave(`/entries/${encodeURIComponent(entry.id)}`)
         },
         onError: (error) => void onFailed(error),
       },
@@ -395,11 +394,8 @@ export function EntryForm({
         <DeleteSheet
           entry={deleting ? initial : null}
           onClose={() => setDeleting(false)}
-          onDeleted={() =>
-            void navigate(dayPathOf(trip.id, initial.startsOn), {
-              replace: true,
-            })
-          }
+          // The form opens from the entry's detail, so the step back passes it.
+          onDeleted={() => leave(dayPathOf(trip.id, initial.startsOn), 2)}
         />
       )}
     </>
