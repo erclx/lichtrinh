@@ -1,6 +1,6 @@
 import { aTrip } from '@/test/calendar'
 
-import { pickToday } from './pick-today'
+import { pickToday, tripOnDate } from './pick-today'
 
 describe('pickToday', () => {
   it('picks the trip under way on its own date, where UTC is still the day before', () => {
@@ -45,5 +45,30 @@ describe('pickToday', () => {
     expect(pickToday([], new Date('2031-05-15T02:00:00Z'))).toEqual({
       kind: 'none',
     })
+  })
+})
+
+describe('tripOnDate', () => {
+  const river = aTrip({
+    id: 'river',
+    startsOn: '2031-05-13',
+    endsOn: '2031-05-20',
+  })
+  const hills = aTrip({
+    id: 'hills',
+    startsOn: '2031-05-20',
+    endsOn: '2031-05-25',
+  })
+
+  it('finds the trip covering a date', () => {
+    expect(tripOnDate([river], '2031-05-17')).toBe(river)
+  })
+
+  it('finds none for a date outside every trip', () => {
+    expect(tripOnDate([river], '2031-05-21')).toBeNull()
+  })
+
+  it('takes the trip starting on a date two trips share', () => {
+    expect(tripOnDate([hills, river], '2031-05-20')).toBe(hills)
   })
 })

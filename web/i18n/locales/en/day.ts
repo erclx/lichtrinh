@@ -16,8 +16,11 @@ export const day = {
   checkConflict:
     'This activity changed just now. Look at the circle, then press it again if needed.',
   notDone: 'Not done',
-  daysLabel: 'Days of the trip',
+  daysLabel: 'Days',
   today: 'Today',
+  previousDay: 'Previous day',
+  nextDay: 'Next day',
   loadFailed: "Couldn't load this day.",
   notInTrip: "This day isn't part of the trip.",
+  outsideTrips: 'This day is outside every trip.',
 } as const
