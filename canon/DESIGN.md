@@ -15,8 +15,7 @@ Calm, compact, and plain for an older traveler reading on an iPhone. Near-black 
 
 ## Colors
 
-- A pastel names an entry's kind and nothing else, so a state, a button, a selection, or a trip never takes one.
-- A trip takes one of six deep hues, drawn as a bar under its days or a swatch beside its name and never as a fill, holding 3:1 on the muted fill and the card.
+- A pastel names an entry's kind alone, and a trip takes a deep hue as a bar or a swatch, never a fill.
 - A destructive action takes the foreground ink, so delete reads by its label and its confirm sheet rather than by red.
 - Muted text holds at least 7:1 against the ground in both themes, and stays above 4.5:1 on the muted fill.
 
