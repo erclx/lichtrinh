@@ -2,6 +2,7 @@ import { XIcon } from 'lucide-react'
 import {
   type KeyboardEvent,
   type ReactNode,
+  type Ref,
   useEffect,
   useId,
   useRef,
@@ -9,13 +10,15 @@ import {
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 
+import { useTrips } from '@/calendar-data/queries'
 import { LoadFailed } from '@/components/load-failed'
 import { Button } from '@/components/ui/button'
-import { useChats, useStartChat } from '@/features/chat/chat-api'
+import { chatForTrip, useChats, useStartChat } from '@/features/chat/chat-api'
 import { StartFailed } from '@/features/chat/start-failed'
 import { Thread } from '@/features/chat/thread'
+import { useTripInView } from '@/features/chat/trip-in-view'
 import { cn } from '@/lib/utils'
-import { PlusIcon } from '@/shell/icons'
+import { BackIcon, PlusIcon } from '@/shell/icons'
 
 interface ChatDockProps {
   /**
@@ -32,15 +35,95 @@ interface ChatDockProps {
 const focusRing =
   'outline-none focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-offset-2 focus-visible:ring-offset-background'
 
-/** The latest chat beside or over the page, with its close control. */
+interface ChatHeaderProps {
+  title: string
+  titleId?: string
+  /** The page's own heading on the chat's page, and a section's in the panel. */
+  level: 'h1' | 'h2'
+  onClose: () => void
+  closeRef?: Ref<HTMLButtonElement>
+}
+
+/**
+ * A chat's head: a row going back to all chats with the close at its end,
+ * then the chat's title across the full width, so a long one never squeezes
+ * between the controls.
+ */
+export function ChatHeader({
+  title,
+  titleId,
+  level,
+  onClose,
+  closeRef,
+}: ChatHeaderProps) {
+  const { t } = useTranslation()
+  const Heading = level
+
+  return (
+    <div className="flex flex-col border-b-[1.5px] border-border">
+      <div className="flex items-center gap-1 py-1 pr-1 pl-1">
+        <Link
+          to="/chats"
+          className={cn(
+            'inline-flex min-h-target min-w-0 items-center gap-2 rounded-lg px-2.5 text-base font-extrabold [@media(hover:hover)]:hover:bg-muted',
+            focusRing,
+          )}
+        >
+          <BackIcon aria-hidden="true" className="h-4 w-2.5 shrink-0" />
+          <span className="truncate">{t('chat.allChats')}</span>
+        </Link>
+        <span className="flex-1" />
+        <button
+          ref={closeRef}
+          type="button"
+          onClick={onClose}
+          aria-label={t('chat.close')}
+          className={cn(
+            'inline-flex size-target shrink-0 items-center justify-center rounded-full [@media(hover:hover)]:hover:bg-muted',
+            focusRing,
+          )}
+        >
+          <XIcon aria-hidden="true" className="size-6" strokeWidth={2.6} />
+        </button>
+      </div>
+      <Heading
+        id={titleId}
+        className="px-4 pb-2.5 text-lg font-extrabold break-words"
+      >
+        {title}
+      </Heading>
+    </div>
+  )
+}
+
+/**
+ * The chat of the trip in view beside or over the page, starting one bound
+ * to that trip when it has none, under the chat's head.
+ */
 export function ChatDock({ variant, onClose, id, grip }: ChatDockProps) {
   const { t } = useTranslation()
   const titleId = useId()
   const closeRef = useRef<HTMLButtonElement>(null)
   const chats = useChats()
+  const trips = useTrips()
   const start = useStartChat()
-  const latest = chats.data?.[0]
+  const tripId = useTripInView()
   const sheet = variant === 'sheet'
+  // The trip in view is unknown until the trips load, so nothing picks before.
+  const picking = chats.isPending || trips.isPending
+  const shown = picking ? null : chatForTrip(chats.data ?? [], tripId)
+  const needsChat = !picking && chats.data !== undefined && shown === null
+  const firstPick = useRef(true)
+  const { mutate: startChat } = start
+
+  // Opening on a trip with no chat starts one for it, which the list then
+  // answers with. Only the first pick does, so browsing other trips beside
+  // the dock offers New chat rather than filling the list.
+  useEffect(() => {
+    if (picking || !firstPick.current) return
+    firstPick.current = false
+    if (needsChat && tripId !== undefined) startChat(tripId)
+  }, [picking, needsChat, tripId, startChat])
 
   // A pressed sheet takes focus, and the dock, there from load, takes none.
   useEffect(() => {
@@ -54,37 +137,43 @@ export function ChatDock({ variant, onClose, id, grip }: ChatDockProps) {
     }
   }
 
-  const title = sheet
-    ? t('chat.panelTitle')
-    : (latest?.title ?? t('chat.panelTitle'))
-
-  const body = chats.isPending ? (
-    <p role="status" className="px-4 text-base text-muted-foreground">
+  const body = picking ? (
+    <p role="status" className="px-4 pt-3 text-base text-muted-foreground">
       {t('shell.loading')}
     </p>
   ) : chats.isError && chats.data === undefined ? (
-    <div className="px-4">
+    <div className="px-4 pt-3">
       <LoadFailed
         message={t('chat.listLoadFailed')}
         error={chats.error}
         onRetry={() => void chats.refetch()}
       />
     </div>
-  ) : latest === undefined ? (
-    <div className="flex flex-col gap-3 px-4">
-      <p className="text-base text-muted-foreground">{t('chat.emptyBody')}</p>
-      {start.isError && <StartFailed error={start.error} />}
-      <Button
-        className="w-full"
-        onClick={() => start.mutate()}
-        aria-disabled={start.isPending}
-      >
-        <PlusIcon aria-hidden="true" />
-        {t('chat.newChat')}
-      </Button>
+  ) : shown === null ? (
+    <div className="flex flex-col gap-3 px-4 pt-3">
+      {start.isPending ? (
+        <p role="status" className="text-base text-muted-foreground">
+          {t('shell.loading')}
+        </p>
+      ) : (
+        <>
+          <p className="text-base text-muted-foreground">
+            {t('chat.emptyBody')}
+          </p>
+          {start.isError && <StartFailed error={start.error} />}
+          <Button
+            className="w-full"
+            onClick={() => start.mutate(tripId)}
+            aria-disabled={start.isPending}
+          >
+            <PlusIcon aria-hidden="true" />
+            {t('chat.newChat')}
+          </Button>
+        </>
+      )}
     </div>
   ) : (
-    <Thread key={latest.id} chatId={latest.id} layout="panel" />
+    <Thread key={shown.id} chatId={shown.id} layout="panel" />
   )
 
   const content = (
@@ -95,35 +184,13 @@ export function ChatDock({ variant, onClose, id, grip }: ChatDockProps) {
           className="mx-auto mt-2 h-1.5 w-12 shrink-0 rounded-full bg-border"
         />
       )}
-      <div className="flex items-center gap-2 py-2 pr-2 pl-4">
-        <h2
-          id={titleId}
-          className="min-w-0 flex-1 truncate text-lg font-extrabold"
-        >
-          {title}
-        </h2>
-        <Link
-          to="/chats"
-          className={cn(
-            'inline-flex min-h-target shrink-0 items-center rounded-lg px-3 text-sm font-extrabold text-muted-foreground hover:text-foreground',
-            focusRing,
-          )}
-        >
-          {t('chat.allChats')}
-        </Link>
-        <button
-          ref={closeRef}
-          type="button"
-          onClick={onClose}
-          aria-label={t('chat.close')}
-          className={cn(
-            'inline-flex size-target shrink-0 items-center justify-center rounded-full bg-muted',
-            focusRing,
-          )}
-        >
-          <XIcon aria-hidden="true" className="size-6" strokeWidth={2.6} />
-        </button>
-      </div>
+      <ChatHeader
+        title={shown?.title ?? t('chat.untitled')}
+        titleId={titleId}
+        level="h2"
+        onClose={onClose}
+        closeRef={closeRef}
+      />
       {body}
     </>
   )
