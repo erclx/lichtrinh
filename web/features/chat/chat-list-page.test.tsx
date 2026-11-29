@@ -148,6 +148,31 @@ describe('ChatListPage', () => {
     ).toBeInTheDocument()
   })
 
+  it('offers one New chat, a compose icon in the title row, while chats exist', async () => {
+    travelerApi({ 'GET /chats': () => json({ chats: [aChat()] }) })
+
+    renderRoute('/chats')
+    await screen.findByRole('link', { name: /Plan for today/ })
+
+    expect(screen.getAllByRole('button', { name: 'New chat' })).toHaveLength(1)
+  })
+
+  it('previews a reply in plain words beside its trip', async () => {
+    travelerApi({
+      'GET /trips': () => json({ trips: [aTrip()] }),
+      'GET /chats': () =>
+        json({
+          chats: [aChat({ lastMessage: '- **16:00–17:00** Flower market' })],
+        }),
+    })
+
+    renderRoute('/chats')
+
+    const row = await screen.findByRole('link', { name: /Plan for today/ })
+    expect(await within(row).findByText('Trip to Sông Mây')).toBeInTheDocument()
+    expect(within(row).getByText('16:00–17:00 Flower market')).toBeVisible()
+  })
+
   it('offers New chat when there are no chats yet', async () => {
     travelerApi({ 'GET /chats': () => json({ chats: [] }) })
 
@@ -158,6 +183,7 @@ describe('ChatListPage', () => {
     expect(
       within(empty).getByRole('button', { name: 'New chat' }),
     ).toBeInTheDocument()
+    expect(screen.getAllByRole('button', { name: 'New chat' })).toHaveLength(1)
   })
 
   it('opens the new chat once New chat is pressed', async () => {

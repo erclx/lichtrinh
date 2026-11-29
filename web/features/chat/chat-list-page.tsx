@@ -1,12 +1,15 @@
 import type { Chat } from '@shared/chats.ts'
 import type { TFunction } from 'i18next'
+import { SquarePenIcon } from 'lucide-react'
 import { useId } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router'
 
+import { useTrips } from '@/calendar-data/queries'
 import { LoadFailed } from '@/components/load-failed'
 import { Button } from '@/components/ui/button'
 import { useChats, useStartChat } from '@/features/chat/chat-api'
+import { previewText } from '@/features/chat/preview-text'
 import { StartFailed } from '@/features/chat/start-failed'
 import { useNow } from '@/hooks/use-now'
 import type { Language } from '@/i18n/resources'
@@ -40,8 +43,10 @@ function whenOf(iso: string, now: Date, t: TFunction, language: Language) {
 }
 
 /**
- * The traveler's saved chats, most recent first, with New chat. An account
- * that cannot chat gets the not-found page and never asks the API.
+ * The traveler's saved chats, most recent first, each with its trip, and
+ * one New chat: a compose icon in the title row while chats exist, and a
+ * labeled button in the empty card while none do. An account that cannot
+ * chat gets the not-found page and never asks the API.
  */
 export function ChatListPage() {
   const { user } = useSession()
@@ -56,22 +61,14 @@ function ChatList() {
   const emptyId = useId()
 
   function startChat() {
+    if (start.isPending) return
     start.mutate(undefined, {
       onSuccess: (chat) =>
         void navigate(`/chats/${encodeURIComponent(chat.id)}`),
     })
   }
 
-  const newChat = (
-    <Button
-      className="w-full"
-      onClick={startChat}
-      aria-disabled={start.isPending}
-    >
-      <PlusIcon aria-hidden="true" />
-      {t('chat.newChat')}
-    </Button>
-  )
+  const hasChats = chats.data !== undefined && chats.data.length > 0
 
   return (
     <>
@@ -79,14 +76,21 @@ function ChatList() {
         title={t('chat.listTitle')}
         backTo="/"
         action={
-          <button
-            type="button"
-            onClick={startChat}
-            aria-label={t('chat.newChat')}
-            className="inline-flex size-target items-center justify-center rounded-full bg-muted outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
-          >
-            <PlusIcon aria-hidden="true" className="size-6" />
-          </button>
+          hasChats ? (
+            <button
+              type="button"
+              onClick={startChat}
+              aria-label={t('chat.newChat')}
+              aria-disabled={start.isPending}
+              className="inline-flex size-target items-center justify-center rounded-full bg-primary text-primary-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+            >
+              <SquarePenIcon
+                aria-hidden="true"
+                className="size-5.5"
+                strokeWidth={2.4}
+              />
+            </button>
+          ) : undefined
         }
       />
       <div className="flex flex-col gap-4">
@@ -112,17 +116,21 @@ function ChatList() {
             <p className="text-base text-muted-foreground">
               {t('chat.emptyBody')}
             </p>
-            {newChat}
+            <Button
+              className="w-full"
+              onClick={startChat}
+              aria-disabled={start.isPending}
+            >
+              <PlusIcon aria-hidden="true" />
+              {t('chat.newChat')}
+            </Button>
           </section>
         ) : (
-          <>
-            <ul className="flex flex-col">
-              {chats.data.map((chat) => (
-                <ChatRow key={chat.id} chat={chat} />
-              ))}
-            </ul>
-            {newChat}
-          </>
+          <ul className="flex flex-col">
+            {chats.data.map((chat) => (
+              <ChatRow key={chat.id} chat={chat} />
+            ))}
+          </ul>
         )}
       </div>
     </>
@@ -133,6 +141,9 @@ function ChatRow({ chat }: { chat: Chat }) {
   const { t } = useTranslation()
   const language = useLanguage()
   const now = useNow()
+  const trips = useTrips()
+  const trip = trips.data?.find((each) => each.id === chat.tripId)
+  const preview = previewText(chat.lastMessage ?? '')
 
   return (
     <li className="border-b-[1.5px] border-border last:border-b-0">
@@ -147,9 +158,14 @@ function ChatRow({ chat }: { chat: Chat }) {
           <span className="text-lg font-extrabold break-words">
             {chat.title ?? t('chat.untitled')}
           </span>
-          {chat.lastMessage != null && (
+          {preview !== '' && (
             <span className="truncate text-sm text-muted-foreground">
-              {chat.lastMessage}
+              {preview}
+            </span>
+          )}
+          {trip !== undefined && (
+            <span className="mt-1 w-fit max-w-full truncate rounded-xs bg-muted px-1.5 py-px text-xs font-extrabold text-foreground">
+              {trip.name}
             </span>
           )}
         </span>
