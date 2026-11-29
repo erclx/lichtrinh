@@ -14,7 +14,7 @@ const ROUTE = 'GET /admin/backup'
 function aBackup(overrides: Partial<Backup> = {}): Backup {
   return {
     format: 'lichtrinh-backup',
-    formatVersion: 1,
+    formatVersion: 2,
     exportedAt: '2031-04-09T22:15:00.000Z',
     trips: [
       {

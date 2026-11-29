@@ -15,7 +15,7 @@ export async function readBackup(db: Db, at: Date): Promise<Backup> {
   for (const entry of entries) byTrip.get(entry.tripId)?.push(entry)
   return {
     format: 'lichtrinh-backup',
-    formatVersion: 1,
+    formatVersion: 2,
     exportedAt: at.toISOString(),
     trips: trips.map((trip) => ({ trip, entries: byTrip.get(trip.id) ?? [] })),
   }
