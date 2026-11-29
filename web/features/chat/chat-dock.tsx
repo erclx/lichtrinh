@@ -63,7 +63,8 @@ export function ChatHeader({
 
   return (
     <div className="flex flex-col border-b-[1.5px] border-border">
-      <div className="flex items-center gap-1 py-1 pr-1 pl-1">
+      {/* Clears the 5px focus ring of each control from the panel's edges. */}
+      <div className="flex items-center gap-1 px-2 pt-2 pb-1">
         <Link
           to="/chats"
           className={cn(
