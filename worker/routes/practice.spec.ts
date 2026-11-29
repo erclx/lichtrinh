@@ -1,5 +1,6 @@
 import { backup } from '@shared/backup.ts'
 import { changePage } from '@shared/changes.ts'
+import { chatList, chatRead } from '@shared/chats.ts'
 import { entryList, entryWrite } from '@shared/entries.ts'
 import { apiError } from '@shared/errors.ts'
 import { nowInZone } from '@shared/trip-time.ts'
@@ -299,5 +300,60 @@ describe('the practice owner', () => {
 
     expect(res.status).toBe(409)
     expect(await errorCode(res)).toBe('practice_trip')
+  })
+})
+
+async function createChat(cookie: string, tripId?: string) {
+  const res = await send(cookie, 'POST', 'chats', {
+    id: crypto.randomUUID(),
+    ...(tripId === undefined ? {} : { tripId }),
+  })
+  if (res.status !== 201) throw new Error(`Chat create answered ${res.status}`)
+  return chatRead.parse(await res.json()).chat
+}
+
+describe('a chat', () => {
+  it('binds to the caller own practice trip when it names it', async () => {
+    const { cookie } = await signedIn({ canChat: true })
+    const { trip } = await readPractice(cookie)
+
+    const chat = await createChat(cookie, trip.id)
+
+    expect(chat.tripId).toBe(trip.id)
+  })
+
+  it('never binds to another account practice trip', async () => {
+    const traveler = await signedIn()
+    const { trip } = await readPractice(traveler.cookie)
+    const family = await signedIn({ canChat: true })
+    await addTrip(family.cookie)
+
+    const chat = await createChat(family.cookie, trip.id)
+
+    expect(chat.tripId).not.toBe(trip.id)
+  })
+
+  it('never picks a practice trip when it names none', async () => {
+    const { cookie } = await signedIn({ canChat: true })
+    const { trip } = await readPractice(cookie)
+    await addTrip(cookie)
+
+    const chat = await createChat(cookie)
+
+    expect(chat.tripId).not.toBe(trip.id)
+  })
+
+  it('on practice stays out of the chat list and opens by id', async () => {
+    const { cookie } = await signedIn({ canChat: true })
+    const { trip: shared } = await addTrip(cookie)
+    const { trip } = await readPractice(cookie)
+    const real = await createChat(cookie, shared.id)
+    const practice = await createChat(cookie, trip.id)
+
+    const listed = chatList.parse(await (await get('chats', cookie)).json())
+    const opened = await get(`chats/${practice.id}`, cookie)
+
+    expect(listed.chats.map((chat) => chat.id)).toEqual([real.id])
+    expect(opened.status).toBe(200)
   })
 })

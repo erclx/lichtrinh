@@ -10,8 +10,8 @@ import { z } from 'zod'
 
 import { changesByIds } from '../calendar/changes.ts'
 import type { Db } from '../calendar/record.ts'
-import { listTrips } from '../calendar/trips.ts'
-import { chatMessages, chats } from '../db/schema.ts'
+import { listTrips, liveTrip, sharedTrip, toTrip } from '../calendar/trips.ts'
+import { chatMessages, chats, trips } from '../db/schema.ts'
 
 type ChatRow = typeof chats.$inferSelect
 type MessageRow = typeof chatMessages.$inferSelect
@@ -64,8 +64,13 @@ export async function createChat(
       ? toChat(stored)
       : { refused: 'id_conflict' }
   }
-  const live = await listTrips(db)
-  const trip = live.find((each) => each.id === tripId) ?? chooseTrip(live, at)
+  // A named trip is any the owner reaches, so their own practice trip too,
+  // while the fallback picks among shared trips alone.
+  const [named, live] = await Promise.all([
+    tripId === undefined ? undefined : liveTrip(db, tripId, ownerId),
+    listTrips(db),
+  ])
+  const trip = named === undefined ? chooseTrip(live, at) : toTrip(named)
   if (trip === undefined) return { refused: 'no_trip' }
   const [row] = await db
     .insert(chats)
@@ -93,9 +98,10 @@ function toLastMessage(text: string | null): string | null {
 }
 
 /**
- * The owner's chats, most recently active first, each with its last message.
- * One statement reads them all, since a read per chat would spend the
- * free plan's queries per request.
+ * The owner's chats on shared trips, most recently active first, each with
+ * its last message, so a practice chat stays out of the real list. One
+ * statement reads them all, since a read per chat would spend the free
+ * plan's queries per request.
  */
 export async function listChats(db: Db, ownerId: string): Promise<Chat[]> {
   // SQLite's own trim takes spaces alone, so a reply of line breaks would pass.
@@ -117,8 +123,9 @@ export async function listChats(db: Db, ownerId: string): Promise<Chat[]> {
       newestText: sql<string | null>`${newestText}`,
     })
     .from(chats)
-    .where(eq(chats.ownerId, ownerId))
-    .orderBy(desc(chats.updatedAt), sql`rowid desc`)
+    .innerJoin(trips, eq(trips.id, chats.tripId))
+    .where(and(eq(chats.ownerId, ownerId), sharedTrip))
+    .orderBy(desc(chats.updatedAt), sql`${chats}.rowid desc`)
   return rows.map(({ newestText: text, ...row }) => ({
     ...toChat(row),
     lastMessage: toLastMessage(text),
