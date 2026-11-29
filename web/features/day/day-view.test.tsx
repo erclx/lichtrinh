@@ -169,6 +169,28 @@ describe('the strip on Today', () => {
     expect(add).toHaveAttribute('aria-disabled', 'true')
     expect(add).toHaveAccessibleDescription('This day is outside every trip.')
   })
+
+  it('opens the trip under way on a changeover day, not the one starting', async () => {
+    const hills = aTrip({
+      id: 'trip-hills',
+      name: 'Trip to Đồi Sương',
+      startsOn: '2031-05-20',
+      endsOn: '2031-05-25',
+    })
+    fakeApi({
+      'GET /auth/me': () => json(aUser()),
+      'GET /trips': () => json({ trips: [aTrip(), hills] }),
+      'GET /trips/trip-river': () => json({ trip: aTrip(), entries: [] }),
+      'GET /trips/trip-hills': () => json({ trip: hills, entries: [] }),
+    })
+    // 09:30 on 20 May in Vietnam time, the river trip's last day.
+    vi.setSystemTime(new Date('2031-05-20T02:30:00Z'))
+    renderRoute('/')
+
+    expect(
+      await screen.findByRole('link', { name: 'Trip to Sông Mây · day 8 of 8' }),
+    ).toBeInTheDocument()
+  })
 })
 
 describe('the drilled day', () => {

@@ -33,10 +33,10 @@ export function TodayScreen() {
   // A strip pick holds its day in the address, so a reload keeps it.
   const asked = localDate.safeParse(search.get('date'))
   const date = asked.success ? asked.data : (underWay?.date ?? null)
-  const shownTrip =
-    date === null || trips.data === undefined
-      ? null
-      : tripOnDate(trips.data, date)
+  let shownTrip = underWay?.trip ?? null
+  if (asked.success && trips.data !== undefined) {
+    shownTrip = tripOnDate(trips.data, asked.data)
+  }
   const day = useTrip(shownTrip?.id)
 
   if (
