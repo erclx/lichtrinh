@@ -370,3 +370,49 @@ describe('the check circle', () => {
     expect(api.requests.some(({ method }) => method === 'PATCH')).toBe(false)
   })
 })
+
+describe('the row order', () => {
+  it('leads a later row with the check, then the kind, the title, and the time', async () => {
+    dayWith([boat])
+    renderRoute(dayPath)
+
+    const check = await screen.findByRole('button', {
+      name: 'Check off “Sunset boat”',
+    })
+    const kind = screen.getByRole('img', { name: 'Sights' })
+    const title = screen.getByText('Sunset boat')
+    const time = screen.getByText('17:00')
+
+    expect(precedes(check, kind)).toBe(true)
+    expect(precedes(kind, title)).toBe(true)
+    expect(precedes(title, time)).toBe(true)
+  })
+
+  it('leads a done row with its check, then the kind and the title', async () => {
+    dayWith([breakfast])
+    const user = userEvent.setup()
+    renderRoute(dayPath)
+
+    await user.click(await screen.findByRole('button', { name: /^Done:/ }))
+    const check = screen.getByRole('button', {
+      name: 'Uncheck “Pho breakfast”',
+    })
+    const kind = screen.getByRole('img', { name: 'Sights' })
+    const row = screen.getByRole('link', { name: /Pho breakfast/ })
+
+    expect(precedes(check, kind)).toBe(true)
+    expect(row).toContainElement(kind)
+  })
+
+  it('leads the entry under way with its check, as every row does', async () => {
+    dayWith([market])
+    renderRoute(dayPath)
+
+    const check = await screen.findByRole('button', {
+      name: 'Check off “Flower market”',
+    })
+    const title = screen.getByText('Flower market')
+
+    expect(precedes(check, title)).toBe(true)
+  })
+})

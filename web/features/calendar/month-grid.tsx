@@ -1,136 +1,286 @@
+import type { Entry } from '@shared/entries.ts'
 import type { Trip } from '@shared/trips.ts'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 
-import { formatLongDate, weekdayLabels } from '@/i18n/format'
+import { kindTone } from '@/components/kinds'
+import { useMediaQuery } from '@/hooks/use-media-query'
+import { formatLongDate, formatTime, weekdayLabels } from '@/i18n/format'
 import { useLanguage } from '@/i18n/use-language'
 import { cn } from '@/lib/utils'
 
-import type { CalendarDay, TripOnDay } from './calendar-range'
+import type { CalendarDay } from './calendar-range'
 import { tripHue } from './trip-tone'
 
 interface MonthGridProps {
   weeks: CalendarDay[][]
-  /** How many entries start on each date, absent for a date with none. */
-  entryCounts: Map<string, number>
+  /** The shown entries starting anywhere in the weeks drawn. */
+  entries: Entry[]
   today: string
+  /** The day the address holds, which a phone lists under the grid. */
+  picked: string
+  /** Where a day leads from 480px, being its Day view. */
   dayHref: (date: string) => string
+  /** Where a day leads on a phone, picking it in place. */
+  pickHref: (date: string) => string
   /** Where the empty month's way back leads, absent when no trip here is hidden. */
   showAllHref?: string
 }
 
-type Half = 'left' | 'right' | null
+/** One trip's run of days across one week row, clipped to the month. */
+interface Bar {
+  trip: Trip
+  first: number
+  last: number
+  /** Whether the trip runs on past the row's start or end, which squares it. */
+  before: boolean
+  after: boolean
+  lane: number
+}
 
-function halfClass({ starts, ends }: TripOnDay, half: Half) {
-  return cn(
-    half === null && 'inset-x-0',
-    half === 'left' && 'right-1/2 left-0',
-    half === 'right' && 'right-0 left-1/2',
-    starts && 'ml-0.5 rounded-l-2xl',
-    ends && 'mr-0.5 rounded-r-2xl',
+function barsOf(week: CalendarDay[]): Bar[] {
+  const runs = new Map<string, Omit<Bar, 'lane'>>()
+  week.forEach((day, index) => {
+    if (!day.inMonth) return
+    for (const { trip, starts, ends } of day.trips) {
+      const run = runs.get(trip.id)
+      if (run === undefined) {
+        runs.set(trip.id, {
+          trip,
+          first: index,
+          last: index,
+          before: !starts,
+          after: !ends,
+        })
+      } else {
+        run.last = index
+        run.after = !ends
+      }
+    }
+  })
+  // Two trips sharing a changeover day take separate lanes.
+  const laneEnds: number[] = []
+  return [...runs.values()]
+    .sort((a, b) => a.first - b.first)
+    .map((run) => {
+      let lane = laneEnds.findIndex((end) => end < run.first)
+      if (lane === -1) lane = laneEnds.length
+      laneEnds[lane] = run.last
+      return { ...run, lane }
+    })
+}
+
+function byStart(a: Entry, b: Entry) {
+  return a.startTime.localeCompare(b.startTime) || a.id.localeCompare(b.id)
+}
+
+function hasTrip(weeks: CalendarDay[][]) {
+  return weeks.some((week) =>
+    week.some((day) => day.inMonth && day.trips.length > 0),
   )
-}
-
-// Rounded ends mark where a trip starts and stops on a neutral band, since a
-// light fill belongs to an entry's kind alone, and the bar under it carries
-// the trip's own hue.
-function bandClass(onDay: TripOnDay, half: Half) {
-  return cn('absolute inset-y-1 bg-muted', halfClass(onDay, half))
-}
-
-function barClass(onDay: TripOnDay, half: Half) {
-  return cn(
-    'absolute bottom-0 h-1',
-    tripHue(onDay.trip.color),
-    halfClass(onDay, half),
-  )
-}
-
-function tripsIn(weeks: CalendarDay[][]): Trip[] {
-  const seen = new Map<string, Trip>()
-  for (const day of weeks.flat()) {
-    if (!day.inMonth) continue
-    for (const { trip } of day.trips) seen.set(trip.id, trip)
-  }
-  return [...seen.values()]
 }
 
 /**
- * A Monday-first month of day links, each trip's days on a band and a bar in
- * its hue. A tablet or desktop cell stands taller, its date at the top.
+ * A Monday-first month, each trip one bar in its hue, squared where it runs
+ * into the next row. From 480px a day lists two titles, three from 1024px,
+ * then how many more. A phone keeps dots and lists the picked day under it.
  */
 export function MonthGrid({
   weeks,
-  entryCounts,
+  entries,
   today,
+  picked,
   dayHref,
+  pickHref,
   showAllHref,
 }: MonthGridProps) {
   const { t } = useTranslation()
   const language = useLanguage()
-  const shownTrips = tripsIn(weeks).length
+  const wide = useMediaQuery('(min-width: 480px)')
 
-  return (
-    <div className="flex flex-col gap-3">
-      <div
-        aria-hidden="true"
-        className="grid grid-cols-7 text-center text-sm font-extrabold text-muted-foreground"
-      >
-        {weekdayLabels(language).map((weekday) => (
-          <span key={weekday}>{weekday}</span>
+  const onDate = new Map<string, Entry[]>()
+  for (const entry of [...entries].sort(byStart)) {
+    onDate.set(entry.startsOn, [...(onDate.get(entry.startsOn) ?? []), entry])
+  }
+
+  function titles(dayEntries: Entry[]) {
+    const extra = (shown: number) => dayEntries.length - shown
+    return (
+      <>
+        {dayEntries.slice(0, 3).map((entry, index) => (
+          <span
+            key={entry.id}
+            className={cn(
+              'truncate rounded-sm px-1 text-sm leading-snug',
+              kindTone[entry.kind ?? 'none'],
+              index === 2 && 'hidden min-[1024px]:block',
+            )}
+          >
+            {formatTime(entry.startTime, language)} {entry.title}
+          </span>
         ))}
-      </div>
+        {extra(2) > 0 && (
+          <span className="px-1 text-sm font-extrabold text-muted-foreground min-[1024px]:hidden">
+            {t('calendar.more', { count: extra(2) })}
+          </span>
+        )}
+        {extra(3) > 0 && (
+          <span className="hidden px-1 text-sm font-extrabold text-muted-foreground min-[1024px]:block">
+            {t('calendar.more', { count: extra(3) })}
+          </span>
+        )}
+      </>
+    )
+  }
 
-      <div role="list" className="grid grid-cols-7">
-        {weeks.flat().map((day) => {
-          if (!day.inMonth) {
-            return <span key={day.date} aria-hidden="true" />
-          }
-          const count = entryCounts.get(day.date) ?? 0
+  function weekRow(week: CalendarDay[]) {
+    const bars = barsOf(week)
+    const lanes = Math.max(...bars.map(({ lane }) => lane + 1), 0)
+    const lastRow = lanes + 2
+    return (
+      <div
+        key={week[0].date}
+        className="grid grid-cols-7 border-t-[1.5px] border-border first:border-t-0 min-h-12 min-[480px]:min-h-28 min-[1024px]:min-h-30"
+        style={{
+          gridTemplateRows: `${wide ? '2rem' : '2.5rem'} repeat(${lanes}, auto) 1fr`,
+        }}
+      >
+        {week.map((day, index) => {
+          const column = index + 1
           const isToday = day.date === today
-          const split = day.trips.length > 1
+          const dayEntries = onDate.get(day.date) ?? []
+          const number = (
+            <span
+              className={cn(
+                'pointer-events-none relative z-10 flex text-sm font-extrabold',
+                wide ? 'px-2 pt-1.5' : 'justify-center pt-2',
+                !day.inMonth && 'font-semibold text-muted-foreground',
+              )}
+              style={{ gridColumn: column, gridRow: 1 }}
+            >
+              <span
+                className={cn(
+                  'flex size-8 items-center justify-center rounded-full',
+                  wide && '-ms-1 -mt-0.5',
+                  isToday && 'bg-primary text-primary-foreground',
+                )}
+              >
+                {Number(day.date.slice(8))}
+              </span>
+            </span>
+          )
+          if (!day.inMonth) {
+            return (
+              <span key={day.date} aria-hidden="true" className="contents">
+                <span
+                  className={cn(
+                    'border-s-[1.5px] border-border',
+                    index === 0 && 'border-s-0',
+                  )}
+                  style={{ gridColumn: column, gridRow: `1 / ${lastRow + 1}` }}
+                />
+                {number}
+              </span>
+            )
+          }
           const label = [
             formatLongDate(day.date, language),
             ...day.trips.map(({ trip }) => trip.name),
-            count > 0 ? t('calendar.entries', { count }) : null,
+            dayEntries.length > 0
+              ? t('calendar.entries', { count: dayEntries.length })
+              : null,
           ]
             .filter((part) => part !== null)
             .join(', ')
           return (
-            <div key={day.date} role="listitem" className="relative">
-              {day.trips.slice(0, 2).map((onDay, index) => {
-                const half = split ? (index === 0 ? 'left' : 'right') : null
-                return (
-                  <span key={onDay.trip.id} aria-hidden="true">
-                    <span className={bandClass(onDay, half)} />
-                    <span className={barClass(onDay, half)} />
-                  </span>
-                )
-              })}
+            <span key={day.date} className="contents">
               <Link
-                to={dayHref(day.date)}
+                to={wide ? dayHref(day.date) : pickHref(day.date)}
+                replace={!wide}
                 aria-label={label}
                 aria-current={isToday ? 'date' : undefined}
                 className={cn(
-                  'relative flex h-16 flex-col items-center justify-center gap-1 rounded-2xl text-lg font-extrabold outline-none focus-visible:ring-3 focus-visible:ring-ring/50 min-[480px]:h-30 min-[480px]:justify-start min-[480px]:pt-4',
-                  isToday && 'border-[3px] border-foreground',
+                  'border-s-[1.5px] border-border outline-none hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset',
+                  index === 0 && 'border-s-0',
+                  !wide && day.date === picked && 'bg-muted',
                 )}
-              >
-                {Number(day.date.slice(8))}
-                <span
-                  aria-hidden="true"
-                  className={cn(
-                    'size-1.5 rounded-full',
-                    count > 0 ? 'bg-current' : 'bg-transparent',
-                  )}
-                />
-              </Link>
-            </div>
+                style={{ gridColumn: column, gridRow: `1 / ${lastRow + 1}` }}
+              />
+              {number}
+              {dayEntries.length > 0 &&
+                (wide ? (
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none relative z-10 flex min-w-0 flex-col gap-0.5 px-1 pb-1.5"
+                    style={{ gridColumn: column, gridRow: lastRow }}
+                  >
+                    {titles(dayEntries)}
+                  </span>
+                ) : (
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none relative z-10 my-1.5 size-1.5 justify-self-center rounded-full bg-foreground"
+                    style={{ gridColumn: column, gridRow: lastRow }}
+                  />
+                ))}
+            </span>
           )
         })}
+        {bars.map((bar) => (
+          <span
+            key={bar.trip.id}
+            aria-hidden="true"
+            className={cn(
+              'pointer-events-none relative z-10 flex items-center overflow-hidden text-primary-foreground',
+              tripHue(bar.trip.color),
+              wide
+                ? 'mx-1 mb-1 h-7 rounded-md px-2'
+                : 'mx-1.5 my-0.5 h-1 rounded-full',
+              bar.before && 'ms-0 rounded-s-none',
+              bar.after && 'me-0 rounded-e-none',
+            )}
+            style={{
+              gridColumn: `${bar.first + 1} / ${bar.last + 2}`,
+              gridRow: bar.lane + 2,
+            }}
+          >
+            {wide && (
+              <span className="truncate text-sm font-extrabold">
+                {bar.trip.name}
+              </span>
+            )}
+          </span>
+        ))}
+      </div>
+    )
+  }
+
+  const pickedEntries = onDate.get(picked) ?? []
+  const pickedTrips = weeks
+    .flat()
+    .find((day) => day.date === picked)
+    ?.trips.map(({ trip }) => trip.name)
+
+  return (
+    <div className="flex flex-col gap-3">
+      <div>
+        <div
+          aria-hidden="true"
+          className={cn(
+            'grid grid-cols-7 border-b-[1.5px] border-border py-2 text-sm font-extrabold text-muted-foreground',
+            wide ? 'px-0' : 'text-center',
+          )}
+        >
+          {weekdayLabels(language).map((weekday) => (
+            <span key={weekday} className={cn(wide && 'px-2')}>
+              {weekday}
+            </span>
+          ))}
+        </div>
+        {weeks.map(weekRow)}
       </div>
 
-      {shownTrips === 0 && (
+      {!hasTrip(weeks) && (
         <div className="flex flex-col items-start gap-2 px-1">
           <p className="text-base text-muted-foreground">
             {showAllHref === undefined
@@ -146,6 +296,45 @@ export function MonthGrid({
             </Link>
           )}
         </div>
+      )}
+
+      {!wide && (
+        <section className="flex flex-col gap-1 px-1" aria-live="polite">
+          <h3 className="flex flex-wrap items-center justify-between gap-x-3 font-heading text-base font-extrabold">
+            <span>
+              {[formatLongDate(picked, language), ...(pickedTrips ?? [])].join(
+                ' · ',
+              )}
+            </span>
+            <Link
+              to={dayHref(picked)}
+              className="inline-flex min-h-target items-center rounded-lg text-sm font-bold underline underline-offset-4 outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+            >
+              {t('calendar.openThisDay')}
+            </Link>
+          </h3>
+          {pickedEntries.length === 0 ? (
+            <p className="text-base text-muted-foreground">
+              {t('calendar.nothingPlanned')}
+            </p>
+          ) : (
+            <ul className="flex flex-col divide-y-[1.5px] divide-border">
+              {pickedEntries.map((entry) => (
+                <li key={entry.id}>
+                  <Link
+                    to={`/entries/${encodeURIComponent(entry.id)}`}
+                    className="flex min-h-target items-center gap-3 rounded-lg py-2 text-base outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+                  >
+                    <b className="w-14 flex-none font-extrabold">
+                      {formatTime(entry.startTime, language)}
+                    </b>
+                    <span className="min-w-0 break-words">{entry.title}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
       )}
     </div>
   )

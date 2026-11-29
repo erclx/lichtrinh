@@ -21,6 +21,7 @@ import { ChevronIcon, PlusIcon } from '@/shell/icons'
 
 import { tripsOn } from './calendar-range'
 import {
+  addHref,
   clockOf,
   freeHours,
   type HourBlock,
@@ -54,15 +55,6 @@ interface DayGridProps {
 interface Drag {
   from: number
   to: number
-}
-
-function addHref(trip: Trip, date: string, start: number, minutes: number) {
-  return `/entries/new?${new URLSearchParams({
-    trip: trip.id,
-    date,
-    start: clockOf(start),
-    minutes: String(minutes),
-  })}`
 }
 
 function spanOf({ from, to }: Drag) {

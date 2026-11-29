@@ -18,8 +18,11 @@ export const day = {
   checkConflict:
     'Hoạt động này vừa được cập nhật. Xem lại vòng tròn rồi bấm lại nếu cần.',
   notDone: 'chưa xong',
-  daysLabel: 'Các ngày trong chuyến',
+  daysLabel: 'Các ngày',
   today: 'Hôm nay',
+  previousDay: 'Ngày trước',
+  nextDay: 'Ngày sau',
   loadFailed: 'Chưa tải được ngày này.',
   notInTrip: 'Ngày này không nằm trong chuyến đi.',
+  outsideTrips: 'Ngày này không thuộc chuyến đi nào.',
 } satisfies Messages['day']

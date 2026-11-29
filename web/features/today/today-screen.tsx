@@ -1,32 +1,43 @@
-import { nowInZone } from '@shared/trip-time.ts'
+import { localDate, nowInZone } from '@shared/trip-time.ts'
 import { useTranslation } from 'react-i18next'
-import { Link } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 
 import { useTrip, useTrips } from '@/calendar-data/queries'
 import { LoadFailed } from '@/components/load-failed'
 import { NoTrips } from '@/components/no-trips'
 import { buttonVariants } from '@/components/ui/button'
 import { DayView } from '@/features/day/day-view'
-import { pickToday } from '@/features/today/pick-today'
+import { pickToday, tripOnDate } from '@/features/today/pick-today'
 import { useNow } from '@/hooks/use-now'
 import { formatDateSpan } from '@/i18n/format'
 import { useLanguage } from '@/i18n/use-language'
-import { daysIn, daysUntil } from '@/lib/trip-days'
+import { daysIn, daysUntil, deviceToday } from '@/lib/trip-days'
 import { cn } from '@/lib/utils'
 import { PageHeader } from '@/shell/page-header'
 import { PhoneAccount } from '@/shell/profile-menu'
 
 /**
  * The home screen: the day under way in its trip's own zone, else the next
- * trip's card, else the empty calendar.
+ * trip's card, else the empty calendar. A strip pick opens that day here as
+ * `/?date=<date>`, keeping the Today tab lit.
  */
 export function TodayScreen() {
   const { t } = useTranslation()
   const language = useLanguage()
   const now = useNow()
   const trips = useTrips()
+  const [search] = useSearchParams()
   const pick = trips.data === undefined ? null : pickToday(trips.data, now)
-  const day = useTrip(pick?.kind === 'under-way' ? pick.trip.id : undefined)
+  const underWay = pick?.kind === 'under-way' ? pick : null
+  const home = underWay?.date ?? deviceToday(now)
+  // A strip pick holds its day in the address, so a reload keeps it.
+  const asked = localDate.safeParse(search.get('date'))
+  const date = asked.success ? asked.data : (underWay?.date ?? null)
+  let shownTrip = underWay?.trip ?? null
+  if (asked.success && trips.data !== undefined) {
+    shownTrip = tripOnDate(trips.data, asked.data)
+  }
+  const day = useTrip(shownTrip?.id)
 
   if (
     (trips.isError && trips.data === undefined) ||
@@ -47,7 +58,7 @@ export function TodayScreen() {
     )
   }
 
-  if (pick === null || (pick.kind === 'under-way' && day.data === undefined)) {
+  if (pick === null || (shownTrip !== null && day.data === undefined)) {
     return (
       <>
         <PageHeader title={t('nav.today')} action={<PhoneAccount />} />
@@ -58,12 +69,18 @@ export function TodayScreen() {
     )
   }
 
-  if (pick.kind === 'under-way' && day.data !== undefined) {
+  if (date !== null) {
+    const allTrips = trips.data ?? []
     return (
       <DayView
-        trip={day.data.trip}
-        entries={day.data.entries}
-        date={pick.date}
+        trip={shownTrip === null ? null : (day.data?.trip ?? null)}
+        entries={shownTrip === null ? [] : (day.data?.entries ?? [])}
+        date={date}
+        today={home}
+        inTrip={(other) => tripOnDate(allTrips, other) !== null}
+        dayHref={(other) =>
+          other === home && underWay !== null ? '/' : `/?date=${other}`
+        }
         isHome
         account={<PhoneAccount />}
         stale={trips.isError || day.isError}

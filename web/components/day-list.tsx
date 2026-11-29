@@ -8,7 +8,7 @@ import type { DayRow } from '@/components/day-state'
 import { DeleteSheet } from '@/components/delete-sheet'
 import { EntryCheck } from '@/components/entry-check'
 import { KindGlyph } from '@/components/kind-icons'
-import { kindTone } from '@/components/kinds'
+import { kindLabelKey, kindTone } from '@/components/kinds'
 import { SwipeRow } from '@/components/swipe-row'
 import { buttonVariants } from '@/components/ui/button'
 import { formatDuration, formatMoney, formatTime } from '@/i18n/format'
@@ -42,6 +42,28 @@ function minutesOf(entry: Entry) {
   return Math.round((end - start) / 60_000)
 }
 
+/** A small swatch in the kind's pastel carrying its icon, named for a reader. */
+function KindChip({ kind }: { kind: Entry['kind'] }) {
+  const { t } = useTranslation()
+  const tone = cn(
+    'inline-flex size-7 flex-none items-center justify-center rounded-md',
+    kindTone[kind ?? 'none'],
+  )
+  const glyph = <KindGlyph kind={kind} className="size-4.5" />
+  if (kind === null) {
+    return (
+      <span aria-hidden="true" className={tone}>
+        {glyph}
+      </span>
+    )
+  }
+  return (
+    <span role="img" aria-label={t(kindLabelKey[kind])} className={tone}>
+      {glyph}
+    </span>
+  )
+}
+
 interface RowProps {
   row: DayRow
   cost: string | null
@@ -57,10 +79,11 @@ function NowCard({
   return (
     <div
       className={cn(
-        'relative grid grid-cols-[1fr_auto] items-start gap-x-2 gap-y-1.5 rounded-2xl p-5',
+        'relative grid grid-cols-[auto_1fr] items-start gap-x-2 gap-y-1.5 rounded-2xl p-5 ps-3',
         entry.kind === null ? 'bg-now text-foreground' : kindTone[entry.kind],
       )}
     >
+      <EntryCheck entry={entry} checked={false} />
       <Link
         to={`/entries/${encodeURIComponent(entry.id)}`}
         draggable={false}
@@ -84,7 +107,6 @@ function NowCard({
           {cost !== null && ` · ${cost}`}
         </span>
       </Link>
-      <EntryCheck entry={entry} checked={false} />
       <span
         aria-hidden="true"
         className="col-span-full mt-1 h-2.5 overflow-hidden rounded-full bg-card"
@@ -101,16 +123,7 @@ function NowCard({
 function DoneRow({ row: { entry }, language }: RowProps) {
   const { t } = useTranslation()
   return (
-    <div className="relative grid min-h-target grid-cols-[auto_1fr] @min-[21rem]:grid-cols-[--spacing(10)_auto_1fr] items-center gap-x-2 rounded-xl px-2 py-1 text-muted-foreground">
-      <span
-        aria-hidden="true"
-        className={cn(
-          'hidden size-10 items-center @min-[21rem]:flex justify-center rounded-lg opacity-60',
-          kindTone[entry.kind ?? 'none'],
-        )}
-      >
-        <KindGlyph kind={entry.kind} className="size-5" />
-      </span>
+    <div className="relative grid min-h-target grid-cols-[auto_1fr] items-center gap-x-2 rounded-xl px-2 py-1 text-muted-foreground">
       <EntryCheck entry={entry} checked />
       <Link
         to={`/entries/${encodeURIComponent(entry.id)}`}
@@ -120,9 +133,12 @@ function DoneRow({ row: { entry }, language }: RowProps) {
           stretchedLink,
         )}
       >
-        <span className="min-w-0 text-base font-semibold break-words">
-          <span className="sr-only">{t('day.done')}, </span>
-          {entry.title}
+        <span className="flex min-w-0 items-center gap-2 text-base font-semibold">
+          <KindChip kind={entry.kind} />
+          <span className="min-w-0 break-words">
+            <span className="sr-only">{t('day.done')}, </span>
+            {entry.title}
+          </span>
         </span>
         <span className="text-base font-extrabold">
           {formatTime(entry.startTime, language)}
@@ -136,16 +152,7 @@ function DoneRow({ row: { entry }, language }: RowProps) {
 function OpenRow({ row: { entry, state }, cost, language }: RowProps) {
   const { t } = useTranslation()
   return (
-    <div className="relative grid min-h-target grid-cols-[auto_1fr] @min-[21rem]:grid-cols-[--spacing(12)_auto_1fr] items-center gap-x-2 rounded-xl px-2 py-1.5">
-      <span
-        aria-hidden="true"
-        className={cn(
-          'hidden size-12 items-center @min-[21rem]:flex justify-center rounded-lg',
-          kindTone[entry.kind ?? 'none'],
-        )}
-      >
-        <KindGlyph kind={entry.kind} className="size-6" />
-      </span>
+    <div className="relative grid min-h-target grid-cols-[auto_1fr] items-center gap-x-2 rounded-xl px-2 py-1.5">
       <EntryCheck entry={entry} checked={false} />
       <Link
         to={`/entries/${encodeURIComponent(entry.id)}`}
@@ -156,13 +163,16 @@ function OpenRow({ row: { entry, state }, cost, language }: RowProps) {
         )}
       >
         <span className="flex min-w-0 flex-col">
-          <span className="text-lg font-extrabold break-words">
-            {entry.title}
-            {state === 'missed' && (
-              <span className="ms-2 text-sm font-extrabold whitespace-nowrap">
-                {t('day.notDone')}
-              </span>
-            )}
+          <span className="flex min-w-0 items-center gap-2 text-lg font-extrabold">
+            <KindChip kind={entry.kind} />
+            <span className="min-w-0 break-words">
+              {entry.title}
+              {state === 'missed' && (
+                <span className="ms-2 text-sm font-extrabold whitespace-nowrap">
+                  {t('day.notDone')}
+                </span>
+              )}
+            </span>
           </span>
           <span className="text-sm text-muted-foreground">
             {formatDuration(minutesOf(entry), language)}

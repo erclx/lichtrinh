@@ -1,4 +1,5 @@
 import type { Entry } from '@shared/entries.ts'
+import type { Trip } from '@shared/trips.ts'
 
 const minutesPerDay = 24 * 60
 /** The step a grid gesture snaps to. */
@@ -36,6 +37,24 @@ function minuteOf(time: string) {
 export function clockOf(minute: number): string {
   const hours = Math.floor(minute / 60)
   return `${String(hours).padStart(2, '0')}:${String(minute % 60).padStart(2, '0')}`
+}
+
+/**
+ * The add form for `trip` on `date`, starting at a minute of the day, which
+ * the day and week grids both open from a press.
+ */
+export function addHref(
+  trip: Trip,
+  date: string,
+  start: number,
+  minutes: number,
+): string {
+  return `/entries/new?${new URLSearchParams({
+    trip: trip.id,
+    date,
+    start: clockOf(start),
+    minutes: String(minutes),
+  })}`
 }
 
 // The part of an entry drawn on `date`, read on the entry's own wall clock, so

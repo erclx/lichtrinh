@@ -29,3 +29,18 @@ export function pickToday(trips: Trip[], at: Date): TodayPick {
     ? { kind: 'none' }
     : { kind: 'next', trip: next.trip }
 }
+
+/**
+ * The trip covering `date`, or null outside every trip. A date where one trip
+ * ends and the next starts takes the trip starting on it, as the calendar's
+ * day grid adds to.
+ */
+export function tripOnDate(trips: Trip[], date: string): Trip | null {
+  const covering = trips
+    .filter((trip) => trip.startsOn <= date && date <= trip.endsOn)
+    .sort(
+      (a, b) =>
+        a.startsOn.localeCompare(b.startsOn) || a.id.localeCompare(b.id),
+    )
+  return covering.at(-1) ?? null
+}
