@@ -1,4 +1,3 @@
-import type { Entry } from '@shared/entries.ts'
 import { localDate, nowInZone } from '@shared/trip-time.ts'
 import type { Trip } from '@shared/trips.ts'
 import { ChevronLeftIcon, ChevronRightIcon } from 'lucide-react'
@@ -7,8 +6,6 @@ import { Link, useNavigate, useSearchParams } from 'react-router'
 import { z } from 'zod'
 
 import { useEntries, useTrips } from '@/calendar-data/queries'
-import { DayList } from '@/components/day-list'
-import { dayRows } from '@/components/day-state'
 import { LoadFailed } from '@/components/load-failed'
 import { RefreshFailed } from '@/components/refresh-failed'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
@@ -16,17 +13,16 @@ import { useNow } from '@/hooks/use-now'
 import { formatDateSpan, formatLongDate, formatMonthTitle } from '@/i18n/format'
 import { useLanguage } from '@/i18n/use-language'
 import { cn } from '@/lib/utils'
-import { ChevronIcon } from '@/shell/icons'
 import { PageHeader } from '@/shell/page-header'
 
 import {
   addDays,
   monthWeeks,
   shiftMonth,
-  tripsOn,
   tripsTouching,
   weekDays,
 } from './calendar-range'
+import { DayGrid } from './day-grid'
 import { MonthGrid } from './month-grid'
 import { TripLegend } from './trip-legend'
 import { WeekRows } from './week-rows'
@@ -81,73 +77,6 @@ function PeriodNav({ title, previous, next }: PeriodNavProps) {
   )
 }
 
-interface CalendarDayViewProps {
-  date: string
-  trips: Trip[]
-  entries: Entry[]
-  now: Date
-  showAllHref?: string
-}
-
-/** Each trip on the date with its day list, or a way on when none falls there. */
-function CalendarDayView({
-  date,
-  trips,
-  entries,
-  now,
-  showAllHref,
-}: CalendarDayViewProps) {
-  const { t } = useTranslation()
-  const onDay = tripsOn(date, trips)
-
-  if (onDay.length === 0) {
-    return (
-      <div className="flex flex-col items-center gap-3 rounded-xl border-[2.5px] border-dashed border-border p-6 text-center">
-        <p className="text-base text-muted-foreground">
-          {t('calendar.noTripDay')}
-        </p>
-        <Link
-          to={showAllHref ?? '/trips/new'}
-          className="inline-flex min-h-target items-center rounded-lg text-base font-bold underline underline-offset-4 outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
-        >
-          {showAllHref === undefined
-            ? t('trips.newTrip')
-            : t('calendar.showAll')}
-        </Link>
-      </div>
-    )
-  }
-
-  return (
-    <div className="flex flex-col gap-6">
-      {onDay.map(({ trip }) => {
-        const dayPath = `/trips/${encodeURIComponent(trip.id)}/days/${date}`
-        return (
-          <section key={trip.id} className="flex flex-col gap-2">
-            <Link
-              to={dayPath}
-              aria-label={t('calendar.openDay', { trip: trip.name })}
-              className="inline-flex min-h-target items-center gap-1 self-start rounded-lg text-base font-bold underline underline-offset-4 outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
-            >
-              {trip.name}
-              <ChevronIcon className="size-5 shrink-0" />
-            </Link>
-            <DayList
-              rows={dayRows(
-                entries.filter((entry) => entry.tripId === trip.id),
-                date,
-                now,
-              )}
-              currency={trip.currency}
-              addTo={`/entries/new?${new URLSearchParams({ trip: trip.id, date })}`}
-            />
-          </section>
-        )
-      })}
-    </div>
-  )
-}
-
 /**
  * The Calendar tab: every trip on one day, week, month, or year, with any
  * trip hidden from the legend. The view, the date, and the hidden trips live in
@@ -185,9 +114,14 @@ export function CalendarScreen() {
     year: { from: `${year}-01-01`, to: `${year}-12-31` },
   }
   const range = ranges[view]
-  // The year draws trips alone, so it reads no entries.
+  // A day and a week read from the day before, for a tail past midnight, and
+  // the year draws trips alone, so it reads no entries.
+  const read =
+    view === 'day' || view === 'week'
+      ? { from: addDays(range.from, -1), to: range.to }
+      : range
   const entries = useEntries(
-    trips.data === undefined || view === 'year' ? undefined : range,
+    trips.data === undefined || view === 'year' ? undefined : read,
   )
   const shownEntries = (entries.data ?? []).filter(
     (entry) => !hidden.has(entry.tripId),
@@ -292,7 +226,7 @@ export function CalendarScreen() {
         <div
           className={cn(
             'flex flex-col gap-3',
-            (view === 'month' || view === 'year') &&
+            view !== 'week' &&
               'rounded-3xl border-[1.5px] border-border bg-card p-2 text-card-foreground sm:p-4',
           )}
         >
@@ -350,7 +284,8 @@ export function CalendarScreen() {
               dayHref={dayHref}
             />
           ) : (
-            <CalendarDayView
+            <DayGrid
+              key={date}
               date={date}
               trips={shown}
               entries={shownEntries}

@@ -26,5 +26,9 @@ export const calendar = {
   noTripDay: 'Ngày này không có chuyến đi nào.',
   showAll: 'Xem tất cả chuyến đi',
   openDay: 'Mở {{trip}} vào ngày này',
+  addTo: 'Thêm vào {{trip}}',
+  addAt: 'Thêm hoạt động lúc {{time}}',
+  newSpan: 'Hoạt động mới, {{from}}–{{to}}',
+  nowAt: 'Bây giờ, {{time}}',
   loadFailed: 'Chưa tải được lịch.',
 } satisfies Messages['calendar']
