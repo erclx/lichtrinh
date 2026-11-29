@@ -47,15 +47,16 @@ function toChat(row: ChatRow): Chat {
 }
 
 /**
- * Creates a chat under a client id, bound to a trip per `chooseTrip`. A
- * retry by the same owner answers the stored chat, and an id another account
- * holds is refused.
+ * Creates a chat under a client id, bound to the live trip `tripId` names,
+ * else to a trip per `chooseTrip`. A retry by the same owner answers the
+ * stored chat, and an id another account holds is refused.
  */
 export async function createChat(
   db: Db,
   ownerId: string,
   id: string,
   at: Date,
+  tripId?: string,
 ): Promise<Chat | { refused: 'id_conflict' | 'no_trip' }> {
   const stored = await db.select().from(chats).where(eq(chats.id, id)).get()
   if (stored !== undefined) {
@@ -63,7 +64,8 @@ export async function createChat(
       ? toChat(stored)
       : { refused: 'id_conflict' }
   }
-  const trip = chooseTrip(await listTrips(db), at)
+  const live = await listTrips(db)
+  const trip = live.find((each) => each.id === tripId) ?? chooseTrip(live, at)
   if (trip === undefined) return { refused: 'no_trip' }
   const [row] = await db
     .insert(chats)
@@ -78,7 +80,7 @@ export async function createChat(
     .onConflictDoNothing()
     .returning()
   // A racing create of the same id lands first, so this one reads it back.
-  if (row === undefined) return createChat(db, ownerId, id, at)
+  if (row === undefined) return createChat(db, ownerId, id, at, tripId)
   return toChat(row)
 }
 

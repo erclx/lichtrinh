@@ -2,10 +2,11 @@ import '@/i18n/setup'
 
 import type { VoiceSend } from '@shared/voice.ts'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen } from '@testing-library/react'
+import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
 import { Composer } from '@/features/chat/composer'
+import { requestListen } from '@/features/chat/voice/listen-request'
 import { applyLanguage } from '@/i18n/setup'
 import { onReach, onUnauthenticated } from '@/lib/api'
 import { failure, fakeApi, json } from '@/test/fake-api'
@@ -36,7 +37,6 @@ function renderComposer({
 }: Options = {}) {
   const onSend = vi.fn(async (_text: string, _voice?: VoiceSend) => accepted)
   const onStop = vi.fn()
-  const onLive = vi.fn<(words: string) => void>()
   const client = new QueryClient()
   const composer = (voice: boolean | null) => (
     <QueryClientProvider client={client}>
@@ -50,7 +50,6 @@ function renderComposer({
         admin={false}
         onSend={onSend}
         onStop={onStop}
-        onLive={onLive}
       />
     </QueryClientProvider>
   )
@@ -59,8 +58,8 @@ function renderComposer({
     onSend,
     onStop,
     unmount,
-    /** The live words standing now, as the thread would show them. */
-    live: () => onLive.mock.lastCall?.[0] ?? '',
+    /** The words the box shows while the traveler speaks. */
+    live: () => screen.queryByTestId('spoken-words')?.textContent ?? '',
     box: screen.getByLabelText('Message the assistant'),
     /** Answers a later status read with this voice state. */
     readVoice: (voice: boolean | null) => rerender(composer(voice)),
@@ -450,6 +449,60 @@ describe('Composer with the mic', () => {
   })
 })
 
+describe('Composer opened by the docked mic', () => {
+  beforeEach(() => {
+    fakeApi({ 'POST /assistant/warm': () => json(null, 202) })
+    vi.useFakeTimers()
+  })
+
+  afterEach(() => {
+    vi.runOnlyPendingTimers()
+    vi.useRealTimers()
+  })
+
+  /** Runs the timer that takes a request, as the next tick would. */
+  const settle = () => act(() => vi.runOnlyPendingTimers())
+
+  it('starts listening at once when the mic asked before it opened', () => {
+    requestListen()
+
+    renderComposer()
+    settle()
+
+    expect(
+      screen.getByRole('button', { name: 'Stop and write it down' }),
+    ).toBeInTheDocument()
+  })
+
+  it('opens on the box when nothing asked it to listen', () => {
+    renderComposer()
+    settle()
+
+    expect(screen.getByLabelText('Message the assistant')).toBeInTheDocument()
+  })
+
+  it('spends a request once, so a second box opens on typing', () => {
+    requestListen()
+    const first = renderComposer()
+    settle()
+    first.unmount()
+
+    renderComposer()
+    settle()
+
+    expect(screen.getByLabelText('Message the assistant')).toBeInTheDocument()
+  })
+
+  it('leaves the mic shut with voice off', () => {
+    requestListen()
+
+    renderComposer({ voiceOnline: false })
+    settle()
+
+    expect(screen.getByLabelText('Message the assistant')).toBeInTheDocument()
+  })
+})
+
 describe('Composer holding a release', () => {
   it('leaves the page free to reload while the box is empty', () => {
     renderComposer()
@@ -497,7 +550,6 @@ describe('Composer with live words', () => {
   const stopButton = () =>
     screen.findByRole('button', { name: 'Stop and write it down' })
 
-  // The composer hands words up in an effect, which can run after the box shows.
   const cleared = (live: () => string) =>
     vi.waitFor(() => expect(live()).toBe(''))
 
@@ -506,7 +558,7 @@ describe('Composer with live words', () => {
     await screen.findByText('Listening…', { ignore: '[role=status]' })
   }
 
-  it('hands the words up while the traveler still speaks', async () => {
+  it('writes the words into the box while the traveler still speaks', async () => {
     const user = userEvent.setup()
     fakeApi({
       ...warmed,
@@ -698,6 +750,60 @@ describe('Composer with live words', () => {
     expect(reached).not.toHaveBeenCalledWith(false)
     stopLapsed()
     stopReached()
+  })
+
+  it('writes the newest words muted after the settled ones', async () => {
+    const user = userEvent.setup()
+    fakeApi({
+      ...warmed,
+      [livePath]: () => json({ text: 'doi an toi sang 8 gio', heard: 1 }),
+    })
+    renderComposer()
+
+    await listen(user)
+
+    const interim = await screen.findByText('sang 8 gio')
+    expect(interim).toHaveClass('text-muted-foreground')
+    expect(screen.getByText('doi an toi')).not.toHaveClass(
+      'text-muted-foreground',
+    )
+  })
+
+  it('writes the words after text typed before the tap', async () => {
+    const user = userEvent.setup()
+    fakeApi({
+      ...warmed,
+      [livePath]: () => json({ text: 'doi an toi', heard: 1 }),
+    })
+    const { box, live } = renderComposer()
+
+    await user.type(box, 'ngay mai')
+    await listen(user)
+
+    await vi.waitFor(() => expect(live()).toBe('ngay mai doi an toi'))
+  })
+
+  it('scores a landed transcript sent unchanged as no edit, whatever the box wrote while listening', async () => {
+    const user = userEvent.setup()
+    fakeApi({
+      ...warmed,
+      [livePath]: () => json({ text: 'doi an', heard: 1 }),
+      [clipPath]: () => json(aTranscription('doi an toi sang 8 gio')),
+    })
+    const { onSend, live } = renderComposer()
+    await listen(user)
+    await vi.waitFor(() => expect(live()).toBe('doi an'))
+
+    await user.click(await stopButton())
+    await user.type(
+      await screen.findByLabelText('Message the assistant'),
+      '{Enter}',
+    )
+
+    expect(onSend).toHaveBeenCalledWith('doi an toi sang 8 gio', {
+      transcriptionId: clipId,
+      editRatio: 0,
+    })
   })
 
   it('leaves a screen reader on Listening, never the words', async () => {

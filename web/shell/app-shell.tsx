@@ -9,8 +9,9 @@ import {
 import { useTranslation } from 'react-i18next'
 import { Outlet, useLocation, useMatch } from 'react-router'
 
+import { useUndoDock } from '@/components/undo-context'
 import { ChatDock } from '@/features/chat/chat-dock'
-import { TalkBar } from '@/features/chat/talk-bar'
+import { DockedField } from '@/features/chat/talk-bar'
 import { useMediaQuery } from '@/hooks/use-media-query'
 import { cn } from '@/lib/utils'
 import { useOnline } from '@/offline/connection'
@@ -78,9 +79,8 @@ function paintChat(frame: HTMLElement, width: number) {
 }
 
 /**
- * The frame around every signed-in page, owning the nav and the account it
- * ends on, the `main` landmark, and the gutters, plus the chat dock, sheet, and Talk bar
- * for an account that can chat. A page renders only into the outlet.
+ * The frame around every signed-in page: the nav, `main`, the gutters, the
+ * chat panels and docked field, and the slot the undo toast takes.
  */
 export function AppShell() {
   const { t } = useTranslation()
@@ -89,6 +89,8 @@ export function AppShell() {
   const [navHidden, setNavHidden] = useState(() => readFlag(navHiddenKey))
   const [chatClosed, setChatClosed] = useState(() => readFlag(chatClosedKey))
   const [sheetOpen, setSheetOpen] = useState(false)
+  // Set by a press, so a dock open from load offers a chat rather than starting one.
+  const [dockPressed, setDockPressed] = useState(false)
   const [navWidth, setNavWidth] = useState(() => readWidth(navPanel))
   const [chatWidth, setChatWidth] = useState(() => readWidth(chatPanel))
   const frameRef = useRef<HTMLDivElement>(null)
@@ -96,20 +98,26 @@ export function AppShell() {
   const chatId = useId()
   const hideRef = useRef<HTMLButtonElement>(null)
   const showRef = useRef<HTMLButtonElement>(null)
-  const talkRef = useRef<HTMLButtonElement>(null)
+  const fieldRef = useRef<HTMLButtonElement>(null)
   // Set only by a press, so a reload that restores the choice moves no focus.
   const focusAfterToggle = useRef(false)
-  const focusTalk = useRef(false)
+  const focusField = useRef(false)
   const wide = useMediaQuery('(min-width: 1024px)')
   const roomy = useMediaQuery('(min-width: 480px)')
   const onChats = useMatch('/chats/*') !== null
   const onThread = useMatch('/chats/:chatId') !== null
+  const onNewEntry = useMatch('/entries/new') !== null
+  const onEntryEdit = useMatch('/entries/:entryId/edit') !== null
   const { pathname } = useLocation()
+  const { shown: toastShown, setSlot } = useUndoDock()
 
-  // The chat pages hold the thread, so the dock and bar stand aside there.
+  // The chat pages hold the thread, so the dock and field stand aside there.
   const chat = user?.canChat === true && !onChats
   const dockOpen = chat && wide && !chatClosed
   const sheetShown = chat && roomy && !wide && sheetOpen
+  // The entry form keeps the foot for Save, and a toast takes the field's place.
+  const fieldShown = chat && !dockOpen && !onNewEntry && !onEntryEdit
+  const docked = fieldShown || toastShown
 
   const viewport = useViewportWidth()
   const fitted = fitPanels({
@@ -166,9 +174,9 @@ export function AppShell() {
   }, [navHidden])
 
   useEffect(() => {
-    if (!focusTalk.current || dockOpen || sheetShown) return
-    focusTalk.current = false
-    talkRef.current?.focus()
+    if (!focusField.current || dockOpen || sheetShown) return
+    focusField.current = false
+    fieldRef.current?.focus()
   }, [dockOpen, sheetShown])
 
   function toggleNav(hidden: boolean) {
@@ -181,13 +189,14 @@ export function AppShell() {
     if (wide) {
       storeFlag(chatClosedKey, false)
       setChatClosed(false)
+      setDockPressed(true)
     } else {
       setSheetOpen(true)
     }
   }
 
   function closeChat() {
-    focusTalk.current = true
+    focusField.current = true
     if (wide) {
       storeFlag(chatClosedKey, true)
       setChatClosed(true)
@@ -241,14 +250,37 @@ export function AppShell() {
             <Outlet />
           </div>
         </main>
-        {chat && !dockOpen && (
-          <TalkBar onOpenPanel={openChat} talkRef={talkRef} />
-        )}
+        {/* Above the tabs on a phone, and at the content's foot from 480
+            wide, between the nav and the chat dock. */}
+        <div
+          className={cn(
+            'pointer-events-none sticky z-10 px-gutter min-[480px]:bottom-0 min-[480px]:px-gutter-tablet lg:px-gutter-desktop',
+            onThread
+              ? 'bottom-0'
+              : 'bottom-[max(--spacing(24.5),calc(--spacing(21)+env(safe-area-inset-bottom)))]',
+            docked &&
+              'pt-2 pb-3 min-[480px]:pb-[max(--spacing(4),env(safe-area-inset-bottom))]',
+            // Over the sheet, which would hide a toast under it.
+            toastShown && 'z-40',
+          )}
+        >
+          {fieldShown && !toastShown && (
+            <div className="pointer-events-auto">
+              <DockedField
+                onOpenPanel={openChat}
+                fieldRef={fieldRef}
+                admin={user?.role === 'admin'}
+              />
+            </div>
+          )}
+          <div ref={setSlot} />
+        </div>
       </div>
       {dockOpen && (
         <ChatDock
           id={chatId}
           variant="dock"
+          pressed={dockPressed}
           onClose={closeChat}
           grip={
             <ResizeGrip
@@ -266,7 +298,7 @@ export function AppShell() {
           }
         />
       )}
-      {sheetShown && <ChatDock variant="sheet" onClose={closeChat} />}
+      {sheetShown && <ChatDock variant="sheet" pressed onClose={closeChat} />}
       {/* Three tabs fit a 320 wide phone. A chat's page keeps the foot for its
           composer, as the chat frames draw it. */}
       {!onThread && <Tabs destinations={main} />}

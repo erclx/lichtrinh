@@ -6,8 +6,6 @@ const pinnedWithin = 64
 interface PinnedEndOptions {
   /** True when the thread scrolls inside itself, false when the window scrolls it. */
   scrollsItself: boolean
-  /** While live words cover the thread, the end waits and is reached once they clear. */
-  covered: boolean
 }
 
 /**
@@ -15,12 +13,11 @@ interface PinnedEndOptions {
  * reader scrolled up, read from scrolling alone since a layout change says
  * nothing about where the reader wants to be.
  */
-export function usePinnedEnd({ scrollsItself, covered }: PinnedEndOptions) {
+export function usePinnedEnd({ scrollsItself }: PinnedEndOptions) {
   const scroller = useRef<HTMLDivElement>(null)
   const content = useRef<HTMLDivElement>(null)
   const foot = useRef<HTMLDivElement>(null)
   const pinned = useRef(true)
-  const coveredNow = useRef(covered)
   const toEnd = useRef<() => void>(() => undefined)
 
   useEffect(() => {
@@ -55,7 +52,7 @@ export function usePinnedEnd({ scrollsItself, covered }: PinnedEndOptions) {
     }
 
     function follow() {
-      if (pinned.current && !coveredNow.current) toEnd.current()
+      if (pinned.current) toEnd.current()
     }
 
     const target = box ?? window
@@ -74,13 +71,6 @@ export function usePinnedEnd({ scrollsItself, covered }: PinnedEndOptions) {
       toEnd.current = () => undefined
     }
   }, [scrollsItself])
-
-  useEffect(() => {
-    coveredNow.current = covered
-    if (!covered && pinned.current && typeof ResizeObserver !== 'undefined') {
-      toEnd.current()
-    }
-  }, [covered])
 
   return { scroller, content, foot }
 }

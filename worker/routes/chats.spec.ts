@@ -85,6 +85,41 @@ describe('POST /api/chats', () => {
     expect(live.map((row) => row.id)).toContain(chat.tripId)
   })
 
+  it('binds the new chat to the trip it names', async () => {
+    const { cookie } = await chatter()
+    const named = await addTrip(cookie, {
+      name: 'Invented Later Trip',
+      startsOn: '2032-01-10',
+      endsOn: '2032-01-12',
+    })
+    const id = crypto.randomUUID()
+
+    const res = await app.request(
+      '/api/chats',
+      json('POST', { id, tripId: named.trip.id }, cookie),
+      env,
+    )
+
+    expect(res.status).toBe(201)
+    expect(chatRead.parse(await res.json()).chat.tripId).toBe(named.trip.id)
+  })
+
+  it('binds to the chosen trip when the named one is gone', async () => {
+    const { cookie } = await signedIn({ canChat: true })
+    await createDb(env.DB).update(trips).set({ deletedAt: new Date() })
+    const live = await addTrip(cookie)
+    const id = crypto.randomUUID()
+
+    const res = await app.request(
+      '/api/chats',
+      json('POST', { id, tripId: 'trip-deleted-long-ago' }, cookie),
+      env,
+    )
+
+    expect(res.status).toBe(201)
+    expect(chatRead.parse(await res.json()).chat.tripId).toBe(live.trip.id)
+  })
+
   it('answers the stored chat to a retry of its create', async () => {
     const { cookie } = await chatter()
     const first = await addChat(cookie)

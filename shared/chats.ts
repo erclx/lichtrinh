@@ -51,8 +51,15 @@ export const chatMessage = z.strictObject({
 })
 export type ChatMessage = z.infer<typeof chatMessage>
 
-/** A new chat, under an id the client generates, so a retry adds no second. */
-export const createChatRequest = z.strictObject({ id: z.uuid() })
+/**
+ * A new chat, under an id the client generates, so a retry adds no second.
+ * It binds to the trip it names, as the trip in view, else to the one
+ * `chooseTrip` picks, which a named trip since deleted falls back to.
+ */
+export const createChatRequest = z.strictObject({
+  id: z.uuid(),
+  tripId: z.string().min(1).optional(),
+})
 export type CreateChatRequest = z.infer<typeof createChatRequest>
 
 export const chatRead = z.strictObject({ chat })

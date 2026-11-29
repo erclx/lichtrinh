@@ -4,6 +4,7 @@ import { act, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
 import { applyLanguage } from '@/i18n/setup'
+import { anEntry, aTrip } from '@/test/calendar'
 import { aChat, aReply } from '@/test/chat'
 import { aUser, fakeApi, json } from '@/test/fake-api'
 import { renderRoute } from '@/test/render-route'
@@ -147,6 +148,31 @@ describe('ChatListPage', () => {
     ).toBeInTheDocument()
   })
 
+  it('offers one New chat, a compose icon in the title row, while chats exist', async () => {
+    travelerApi({ 'GET /chats': () => json({ chats: [aChat()] }) })
+
+    renderRoute('/chats')
+    await screen.findByRole('link', { name: /Plan for today/ })
+
+    expect(screen.getAllByRole('button', { name: 'New chat' })).toHaveLength(1)
+  })
+
+  it('previews a reply in plain words beside its trip', async () => {
+    travelerApi({
+      'GET /trips': () => json({ trips: [aTrip()] }),
+      'GET /chats': () =>
+        json({
+          chats: [aChat({ lastMessage: '- **16:00–17:00** Flower market' })],
+        }),
+    })
+
+    renderRoute('/chats')
+
+    const row = await screen.findByRole('link', { name: /Plan for today/ })
+    expect(await within(row).findByText('Trip to Sông Mây')).toBeInTheDocument()
+    expect(within(row).getByText('16:00–17:00 Flower market')).toBeVisible()
+  })
+
   it('offers New chat when there are no chats yet', async () => {
     travelerApi({ 'GET /chats': () => json({ chats: [] }) })
 
@@ -157,6 +183,7 @@ describe('ChatListPage', () => {
     expect(
       within(empty).getByRole('button', { name: 'New chat' }),
     ).toBeInTheDocument()
+    expect(screen.getAllByRole('button', { name: 'New chat' })).toHaveLength(1)
   })
 
   it('opens the new chat once New chat is pressed', async () => {
@@ -198,14 +225,16 @@ describe('ChatListPage', () => {
   })
 })
 
-describe('the Talk bar', () => {
+const field = 'Message or talk to the assistant…'
+
+describe('the docked field', () => {
   it('shows on Today for an account that can chat', async () => {
     travelerApi()
 
     renderRoute('/')
 
     expect(
-      await screen.findByRole('button', { name: 'Talk to the assistant' }),
+      await screen.findByRole('button', { name: field }),
     ).toBeInTheDocument()
   })
 
@@ -218,9 +247,43 @@ describe('the Talk bar', () => {
     renderRoute('/')
     await screen.findByRole('heading', { name: 'Today' })
 
-    expect(
-      screen.queryByRole('button', { name: 'Talk to the assistant' }),
-    ).toBeNull()
+    expect(screen.queryByRole('button', { name: field })).toBeNull()
+  })
+
+  it('stands aside on the entry form', async () => {
+    travelerApi()
+
+    renderRoute('/entries/new')
+    await screen.findByRole('heading', { name: 'Add an activity' })
+
+    expect(screen.queryByRole('button', { name: field })).toBeNull()
+  })
+
+  it('gives its place to the undo toast, whose Undo a tap there reaches', async () => {
+    const market = anEntry({ id: 'entry-market', title: 'Flower market' })
+    let deleted = false
+    travelerApi({
+      'GET /entries/entry-market': () => json({ entry: market }),
+      'GET /trips/trip-river': () =>
+        json({ trip: aTrip(), entries: deleted ? [] : [market] }),
+      'DELETE /entries/entry-market': () => {
+        deleted = true
+        return json({ changeId: 'change-delete' })
+      },
+    })
+    const user = userEvent.setup()
+    renderRoute('/entries/entry-market')
+    expect(await screen.findByRole('button', { name: field })).toBeVisible()
+
+    await user.click(
+      await screen.findByRole('button', { name: 'Delete this activity' }),
+    )
+    const sheet = await screen.findByRole('alertdialog')
+    await user.click(within(sheet).getByRole('button', { name: 'Delete' }))
+    await screen.findByText('Deleted “Flower market”')
+
+    expect(screen.queryByRole('button', { name: field })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Undo' })).toBeInTheDocument()
   })
 
   it('opens the most recent chat on a phone', async () => {
@@ -237,9 +300,7 @@ describe('the Talk bar', () => {
     })
     const { router } = renderRoute('/')
 
-    await user.click(
-      await screen.findByRole('button', { name: 'Talk to the assistant' }),
-    )
+    await user.click(await screen.findByRole('button', { name: field }))
 
     await vi.waitFor(() =>
       expect(router.state.location.pathname).toBe('/chats/newer'),

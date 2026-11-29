@@ -1,6 +1,6 @@
 ---
 title: Chat
-description: The traveler's chats with the assistant in the browser app, from the streamed turn to the dock, the sheet, and the Talk bar
+description: The traveler's chats with the assistant in the browser app, from the streamed turn to the dock, the sheet, and the docked field
 ---
 
 # Chat
@@ -19,16 +19,16 @@ Holds the chat list, one thread with its composer, and the places each width dra
 - `turn.ts` folds stream events into thinking, working, replying, and the ends, and lays a turn over the saved messages until a refresh saves its part
 - `use-turn.ts` refreshes the calendar keys on each `change` and the chat keys at the end, and never aborts on leaving the page, so a turn finishes unseen
 - `change-card.tsx` undoes through the calendar's undo with one `undoId` per card, so a press retried once the connection is back reaches the stored undo
-- The shell renders `chat-dock.tsx` from 1024 wide, as a half sheet from 480, and `talk-bar.tsx` otherwise, standing both aside on the chat pages
+- The shell renders `chat-dock.tsx` from 1024 wide, a half sheet from 480, and the docked field in `talk-bar.tsx` wherever the dock is closed, each opening on the trip `trip-in-view.ts` reads
 
 ### `web/features/chat/voice/`
 
-Holds the mic in the composer, from a tap to the words landing in the box for the traveler to fix before Send.
+Holds the mic in the composer, from a tap to the words landing in the box for the traveler to fix before Send. The docked field's mic leaves a request in `listen-request.ts` that the next box takes on a timer, since a development build's extra mount would spend it.
 
 - `talk.ts` is the reducer over ready, starting, listening, transcribing, review, retry, denied, off, and failed, and only the middle three take the message row
 - `use-talk.ts` warms voice on a tap, opens one session per tap so a late answer from a dropped one changes nothing, and sends the whole clip once on Stop
 - `recorder.ts` records webm with Opus or else an older Safari's mp4 at 32 kbps, and closes the microphone on Stop, at 60 seconds, and when the page hides
-- `live.ts` sends the clip piece by piece while it records, around `apiFetch` so a lost piece changes nothing else, and `live-words.tsx` lays the answers over the thread
+- `live.ts` sends the clip piece by piece while it records, around `apiFetch` so a lost piece changes nothing else, and the composer writes the answers inside the box
 - `edit-ratio.ts` measures the share of words changed between the box right after the words landed and the text sent, which rides the send as `voice`
 
 ## Gotchas

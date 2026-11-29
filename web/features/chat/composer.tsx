@@ -10,6 +10,7 @@ import {
 import { useTranslation } from 'react-i18next'
 
 import { editRatio } from '@/features/chat/voice/edit-ratio'
+import { takeListenRequest } from '@/features/chat/voice/listen-request'
 import { ListeningBar } from '@/features/chat/voice/listening-bar'
 import { MicButton } from '@/features/chat/voice/mic-button'
 import { isRecording, type TalkState } from '@/features/chat/voice/talk'
@@ -45,8 +46,6 @@ interface ComposerProps {
   /** Resolves false when the send was turned away, putting the text back. */
   onSend: (text: string, voice?: VoiceSend) => Promise<boolean>
   onStop: () => void
-  /** Gets the words so far while the traveler speaks, and empty text after. */
-  onLive: (words: string) => void
 }
 
 const round =
@@ -60,9 +59,9 @@ const SAMPLES = [
 ] as const
 
 /**
- * The message box under a thread, with the mic between it and Send. Enter
- * sends and Shift+Enter breaks a line. A transcript lands after any typed
- * text, to fix before Send, and the voice notices sit just above the row.
+ * The message box under a thread. While the traveler speaks it keeps its
+ * place and writes the words so far, and the transcript lands after any
+ * typed text, to fix before Send. Enter sends and Shift+Enter breaks a line.
  */
 export function Composer({
   running,
@@ -75,13 +74,14 @@ export function Composer({
   admin,
   onSend,
   onStop,
-  onLive,
 }: ComposerProps) {
   const { t } = useTranslation()
   const [text, setText] = useState('')
   // The box right after the words landed, which the edit ratio reads.
   const [landed, setLanded] = useState<string | null>(null)
+  // A ref for the late landing, and state for the box to draw while it listens.
   const typedBefore = useRef('')
+  const [spokenAfter, setSpokenAfter] = useState('')
   const box = useRef<HTMLTextAreaElement>(null)
   const talk = useTalk((words) => {
     const next =
@@ -98,13 +98,21 @@ export function Composer({
     if (talk.state.phase === 'review') box.current?.focus()
   }, [talk.state])
 
+  // A timer takes the request, so a development build's extra mount keeps it.
+  const listenOff = blocked || voiceOnline === false
   useEffect(() => {
-    onLive(talk.words)
-  }, [onLive, talk.words])
+    const timer = setTimeout(() => {
+      if (takeListenRequest() && !listenOff) void talk.tap()
+    }, 0)
+    return () => clearTimeout(timer)
+    // Runs on mount alone, since a request belongs to the box that opens.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   function tapMic() {
     // A second clip in review replaces the first, after the same typed text.
     if (talk.state.phase !== 'review') typedBefore.current = text.trim()
+    setSpokenAfter(typedBefore.current)
     void talk.tap()
   }
 
@@ -154,7 +162,7 @@ export function Composer({
         ? t('chat.workingPlaceholder')
         : loading
           ? t('chat.loadingPlaceholder')
-          : t('chat.messagePlaceholder')
+          : t('chat.fieldPlaceholder')
 
   // A failed clip shows voice off until a status read says otherwise.
   const voiceOff =
@@ -187,15 +195,24 @@ export function Composer({
       )}
       <form
         onSubmit={onSubmit}
-        className="flex items-end gap-2.5"
+        className={cn(
+          'flex flex-col gap-1.5 rounded-xl border-2 bg-card px-3 pt-2 pb-2 text-card-foreground',
+          recording
+            ? 'border-ring'
+            : 'border-input focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50',
+          blocked && 'opacity-60',
+        )}
         {...safeWhenEmpty}
       >
         {recording ? (
-          <ListeningBar
-            state={talk.state}
-            stream={talk.stream}
-            onStop={talk.stop}
-          />
+          <>
+            <SpokenWords before={spokenAfter} words={talk.words} />
+            <ListeningBar
+              state={talk.state}
+              stream={talk.stream}
+              onStop={talk.stop}
+            />
+          </>
         ) : (
           <>
             <textarea
@@ -208,48 +225,86 @@ export function Composer({
               aria-label={t('chat.messageLabel')}
               placeholder={placeholder}
               className={cn(
-                'field-sizing-content max-h-40 min-h-target min-w-0 flex-1 resize-none rounded-lg border-2 border-input bg-card px-4 py-3.75 text-base text-card-foreground outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-60',
-                // Keeps the longest reason on one line beside the two buttons.
+                'field-sizing-content max-h-[calc(4lh+--spacing(2))] min-h-10 w-full resize-none bg-transparent px-1 py-1 text-base/7 outline-none placeholder:text-muted-foreground',
+                // Keeps the longest reason on one line.
                 !connected && 'placeholder:text-sm',
               )}
             />
-            <MicButton
-              off={blocked || voiceOnline === false}
-              reason={t(connected ? 'talk.micOff' : 'offline.needsConnection')}
-              onTap={tapMic}
-            />
-            {running ? (
-              <button
-                type="button"
-                onClick={onStop}
-                aria-label={t('chat.stop')}
-                className={round}
-              >
-                <SquareIcon
-                  aria-hidden="true"
-                  className="size-5"
-                  fill="currentColor"
-                />
-              </button>
-            ) : (
-              <button
-                type="submit"
-                disabled={blocked}
-                aria-label={t('chat.send')}
-                className={round}
-              >
-                <ArrowRightIcon
-                  aria-hidden="true"
-                  className="size-7"
-                  strokeWidth={2.6}
-                />
-              </button>
-            )}
+            <div className="flex items-center justify-end gap-2.5">
+              <MicButton
+                off={listenOff}
+                reason={t(
+                  connected ? 'talk.micOff' : 'offline.needsConnection',
+                )}
+                onTap={tapMic}
+              />
+              {running ? (
+                <button
+                  type="button"
+                  onClick={onStop}
+                  aria-label={t('chat.stop')}
+                  className={round}
+                >
+                  <SquareIcon
+                    aria-hidden="true"
+                    className="size-5"
+                    fill="currentColor"
+                  />
+                </button>
+              ) : (
+                <button
+                  type="submit"
+                  disabled={blocked}
+                  aria-label={t('chat.send')}
+                  className={round}
+                >
+                  <ArrowRightIcon
+                    aria-hidden="true"
+                    className="size-7"
+                    strokeWidth={2.6}
+                  />
+                </button>
+              )}
+            </div>
           </>
         )}
       </form>
       <p role="status" className="sr-only">
         {announcement(talk.state, t)}
+      </p>
+    </div>
+  )
+}
+
+// The words the model may still change as it hears more.
+const INTERIM = 3
+
+/**
+ * The words so far inside the box, settled ones dark and the newest muted,
+ * with the newest line kept in view as they grow. A screen reader skips them,
+ * hearing the mic's state and then the landed text.
+ */
+function SpokenWords({ before, words }: { before: string; words: string }) {
+  const spoken = words.trim() === '' ? [] : words.trim().split(/\s+/)
+  const settled = [before, ...spoken.slice(0, -INTERIM)]
+    .filter(Boolean)
+    .join(' ')
+  const interim = spoken.slice(-INTERIM).join(' ')
+
+  return (
+    <div
+      aria-hidden="true"
+      data-testid="spoken-words"
+      className="flex max-h-[calc(4lh+--spacing(2))] min-h-10 flex-col-reverse overflow-y-auto px-1 py-1 text-base/7 wrap-anywhere"
+    >
+      <p>
+        {settled !== '' && <span data-settled="">{settled}</span>}
+        {settled !== '' && interim !== '' && ' '}
+        {interim !== '' && (
+          <span data-interim="" className="text-muted-foreground">
+            {interim}
+          </span>
+        )}
       </p>
     </div>
   )

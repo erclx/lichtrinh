@@ -4,6 +4,7 @@ export const talk = {
   mic: 'Nói',
   micOff: 'Nút nói đang tắt vì giọng nói đang nghỉ',
   stop: 'Dừng và ghi lại',
+  stopWord: 'Dừng',
   starting: 'Đang mở micro…',
   listening: 'Đang nghe…',
   transcribing: 'Đang ghi lại lời bạn nói…',

@@ -376,7 +376,7 @@ describe('Thread', () => {
       })
       expect(screen.getByLabelText('Message the assistant')).toHaveAttribute(
         'placeholder',
-        'Message…',
+        'Message or talk to the assistant…',
       )
     })
 
@@ -624,7 +624,7 @@ describe('Thread', () => {
     })
 
     it.each(['page', 'panel'] as const)(
-      'stand over an inert list in the %s layout, and leave it whole on landing',
+      'write into the box with the thread still in view in the %s layout',
       async (layout) => {
         const user = userEvent.setup()
         chatApi([aUserMessage({ text: 'pho sang mai' })], {
@@ -641,11 +641,11 @@ describe('Thread', () => {
         })
         renderThread(layout)
         const asked = await screen.findByText('pho sang mai')
-        expect(asked.closest('[inert]')).toBeNull()
 
         await user.click(screen.getByRole('button', { name: 'Talk' }))
-        await screen.findByText('doi an toi')
-        const covered = asked.closest('[inert]')
+        const words = await screen.findByText('doi an toi')
+        const whileListening = asked.closest('[inert]')
+        const wordsInBox = words.closest('form')
         await user.click(
           screen.getByRole('button', { name: 'Stop and write it down' }),
         )
@@ -653,11 +653,10 @@ describe('Thread', () => {
         expect(
           await screen.findByLabelText('Message the assistant'),
         ).toHaveValue('doi an toi sang 8 gio')
-        expect(covered).not.toBeNull()
-        // The very row the words covered, never a list drawn again.
+        expect(whileListening).toBeNull()
+        expect(wordsInBox).not.toBeNull()
+        // The very row shown while listening, never a list drawn again.
         expect(screen.getByText('pho sang mai')).toBe(asked)
-        expect(asked.closest('[inert]')).toBeNull()
-        expect(screen.queryByText('doi an toi')).toBeNull()
       },
     )
   })

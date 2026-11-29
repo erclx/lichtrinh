@@ -104,9 +104,11 @@ async function talkScript(page: Page, script: TalkScript) {
         `button[aria-label="${label}"]`,
       )
       if (button === null) {
-        // Beside a page, the tablet's mic waits in the sheet this bar opens.
+        // Beside a page, the tablet's mic waits in the sheet this field opens.
         for (const bar of document.querySelectorAll('button')) {
-          if (bar.innerText.trim() === 'Talk to the assistant') bar.click()
+          if (bar.innerText.trim() === 'Message or talk to the assistant…') {
+            bar.click()
+          }
         }
         return
       }

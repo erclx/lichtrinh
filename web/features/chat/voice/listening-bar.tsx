@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { watchLevel } from '@/features/chat/voice/level'
 import type { TalkState } from '@/features/chat/voice/talk'
 import { useMediaQuery } from '@/hooks/use-media-query'
+import { cn } from '@/lib/utils'
 
 interface ListeningBarProps {
   state: TalkState
@@ -18,13 +19,13 @@ const PROFILE = [0.35, 0.6, 0.85, 0.5, 1, 0.7, 0.45, 0.9, 0.6, 0.8, 0.4, 0.55]
 const RESTING = 0.5
 
 /**
- * The message row while the mic holds it: a starting line, then a level bar
- * with Stop, then a writing-down line until the words land. The words carry
- * the state, so under reduced motion the bar and the dot hold still.
+ * The row at the message box's foot while the mic holds it, with Stop's word
+ * from 480 wide. The cue carries the state, so reduced motion holds it still.
  */
 export function ListeningBar({ state, stream, onStop }: ListeningBarProps) {
   const { t } = useTranslation()
   const still = useMediaQuery('(prefers-reduced-motion: reduce)')
+  const roomy = useMediaQuery('(min-width: 480px)')
   const bars = useRef<HTMLSpanElement>(null)
   const listening = state.phase === 'listening'
 
@@ -39,7 +40,7 @@ export function ListeningBar({ state, stream, onStop }: ListeningBarProps) {
 
   if (state.phase === 'transcribing') {
     return (
-      <div className="flex min-h-target min-w-0 flex-1 flex-col justify-center gap-1 px-1">
+      <div className="flex min-h-target min-w-0 flex-1 flex-col justify-center gap-1">
         <p className="flex items-center gap-3 text-base">
           <span
             aria-hidden="true"
@@ -67,7 +68,7 @@ export function ListeningBar({ state, stream, onStop }: ListeningBarProps) {
           data-testid="level-bar"
           data-still={still}
           style={{ '--level': RESTING } as CSSProperties}
-          className="flex h-10 shrink-0 items-center gap-1.25 px-1"
+          className="flex h-7 shrink-0 items-center gap-1 px-1"
         >
           {PROFILE.map((share, index) => (
             <i
@@ -79,17 +80,20 @@ export function ListeningBar({ state, stream, onStop }: ListeningBarProps) {
           ))}
         </span>
       )}
-      <p className="min-w-0 flex-1 text-base text-muted-foreground">
+      <p className="min-w-0 flex-1 text-sm font-extrabold text-muted-foreground">
         {listening ? t('talk.listening') : t('talk.starting')}
       </p>
       <button
         type="button"
         onClick={onStop}
         aria-label={t('talk.stop')}
-        className="inline-flex size-target shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground outline-none data-[listening=true]:ring-6 data-[listening=true]:ring-primary/15 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-offset-2 focus-visible:ring-offset-background"
-        data-listening={listening}
+        className={cn(
+          'inline-flex h-target min-w-target shrink-0 items-center justify-center gap-2 rounded-full bg-primary font-extrabold text-primary-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-offset-2 focus-visible:ring-offset-background',
+          roomy && 'px-4',
+        )}
       >
-        <SquareIcon aria-hidden="true" className="size-5" fill="currentColor" />
+        <SquareIcon aria-hidden="true" className="size-4" fill="currentColor" />
+        {roomy && <span aria-hidden="true">{t('talk.stopWord')}</span>}
       </button>
     </div>
   )

@@ -29,6 +29,15 @@ function preferReducedMotion() {
   }))
 }
 
+/** Matches the width query alone, as a tablet or a laptop window does. */
+function widenTo480() {
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    matches: query === '(min-width: 480px)',
+    addEventListener: () => undefined,
+    removeEventListener: () => undefined,
+  }))
+}
+
 /**
  * An audio context hearing a loud voice, and one animation frame, which is
  * all a level read needs to show.
@@ -85,6 +94,33 @@ describe('ListeningBar', () => {
     expect(
       screen.getByRole('button', { name: 'Stop and write it down' }),
     ).toBeInTheDocument()
+  })
+
+  it('draws Stop as an icon alone on a phone', () => {
+    renderBar({ phase: 'listening' })
+
+    const stop = screen.getByRole('button', { name: 'Stop and write it down' })
+
+    expect(stop).toHaveTextContent('')
+  })
+
+  it('writes Stop beside its icon from 480 wide', () => {
+    widenTo480()
+    renderBar({ phase: 'listening' })
+
+    const stop = screen.getByRole('button', { name: 'Stop and write it down' })
+
+    expect(stop).toHaveTextContent('Stop')
+  })
+
+  it('writes Dừng in Vietnamese, inside the button name', async () => {
+    await applyLanguage('vi')
+    widenTo480()
+    renderBar({ phase: 'listening' })
+
+    const stop = screen.getByRole('button', { name: 'Dừng và ghi lại' })
+
+    expect(stop).toHaveTextContent('Dừng')
   })
 
   it('says it is writing down, with no Stop', () => {

@@ -1,5 +1,4 @@
 import type { ChatMessage } from '@shared/chats.ts'
-import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
 
@@ -26,11 +25,6 @@ import {
 import { useAssistantStatus } from '@/features/chat/use-assistant-status'
 import { usePinnedEnd } from '@/features/chat/use-pinned-end'
 import { useTurn } from '@/features/chat/use-turn'
-import {
-  LiveFade,
-  LiveGround,
-  LiveWords,
-} from '@/features/chat/voice/live-words'
 import { useLanguage } from '@/i18n/use-language'
 import { cn } from '@/lib/utils'
 import { useOnline } from '@/offline/connection'
@@ -61,8 +55,6 @@ export function Thread({ chatId, layout }: ThreadProps) {
   const connected = useOnline()
   const start = useStartChat()
   const navigate = useNavigate()
-  const [liveWords, setLiveWords] = useState('')
-  const covered = liveWords !== ''
   const offline = online === false
   const running = turn !== null && isRunning(turn)
   // The offline card and the row's own wait already say more.
@@ -80,10 +72,7 @@ export function Thread({ chatId, layout }: ThreadProps) {
   }
   const items = threadItems(thread.data?.messages ?? [], turn)
   const panel = layout === 'panel'
-  const { scroller, content, foot } = usePinnedEnd({
-    scrollsItself: panel,
-    covered,
-  })
+  const { scroller, content, foot } = usePinnedEnd({ scrollsItself: panel })
 
   const retry = (text: string | null) =>
     text === null || offline || !connected || running
@@ -103,23 +92,14 @@ export function Thread({ chatId, layout }: ThreadProps) {
             : ''
 
   return (
-    // Clipped while covered, so words past the thread's top stay off its header.
-    <div
-      className={cn(
-        'flex flex-1 flex-col',
-        panel && 'min-h-0',
-        covered && 'overflow-y-clip',
-      )}
-    >
+    <div className={cn('flex flex-1 flex-col', panel && 'min-h-0')}>
       <TripLine
         tripId={thread.data?.chat.tripId}
         className={panel ? 'shrink-0 px-4 pt-1' : 'pb-2'}
       />
-      {covered && <LiveFade />}
       <div className={cn('relative flex flex-1 flex-col', panel && 'min-h-0')}>
         <div
           ref={scroller}
-          inert={covered}
           className={cn(
             'flex flex-1 flex-col',
             panel ? 'min-h-0 overflow-y-auto px-4 py-3' : 'pb-3',
@@ -192,7 +172,6 @@ export function Thread({ chatId, layout }: ThreadProps) {
               ))}
           </div>
         </div>
-        {covered && <LiveGround />}
       </div>
       <div
         ref={foot}
@@ -204,22 +183,18 @@ export function Thread({ chatId, layout }: ThreadProps) {
         )}
       >
         {showLoading && <LoadingLine />}
-        <div className="relative">
-          {covered && <LiveWords text={liveWords} layout={layout} />}
-          <Composer
-            running={running}
-            offline={offline}
-            connected={connected}
-            voiceOnline={voiceOnline}
-            loading={showLoading}
-            empty={!thread.isPending && items.length === 0}
-            contactName={contact.data ?? null}
-            admin={admin}
-            onSend={send}
-            onStop={stop}
-            onLive={setLiveWords}
-          />
-        </div>
+        <Composer
+          running={running}
+          offline={offline}
+          connected={connected}
+          voiceOnline={voiceOnline}
+          loading={showLoading}
+          empty={!thread.isPending && items.length === 0}
+          contactName={contact.data ?? null}
+          admin={admin}
+          onSend={send}
+          onStop={stop}
+        />
       </div>
       <p aria-live="polite" className="sr-only">
         {announcement}
