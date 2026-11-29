@@ -1,9 +1,6 @@
 /**
- * A reply's start as plain words for the chat list, which shows one line.
- * The API has already joined the reply's lines, so a list marker can sit
- * mid-line, where a star and a space open no prose and drop, while a dash
- * drops only where it plainly opens an item, since it also stands between
- * two times.
+ * A reply's start as one plain line. The API joined its lines, so a marker
+ * can sit mid-line, and a dash drops only where it opens an item.
  */
 export function previewText(text: string): string {
   return (

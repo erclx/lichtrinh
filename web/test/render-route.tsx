@@ -11,10 +11,9 @@ import { routes } from '@/router'
 import { SessionProvider } from '@/session/provider'
 
 /**
- * Renders the whole route table at `path` as `app.tsx` does, with a fresh
- * cache that never retries or refreshes. `browser` runs the browser router,
- * for a test reading the history index a memory router never writes, and
- * `state` opens the memory router's entry with it, as a reload keeps it.
+ * Renders the route table at `path` as `app.tsx` does, with a cache that
+ * never retries. `browser` writes the history index, and `state` opens the
+ * memory router's entry with it, as a reload keeps it.
  */
 export function renderRoute(
   path: string,

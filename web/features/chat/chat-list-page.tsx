@@ -43,10 +43,8 @@ function whenOf(iso: string, now: Date, t: TFunction, language: Language) {
 }
 
 /**
- * The traveler's saved chats, most recent first, each with its trip, and
- * one New chat: a compose icon in the title row while chats exist, and a
- * labeled button in the empty card while none do. An account that cannot
- * chat gets the not-found page and never asks the API.
+ * The traveler's saved chats, most recent first, each with its trip, and one
+ * New chat. An account that cannot chat gets the not-found page.
  */
 export function ChatListPage() {
   const { user } = useSession()

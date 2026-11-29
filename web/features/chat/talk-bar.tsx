@@ -32,11 +32,8 @@ const focusRing =
   'outline-none focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-offset-2 focus-visible:ring-offset-background'
 
 /**
- * The slim field docked at the page's foot that opens the assistant on the
- * trip in view: the chat's page on a phone, and the sheet or the dock from
- * 480 wide. Its mic
- * opens the chat already listening. With the assistant off it gives way to a
- * card saying so and whom to ask, and with no connection it waits.
+ * The slim field docked at the page's foot that opens the trip in view's chat,
+ * its mic already listening. With the assistant off a card says whom to ask.
  */
 export function DockedField({
   onOpenPanel,

@@ -116,9 +116,7 @@ export function ChatDock({ variant, onClose, id, grip }: ChatDockProps) {
   const firstPick = useRef(true)
   const { mutate: startChat } = start
 
-  // Opening on a trip with no chat starts one for it, which the list then
-  // answers with. Only the first pick does, so browsing other trips beside
-  // the dock offers New chat rather than filling the list.
+  // Only the first pick starts a chat, so browsing trips never fills the list.
   useEffect(() => {
     if (picking || !firstPick.current) return
     firstPick.current = false

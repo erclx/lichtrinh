@@ -34,10 +34,8 @@ interface Notice {
 const showMs = 6_000
 
 /**
- * Holds the one status naming the last change with its Undo, above the
- * routes, so it stays up when a save or a delete moves to another page. It
- * draws into the slot the shell's dock hands over, and above the page's foot
- * where no shell does.
+ * Holds the one status naming the last change with its Undo above the routes,
+ * so it outlives a move, in the dock's slot or else at the page's foot.
  */
 export function UndoProvider({ children }: { children: ReactNode }) {
   const [notice, setNotice] = useState<Notice | null>(null)

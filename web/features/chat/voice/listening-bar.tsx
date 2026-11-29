@@ -19,11 +19,8 @@ const PROFILE = [0.35, 0.6, 0.85, 0.5, 1, 0.7, 0.45, 0.9, 0.6, 0.8, 0.4, 0.55]
 const RESTING = 0.5
 
 /**
- * The row at the foot of the message box while the mic holds it: a starting
- * line, then a level bar with the Listening cue and Stop, then a writing-down
- * line until the words land. Stop spells its word from 480 wide, where the
- * row has room. The cue carries the state, so under reduced motion the bar
- * and the dot hold still.
+ * The row at the message box's foot while the mic holds it, with Stop's word
+ * from 480 wide. The cue carries the state, so reduced motion holds it still.
  */
 export function ListeningBar({ state, stream, onStop }: ListeningBarProps) {
   const { t } = useTranslation()

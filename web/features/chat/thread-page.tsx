@@ -40,8 +40,7 @@ function ThreadScreen({ chatId }: { chatId: string }) {
   const { state } = useLocation()
   const from = openedFrom(state)
 
-  // The field pushed this page right after its screen, so a step back
-  // returns there. A chat reached by its address closes to Today.
+  // The field pushed this page right after its screen, so a step back returns.
   function close() {
     if (from !== null && historyDepth() > 0) {
       void navigate(-1)

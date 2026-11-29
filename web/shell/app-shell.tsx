@@ -79,10 +79,8 @@ function paintChat(frame: HTMLElement, width: number) {
 }
 
 /**
- * The frame around every signed-in page, owning the nav and the account it
- * ends on, the `main` landmark, and the gutters, plus the chat dock, sheet,
- * and docked field for an account that can chat, and the dock slot the undo
- * toast takes. A page renders only into the outlet.
+ * The frame around every signed-in page: the nav, `main`, the gutters, the
+ * chat panels and docked field, and the slot the undo toast takes.
  */
 export function AppShell() {
   const { t } = useTranslation()
@@ -115,8 +113,7 @@ export function AppShell() {
   const chat = user?.canChat === true && !onChats
   const dockOpen = chat && wide && !chatClosed
   const sheetShown = chat && roomy && !wide && sheetOpen
-  // The entry form keeps the foot for its keyboard and Save, and the toast
-  // takes the field's place while it shows, so a tap there reaches Undo.
+  // The entry form keeps the foot for Save, and a toast takes the field's place.
   const fieldShown = chat && !dockOpen && !onNewEntry && !onEntryEdit
   const docked = fieldShown || toastShown
 

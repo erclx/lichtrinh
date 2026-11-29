@@ -59,11 +59,9 @@ const SAMPLES = [
 ] as const
 
 /**
- * The message box under a thread, with the mic and Send at its foot. Enter
- * sends and Shift+Enter breaks a line. While the traveler speaks the box
- * keeps its place and writes the words so far, growing to about four lines,
- * so the thread stays in view. The transcript lands after any typed text, to
- * fix before Send, and the voice notices sit just above the box.
+ * The message box under a thread. While the traveler speaks it keeps its
+ * place and writes the words so far, and the transcript lands after any
+ * typed text, to fix before Send. Enter sends and Shift+Enter breaks a line.
  */
 export function Composer({
   running,
@@ -81,8 +79,7 @@ export function Composer({
   const [text, setText] = useState('')
   // The box right after the words landed, which the edit ratio reads.
   const [landed, setLanded] = useState<string | null>(null)
-  // The typed text a clip lands after, kept as a ref for the late landing
-  // and as state for the box to draw while the traveler speaks.
+  // A ref for the late landing, and state for the box to draw while it listens.
   const typedBefore = useRef('')
   const [spokenAfter, setSpokenAfter] = useState('')
   const box = useRef<HTMLTextAreaElement>(null)
@@ -101,8 +98,7 @@ export function Composer({
     if (talk.state.phase === 'review') box.current?.focus()
   }, [talk.state])
 
-  // The docked field's mic opened this chat to listen. A timer takes the
-  // request, so the extra mount a development build runs never spends it.
+  // A timer takes the request, so a development build's extra mount keeps it.
   const listenOff = blocked || voiceOnline === false
   useEffect(() => {
     const timer = setTimeout(() => {
