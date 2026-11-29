@@ -302,7 +302,7 @@ export function DayGrid({
 
           {dragged !== null && (
             <div
-              role="status"
+              aria-hidden="true"
               className="pointer-events-none absolute inset-x-0.5 flex items-start rounded-lg border-2 border-dashed border-foreground bg-card/70 px-2.5 py-1 text-sm font-extrabold"
               style={{
                 top: (dragged.start / 60) * scale.hourPx,
