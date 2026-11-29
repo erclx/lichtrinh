@@ -22,7 +22,7 @@ afterEach(() => {
 })
 
 describe('SettingsPage', () => {
-  it('opens on a card naming the person, their username, role, and chat', async () => {
+  it('opens on a card naming the person, their username, and role in words', async () => {
     fakeApi({
       'GET /auth/me': () =>
         json(
@@ -39,9 +39,8 @@ describe('SettingsPage', () => {
 
     const main = await screen.findByRole('main')
     expect(await within(main).findByText('Du khách')).toBeVisible()
-    expect(
-      screen.getByText('Username: traveler · Family · can chat'),
-    ).toBeVisible()
+    expect(screen.getByText('Username: traveler · Family')).toBeVisible()
+    expect(screen.queryByText(/can chat/)).not.toBeInTheDocument()
   })
 
   it('drops the username from the card offline', async () => {
@@ -98,84 +97,84 @@ describe('SettingsPage', () => {
     ).toBeInTheDocument()
   })
 
-  it.each(['member', 'admin'] as const)(
-    'gives the %s the Add to home screen row',
-    async (role) => {
-      fakeApi({ 'GET /auth/me': () => json(aUser({ role })) })
+  describe('groups', () => {
+    function stubDesktop(desktop: boolean) {
+      vi.stubGlobal('matchMedia', (query: string) => ({
+        matches: desktop && query === '(min-width: 1024px)',
+        addEventListener: () => undefined,
+        removeEventListener: () => undefined,
+      }))
+    }
+
+    it('holds language, appearance, and install under Preferences', async () => {
+      fakeApi({ 'GET /auth/me': () => json(aUser()) })
 
       renderSettings()
+      const group = await screen.findByRole('region', { name: 'Preferences' })
+
+      expect(within(group).getByText('Language')).toBeVisible()
+      expect(
+        within(group).getByRole('group', { name: 'Appearance' }),
+      ).toBeVisible()
+      expect(
+        within(group).getByRole('link', { name: 'Add to home screen' }),
+      ).toHaveAttribute('href', '/settings/install')
+    })
+
+    it('gives the admin an Admin group below 1024 wide', async () => {
+      stubDesktop(false)
+      fakeApi({ 'GET /auth/me': () => json(aUser({ role: 'admin' })) })
+
+      renderSettings()
+      const main = await screen.findByRole('main')
+      const group = await within(main).findByRole('region', { name: 'Admin' })
 
       expect(
-        await screen.findByRole('link', { name: 'Add to home screen' }),
-      ).toHaveAttribute('href', '/settings/install')
-    },
-  )
+        within(group)
+          .getAllByRole('link')
+          .map((link) => link.getAttribute('href')),
+      ).toEqual(['/admin/accounts', '/admin/rates', '/admin/assistant'])
+    })
 
-  it('shows a member no Manage accounts row', async () => {
-    fakeApi({ 'GET /auth/me': () => json(aUser({ role: 'member' })) })
+    it('leaves the Admin group to the sidebar from 1024 wide', async () => {
+      stubDesktop(true)
+      fakeApi({ 'GET /auth/me': () => json(aUser({ role: 'admin' })) })
 
-    renderSettings()
-    await screen.findByRole('heading', { name: 'Settings' })
+      renderSettings()
+      await screen.findByRole('region', { name: 'Preferences' })
 
-    expect(
-      screen.queryByRole('link', { name: 'Manage accounts' }),
-    ).not.toBeInTheDocument()
-  })
+      expect(
+        screen.queryByRole('region', { name: 'Admin' }),
+      ).not.toBeInTheDocument()
+    })
 
-  it('gives the admin the Manage accounts row', async () => {
-    fakeApi({ 'GET /auth/me': () => json(aUser({ role: 'admin' })) })
+    it('gives a member no Admin group', async () => {
+      stubDesktop(false)
+      fakeApi({ 'GET /auth/me': () => json(aUser({ role: 'member' })) })
 
-    renderSettings()
+      renderSettings()
+      await screen.findByRole('region', { name: 'Preferences' })
 
-    expect(
-      await screen.findByRole('link', { name: 'Manage accounts' }),
-    ).toHaveAttribute('href', '/admin/accounts')
-  })
+      expect(
+        screen.queryByRole('region', { name: 'Admin' }),
+      ).not.toBeInTheDocument()
+    })
 
-  it('gives the admin the Exchange rates row', async () => {
-    fakeApi({ 'GET /auth/me': () => json(aUser({ role: 'admin' })) })
+    it('puts Sign out last, outside every group', async () => {
+      stubDesktop(false)
+      fakeApi({ 'GET /auth/me': () => json(aUser({ role: 'admin' })) })
 
-    renderSettings()
+      renderSettings()
+      const main = await screen.findByRole('main')
+      const admin = await within(main).findByRole('region', { name: 'Admin' })
+      const signOut = within(main).getByRole('button', { name: 'Sign out' })
 
-    expect(
-      await within(await screen.findByRole('main')).findByRole('link', {
-        name: 'Exchange rates',
-      }),
-    ).toHaveAttribute('href', '/admin/rates')
-  })
-
-  it('shows a member no Exchange rates row', async () => {
-    fakeApi({ 'GET /auth/me': () => json(aUser({ role: 'member' })) })
-
-    renderSettings()
-    await screen.findByRole('heading', { name: 'Settings' })
-
-    expect(
-      screen.queryByRole('link', { name: 'Exchange rates' }),
-    ).not.toBeInTheDocument()
-  })
-
-  it('gives the admin the Assistant row', async () => {
-    fakeApi({ 'GET /auth/me': () => json(aUser({ role: 'admin' })) })
-
-    renderSettings()
-
-    expect(
-      await within(await screen.findByRole('main')).findByRole('link', {
-        name: 'Assistant',
-      }),
-    ).toHaveAttribute('href', '/admin/assistant')
-  })
-
-  it('shows a member no Assistant row', async () => {
-    fakeApi({ 'GET /auth/me': () => json(aUser({ role: 'member' })) })
-
-    renderSettings()
-    await screen.findByRole('heading', { name: 'Settings' })
-
-    expect(
-      screen.queryByRole('link', { name: 'Assistant' }),
-    ).not.toBeInTheDocument()
+      expect(
+        admin.compareDocumentPosition(signOut) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy()
+      expect(admin).not.toContainElement(signOut)
+    })
   })
 
   it('saves a language press to the account', async () => {
