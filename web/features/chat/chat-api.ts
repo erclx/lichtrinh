@@ -1,5 +1,5 @@
 import { assistantStatus } from '@shared/assistant.ts'
-import { chatList, chatRead, chatThread } from '@shared/chats.ts'
+import { type Chat, chatList, chatRead, chatThread } from '@shared/chats.ts'
 import { contactSettings } from '@shared/settings.ts'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
@@ -27,11 +27,14 @@ export async function listChats() {
   return chats.toSorted((a, b) => b.updatedAt.localeCompare(a.updatedAt))
 }
 
-/** Takes the id from the caller, so a retry after a lost answer adds no second. */
-export async function createChat(id: string) {
+/**
+ * Takes the id from the caller, so a retry after a lost answer adds no
+ * second, and binds the chat to `tripId`, else to the trip the API picks.
+ */
+export async function createChat(id: string, tripId?: string) {
   const { chat } = await apiFetch('/chats', {
     method: 'POST',
-    body: { id },
+    body: tripId === undefined ? { id } : { id, tripId },
     schema: chatRead,
   })
   return chat
@@ -83,13 +86,14 @@ export function useThread(id: string, unsavedSend: string | null = null) {
 
 /**
  * Starts a chat under an id kept until it lands, so a press retried after
- * a lost answer reaches the chat the first press made.
+ * a lost answer reaches the chat the first press made. It binds to the trip
+ * passed, else to the one the API picks.
  */
 export function useStartChat() {
   const client = useQueryClient()
   const [id, setId] = useState(() => crypto.randomUUID())
   return useMutation({
-    mutationFn: () => createChat(id),
+    mutationFn: (tripId?: string) => createChat(id, tripId),
     onSuccess: () => {
       setId(crypto.randomUUID())
       void client.invalidateQueries({ queryKey: chatKeys.list() })
@@ -98,18 +102,32 @@ export function useStartChat() {
 }
 
 /**
- * The chat the Talk bar and the dock open: the most recent one, or a new
- * one when the account has none, per the plan's first question.
+ * The chat a list opens for the trip in view: its most recent one, else the
+ * most recent of all when no trip is in view, else null to start one.
  */
-export function useOpenLatestChat() {
+export function chatForTrip(
+  chats: Chat[],
+  tripId: string | undefined,
+): Chat | null {
+  if (tripId === undefined) return chats[0] ?? null
+  return chats.find((chat) => chat.tripId === tripId) ?? null
+}
+
+/**
+ * The chat the docked field opens on a phone: the trip in view's most recent
+ * one, or a new one bound to that trip when it has none.
+ */
+export function useOpenChat() {
   const client = useQueryClient()
   const start = useStartChat()
-  const open = async (): Promise<string> => {
-    const [latest] = await client.fetchQuery({
+  const open = async (tripId: string | undefined): Promise<string> => {
+    const chats = await client.fetchQuery({
       queryKey: chatKeys.list(),
       queryFn: listChats,
     })
-    return latest?.id ?? (await start.mutateAsync()).id
+    return (
+      chatForTrip(chats, tripId)?.id ?? (await start.mutateAsync(tripId)).id
+    )
   }
   return { open, start }
 }

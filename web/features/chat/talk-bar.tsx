@@ -2,15 +2,16 @@ import { useQuery } from '@tanstack/react-query'
 import { MicIcon } from 'lucide-react'
 import { type Ref, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useNavigate } from 'react-router'
+import { useLocation, useNavigate } from 'react-router'
 
 import {
   chatKeys,
   readStatus,
   useContact,
-  useOpenLatestChat,
+  useOpenChat,
 } from '@/features/chat/chat-api'
 import { StartFailed } from '@/features/chat/start-failed'
+import { useTripInView } from '@/features/chat/trip-in-view'
 import { requestListen } from '@/features/chat/voice/listen-request'
 import { useMediaQuery } from '@/hooks/use-media-query'
 import { cn } from '@/lib/utils'
@@ -31,8 +32,9 @@ const focusRing =
   'outline-none focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-offset-2 focus-visible:ring-offset-background'
 
 /**
- * The slim field docked at the page's foot that opens the assistant: the
- * chat's page on a phone, and the sheet or the dock from 480 wide. Its mic
+ * The slim field docked at the page's foot that opens the assistant on the
+ * trip in view: the chat's page on a phone, and the sheet or the dock from
+ * 480 wide. Its mic
  * opens the chat already listening. With the assistant off it gives way to a
  * card saying so and whom to ask, and with no connection it waits.
  */
@@ -44,7 +46,9 @@ export function DockedField({
   const { t } = useTranslation()
   const navigate = useNavigate()
   const roomy = useMediaQuery('(min-width: 480px)')
-  const { open } = useOpenLatestChat()
+  const { open } = useOpenChat()
+  const tripId = useTripInView()
+  const { pathname, search } = useLocation()
   const [error, setError] = useState<unknown>(null)
   const [opening, setOpening] = useState(false)
   const online = useOnline()
@@ -69,8 +73,11 @@ export function DockedField({
     setError(null)
     setOpening(true)
     try {
-      const chatId = await open()
-      await navigate(`/chats/${encodeURIComponent(chatId)}`)
+      const chatId = await open(tripId)
+      // The chat's close returns here, a reload on the thread included.
+      await navigate(`/chats/${encodeURIComponent(chatId)}`, {
+        state: { from: `${pathname}${search}` },
+      })
     } catch (caught) {
       setError(caught)
     } finally {

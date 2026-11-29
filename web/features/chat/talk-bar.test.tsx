@@ -10,35 +10,35 @@ import { DockedField } from '@/features/chat/talk-bar'
 import { takeListenRequest } from '@/features/chat/voice/listen-request'
 import { applyLanguage } from '@/i18n/setup'
 import { OfflineCard } from '@/offline/offline-card'
+import { aTrip } from '@/test/calendar'
 import { aChat } from '@/test/chat'
 import { fakeApi, json } from '@/test/fake-api'
 
 /** Wide enough for the sheet, or a phone, which opens the chat's page. */
-function renderBar({ roomy = false } = {}) {
+function renderBar({ roomy = false, at = '/' } = {}) {
   vi.stubGlobal('matchMedia', () => ({
     matches: roomy,
     addEventListener: () => undefined,
     removeEventListener: () => undefined,
   }))
   const onOpenPanel = vi.fn()
+  const page = (
+    <>
+      <OfflineCard />
+      <DockedField
+        onOpenPanel={onOpenPanel}
+        fieldRef={createRef<HTMLButtonElement>()}
+        admin={false}
+      />
+    </>
+  )
   const router = createMemoryRouter(
     [
-      {
-        path: '/',
-        element: (
-          <>
-            <OfflineCard />
-            <DockedField
-              onOpenPanel={onOpenPanel}
-              fieldRef={createRef<HTMLButtonElement>()}
-              admin={false}
-            />
-          </>
-        ),
-      },
+      { path: '/', element: page },
+      { path: '/trips/:tripId', element: page },
       { path: '/chats/:chatId', element: null },
     ],
-    { initialEntries: ['/'] },
+    { initialEntries: [at] },
   )
   render(
     <QueryClientProvider client={new QueryClient()}>
@@ -80,6 +80,55 @@ describe('DockedField', () => {
     await vi.waitFor(() =>
       expect(router.state.location.pathname).toBe('/chats/chat-today'),
     )
+  })
+
+  it("opens the trip in view's chat on a phone, not the latest other one", async () => {
+    const user = userEvent.setup()
+    fakeApi({
+      'GET /trips': () =>
+        json({ trips: [aTrip(), aTrip({ id: 'trip-hills' })] }),
+      'GET /chats': () =>
+        json({
+          chats: [
+            aChat({ id: 'river-newest', updatedAt: '2031-05-15T03:00:00Z' }),
+            aChat({
+              id: 'hills-older',
+              tripId: 'trip-hills',
+              updatedAt: '2031-05-14T03:00:00Z',
+            }),
+          ],
+        }),
+    })
+    const { router } = renderBar({ at: '/trips/trip-hills' })
+
+    await user.click(screen.getByRole('button', { name: field }))
+
+    await vi.waitFor(() =>
+      expect(router.state.location.pathname).toBe('/chats/hills-older'),
+    )
+    expect(router.state.location.state).toEqual({ from: '/trips/trip-hills' })
+  })
+
+  it('starts a chat bound to the trip in view when it has none', async () => {
+    const user = userEvent.setup()
+    const { requests } = fakeApi({
+      'GET /trips': () =>
+        json({ trips: [aTrip(), aTrip({ id: 'trip-hills' })] }),
+      'GET /chats': () => json({ chats: [aChat()] }),
+      'POST /chats': () =>
+        json({ chat: aChat({ id: 'hills-new', tripId: 'trip-hills' }) }, 201),
+    })
+    const { router } = renderBar({ at: '/trips/trip-hills' })
+
+    await user.click(screen.getByRole('button', { name: field }))
+
+    await vi.waitFor(() =>
+      expect(router.state.location.pathname).toBe('/chats/hills-new'),
+    )
+    expect(requests.find(({ method }) => method === 'POST')?.body).toEqual({
+      id: expect.any(String),
+      tripId: 'trip-hills',
+    })
   })
 
   it('opens the sheet where there is room for it', async () => {
@@ -205,7 +254,10 @@ describe('DockedField', () => {
 
       expect(onOpenPanel).not.toHaveBeenCalled()
       expect(router.state.location.pathname).toBe('/')
-      expect(requests).toEqual([])
+      // The trips still load, for the trip in view, and no chat is asked for.
+      expect(requests.filter(({ path }) => path.startsWith('/chats'))).toEqual(
+        [],
+      )
     })
   })
 })
