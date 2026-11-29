@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.0.12](https://github.com/erclx/lichtrinh/compare/v0.0.11...v0.0.12) (2026-11-29)
+
+
+### Features
+
+* **chat:** dock a slim assistant field and tidy the chats list ([#77](https://github.com/erclx/lichtrinh/issues/77)) ([4354a3f](https://github.com/erclx/lichtrinh/commit/4354a3f9a02702888603dc679decceb3de554d97))
+* **forms:** show errors in red and let the entry form move the day ([#75](https://github.com/erclx/lichtrinh/issues/75)) ([5e839e8](https://github.com/erclx/lichtrinh/commit/5e839e8ada9c912facfce8ec11282b3842a6d42d))
+* **shell:** give every page one title row, a width, and pointer sizing ([#73](https://github.com/erclx/lichtrinh/issues/73)) ([ee0931c](https://github.com/erclx/lichtrinh/commit/ee0931c1f1c2ca07416a27d66a0f750821074719))
+* **today:** pick a day in place and mark trips one way on the calendar ([#76](https://github.com/erclx/lichtrinh/issues/76)) ([e81ff86](https://github.com/erclx/lichtrinh/commit/e81ff863f6ee15543b51c5b0c2e51348bee5c828))
+
 ## [0.0.11](https://github.com/erclx/lichtrinh/compare/v0.0.10...v0.0.11) (2026-11-29)
 
 
