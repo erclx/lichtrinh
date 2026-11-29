@@ -3,6 +3,7 @@ import { changePage } from '@shared/changes.ts'
 import { chatList, chatRead } from '@shared/chats.ts'
 import { entryList, entryWrite } from '@shared/entries.ts'
 import { apiError } from '@shared/errors.ts'
+import { TUTORIAL_STEPS, tutorialState } from '@shared/practice.ts'
 import { nowInZone } from '@shared/trip-time.ts'
 import { tripList, tripWithEntries } from '@shared/trips.ts'
 import { env } from 'cloudflare:workers'
@@ -325,6 +326,70 @@ describe('POST /api/practice/reset', () => {
     const after = await readPractice(traveler.owner.cookie)
     expect(after.trip.id).toBe(traveler.trip.id)
     expect(after.entries).toHaveLength(3)
+  })
+})
+
+async function readStep(cookie: string) {
+  const res = await get('practice/tutorial', cookie)
+  return tutorialState.parse(await res.json()).step
+}
+
+describe('the tutorial step', () => {
+  it('reads null before the tutorial ever opened', async () => {
+    const { cookie } = await signedIn()
+
+    expect(await readStep(cookie)).toBeNull()
+  })
+
+  it('keeps the step written on the account', async () => {
+    const { cookie } = await signedIn()
+
+    const res = await send(cookie, 'PATCH', 'practice/tutorial', { step: 2 })
+
+    expect(tutorialState.parse(await res.json())).toEqual({ step: 2 })
+    expect(await readStep(cookie)).toBe(2)
+  })
+
+  it('starts over from 0 after finishing', async () => {
+    const { cookie } = await signedIn()
+    await send(cookie, 'PATCH', 'practice/tutorial', { step: TUTORIAL_STEPS })
+
+    await send(cookie, 'PATCH', 'practice/tutorial', { step: 0 })
+
+    expect(await readStep(cookie)).toBe(0)
+  })
+
+  it('refuses a step past the last', async () => {
+    const { cookie } = await signedIn()
+
+    const res = await send(cookie, 'PATCH', 'practice/tutorial', {
+      step: TUTORIAL_STEPS + 1,
+    })
+
+    expect(res.status).toBe(400)
+    expect(await readStep(cookie)).toBeNull()
+  })
+
+  it('refuses a body naming another account', async () => {
+    const { cookie } = await signedIn()
+    const family = await signedIn()
+
+    const res = await send(cookie, 'PATCH', 'practice/tutorial', {
+      step: 1,
+      userId: family.user.id,
+    })
+
+    expect(res.status).toBe(400)
+    expect(await readStep(family.cookie)).toBeNull()
+  })
+
+  it('writes one account alone', async () => {
+    const traveler = await signedIn()
+    const family = await signedIn()
+
+    await send(traveler.cookie, 'PATCH', 'practice/tutorial', { step: 3 })
+
+    expect(await readStep(family.cookie)).toBeNull()
   })
 })
 
