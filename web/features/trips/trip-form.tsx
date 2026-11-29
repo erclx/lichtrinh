@@ -73,6 +73,22 @@ function fieldOfRefusal(error: unknown): FieldErrors | null {
   return null
 }
 
+type TripFields = Pick<
+  Trip,
+  'name' | 'startsOn' | 'endsOn' | 'timeZone' | 'currency' | 'homeCurrency'
+>
+
+// Only what this person changed, so a save after a conflict keeps the
+// fields someone else changed in the meantime.
+function changedFields(request: TripFields, opened: Trip): Partial<TripFields> {
+  const keys = Object.keys(request) as (keyof TripFields)[]
+  return Object.fromEntries(
+    keys
+      .filter((key) => request[key] !== opened[key])
+      .map((key) => [key, request[key]]),
+  )
+}
+
 /** The New trip form, and the same fields filled in to edit a trip. */
 export function TripForm({ editing, footer }: TripFormProps) {
   const { t } = useTranslation()
@@ -84,7 +100,8 @@ export function TripForm({ editing, footer }: TripFormProps) {
   const create = useCreateTrip()
   const update = useUpdateTrip()
   const save = editing === undefined ? create : update
-  const original = editing?.trip
+  // The trip as the form opened on it, which a save compares against.
+  const [original] = useState(() => editing?.trip)
   // Kept for the form's life, so a retry after a lost answer reuses it.
   const [id] = useState(() => crypto.randomUUID())
   const [name, setName] = useState(original?.name ?? '')
@@ -103,6 +120,8 @@ export function TripForm({ editing, footer }: TripFormProps) {
   )
   const [errors, setErrors] = useState<FieldErrors>({})
   const [warning, setWarning] = useState(false)
+  // The zone the warning was accepted for, so a later pick warns again.
+  const [acceptedZone, setAcceptedZone] = useState<string | null>(null)
   // A new object per refused submit, so the same refusal twice still moves focus.
   const [refused, setRefused] = useState<object | null>(null)
   const formRef = useRef<HTMLFormElement>(null)
@@ -163,9 +182,17 @@ export function TripForm({ editing, footer }: TripFormProps) {
       )
       return
     }
+    const changed =
+      original === undefined ? request : changedFields(request, original)
+    if (Object.keys(changed).length === 0) {
+      void navigate(`/trips/${encodeURIComponent(editing.trip.id)}`, {
+        replace: true,
+      })
+      return
+    }
     // The latest read's version, so a retry after a conflict saves.
     update.mutate(
-      { id: editing.trip.id, version: editing.trip.version, ...request },
+      { id: editing.trip.id, version: editing.trip.version, ...changed },
       {
         onSuccess: ({ trip, changeId }) => {
           offerUndo(t('undo.saved', { title: trip.name }), changeId)
@@ -178,7 +205,7 @@ export function TripForm({ editing, footer }: TripFormProps) {
     )
   }
 
-  function onSubmit(event?: FormEvent, confirmed = false) {
+  function onSubmit(event?: FormEvent, accepted = acceptedZone) {
     event?.preventDefault()
     if (save.isPending) return
     const trimmed = name.trim()
@@ -192,7 +219,7 @@ export function TripForm({ editing, footer }: TripFormProps) {
       setRefused({})
       return
     }
-    if (rezones && !confirmed) {
+    if (rezones && accepted !== zone) {
       update.reset()
       setWarning(true)
       return
@@ -376,7 +403,7 @@ export function TripForm({ editing, footer }: TripFormProps) {
           <SaveError
             ref={saveErrorRef}
             message={saveFailure}
-            onRetry={() => onSubmit(undefined, true)}
+            onRetry={() => onSubmit()}
           />
         )}
 
@@ -395,7 +422,10 @@ export function TripForm({ editing, footer }: TripFormProps) {
         pending={t('trips.saving')}
         isPending={update.isPending}
         error={null}
-        onConfirm={() => onSubmit(undefined, true)}
+        onConfirm={() => {
+          setAcceptedZone(zone)
+          onSubmit(undefined, zone)
+        }}
         onClose={() => setWarning(false)}
       />
     </>

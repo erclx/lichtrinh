@@ -260,8 +260,104 @@ describe('editing a trip', () => {
       await screen.findByRole('button', { name: 'Undo' }),
     ).toBeInTheDocument()
     expect(api.requests.find(({ method }) => method === 'PATCH')?.body).toEqual(
-      expect.objectContaining({ version: 1, name: 'Trip to Hồ Bạc' }),
+      { version: 1, name: 'Trip to Hồ Bạc' },
     )
+  })
+
+  it('saves again after a conflict with only this person’s edits, at the new version', async () => {
+    let answered = false
+    const moved = { ...trip, version: 2, endsOn: '2031-05-21' }
+    const api = fakeApi({
+      'GET /auth/me': () => json(aUser()),
+      'GET /trips': () => json({ trips: [trip] }),
+      'GET /trips/trip-river': () =>
+        json({ trip: answered ? moved : trip, entries: [market, lunch] }),
+      'PATCH /trips/trip-river': ({ body }) => {
+        if (!answered) {
+          answered = true
+          return failure('edit_conflict', 409)
+        }
+        return json({
+          trip: { ...moved, ...(body as object), version: 3 },
+          changeId: 'c-edit',
+        })
+      },
+    })
+    const user = userEvent.setup()
+    renderRoute('/trips/trip-river/edit')
+    const name = await screen.findByLabelText('Trip name')
+    await user.clear(name)
+    await user.type(name, 'Trip to Hồ Bạc')
+    await user.click(screen.getByRole('button', { name: 'Save trip' }))
+
+    await user.click(
+      await screen.findByRole('button', { name: 'Try saving again' }),
+    )
+
+    await screen.findByRole('button', { name: 'Undo' })
+    expect(
+      api.requests.filter(({ method }) => method === 'PATCH').at(-1)?.body,
+    ).toEqual({ version: 2, name: 'Trip to Hồ Bạc' })
+  })
+
+  it('warns again on Retry when the zone changed after a failed save', async () => {
+    const api = editRoutes(offline)
+    const user = userEvent.setup()
+    renderRoute('/trips/trip-river/edit')
+    const name = await screen.findByLabelText('Trip name')
+    await user.type(name, '!')
+    await user.click(screen.getByRole('button', { name: 'Save trip' }))
+    await screen.findByText('Not saved yet')
+
+    await user.click(
+      screen.getByRole('button', { name: /^Destination time zone/ }),
+    )
+    const zones = await screen.findByRole('dialog', {
+      name: 'Destination time zone',
+    })
+    await user.type(within(zones).getByRole('searchbox'), 'Tokyo')
+    await user.click(within(zones).getByRole('radio', { name: /Tokyo/ }))
+    await user.click(screen.getByRole('button', { name: 'Try saving again' }))
+
+    expect(await screen.findByRole('alertdialog')).toHaveTextContent(
+      'keep their clock times',
+    )
+    expect(
+      api.requests.filter(({ method }) => method === 'PATCH'),
+    ).toHaveLength(1)
+  })
+
+  it('deletes at the new version on a second try after a conflict', async () => {
+    let refused = false
+    const api = fakeApi({
+      'GET /auth/me': () => json(aUser()),
+      'GET /trips': () => json({ trips: [trip] }),
+      'GET /trips/trip-river': () =>
+        json({
+          trip: refused ? { ...trip, version: 2 } : trip,
+          entries: [market, lunch],
+        }),
+      'DELETE /trips/trip-river': () => {
+        if (refused) return json({ changeId: 'c-delete' })
+        refused = true
+        return failure('edit_conflict', 409)
+      },
+    })
+    const user = userEvent.setup()
+    renderRoute('/trips/trip-river/edit')
+    await user.click(
+      await screen.findByRole('button', { name: 'Delete this trip' }),
+    )
+    const confirm = await screen.findByRole('alertdialog')
+    await user.click(within(confirm).getByRole('button', { name: 'Delete' }))
+    await within(confirm).findByRole('alert')
+
+    await user.click(within(confirm).getByRole('button', { name: 'Delete' }))
+
+    await screen.findByRole('button', { name: 'Undo' })
+    expect(
+      api.requests.filter(({ method }) => method === 'DELETE').at(-1)?.body,
+    ).toEqual({ version: 2 })
   })
 
   it('shows the refusal under the dates when they would strand entries', async () => {

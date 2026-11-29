@@ -61,6 +61,11 @@ export function useDeleteTrip() {
     mutationFn: ({ id, version }: { id: string; version: number }) =>
       deleteTrip(id, version),
     onSuccess: (_removed, { id }) => refresh(calendarKeys.trip(id)),
+    onError: (error) => {
+      if (error instanceof ApiFailure && error.code === 'edit_conflict') {
+        refresh()
+      }
+    },
   })
 }
 
