@@ -84,7 +84,7 @@ describe('RatesPage', () => {
     renderRoute('/admin/rates')
 
     await user.click(
-      await screen.findByRole('button', { name: 'Swap to 1 VND first' }),
+      await screen.findByRole('button', { name: 'Swap to 1 VND =' }),
     )
     await user.type(
       screen.getByRole('textbox', { name: 'How many USD one VND buys' }),
@@ -145,8 +145,8 @@ describe('RatesPage', () => {
 
     expect(
       await screen.findByRole('textbox', { name: 'How many VND one USD buys' }),
-    ).toHaveValue('25500')
-    expect(screen.getByText('Set on 5/1/2031')).toBeInTheDocument()
+    ).toHaveValue('25,500')
+    expect(screen.getByText('Set on May 1, 2031')).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Clear' }))
 
@@ -156,6 +156,36 @@ describe('RatesPage', () => {
       path: '/admin/rates/USD/VND',
       body: undefined,
     })
+  })
+
+  it('groups a saved rate as every money figure is', async () => {
+    const user = userEvent.setup()
+    serve([], { 'PUT /admin/rates/USD/VND': () => json(storedUsd) })
+    renderRoute('/admin/rates')
+    const field = await screen.findByRole('textbox', {
+      name: 'How many VND one USD buys',
+    })
+
+    await user.type(field, '25500')
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+
+    await screen.findByText('Rate saved.')
+    expect(field).toHaveValue('25,500')
+  })
+
+  it('writes the stored rate and its date in Vietnamese marks and words', async () => {
+    await applyLanguage('vi')
+    serve([storedUsd])
+
+    renderRoute('/admin/rates')
+
+    expect(
+      await screen.findByRole('textbox', { name: 'Số VND đổi được 1 USD' }),
+    ).toHaveValue('25.500')
+    expect(screen.getByText('Đặt ngày 1 tháng 5, 2031')).toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: 'Đổi chiều 1 VND =' }),
+    ).toBeInTheDocument()
   })
 
   it('lists no pair for a trip priced in its home currency', async () => {

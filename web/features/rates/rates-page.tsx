@@ -82,9 +82,25 @@ function parseRate(text: string, language: Language) {
   return parsed.success ? parsed.data : null
 }
 
-/** A stored rate written the way the field takes it, digit for digit. */
+/**
+ * A stored rate written the way the field takes it, digit for digit, with
+ * its whole part grouped as every money figure is, such as `25.500`.
+ */
 function rateText(value: string, language: Language) {
-  return value.replace('.', marks(language).decimal)
+  const [whole = '0', fraction] = value.split('.')
+  const grouped = new Intl.NumberFormat(language).format(BigInt(whole))
+  return fraction === undefined
+    ? grouped
+    : `${grouped}${marks(language).decimal}${fraction}`
+}
+
+/** The day a rate was set, written out as the rest of the app writes it. */
+function setOnText(updatedAt: string, language: Language) {
+  return new Intl.DateTimeFormat(language, {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  }).format(new Date(updatedAt))
 }
 
 function failureKey(error: unknown) {
@@ -195,7 +211,8 @@ function RateForm({ opens, stored }: { opens: Pair; stored?: Rate }) {
       return
     }
     try {
-      await setRate.mutateAsync({ ...pair, rate: value })
+      const saved = await setRate.mutateAsync({ ...pair, rate: value })
+      setText(rateText(saved.rate, language))
       setOutcome({ kind: 'saved', message: t('rates.saved') })
     } catch (error) {
       if (error instanceof ApiFailure && error.code === 'validation_failed') {
@@ -266,13 +283,7 @@ function RateForm({ opens, stored }: { opens: Pair; stored?: Rate }) {
       <p id={statusId} className="text-sm text-muted-foreground">
         {shown === undefined
           ? t('rates.notSet')
-          : t('rates.setOn', {
-              date: new Intl.DateTimeFormat(language, {
-                day: 'numeric',
-                month: 'numeric',
-                year: 'numeric',
-              }).format(new Date(shown.updatedAt)),
-            })}
+          : t('rates.setOn', { date: setOnText(shown.updatedAt, language) })}
       </p>
       <div className="flex flex-wrap gap-2">
         <Button type="submit" aria-busy={setRate.isPending}>
@@ -288,14 +299,9 @@ function RateForm({ opens, stored }: { opens: Pair; stored?: Rate }) {
             {t(clearRate.isPending ? 'rates.clearing' : 'rates.clear')}
           </Button>
         )}
-        <Button
-          type="button"
-          variant="outline"
-          onClick={swap}
-          aria-label={t('rates.swap', { currency: pair.to })}
-          className="size-target ml-auto shrink-0 px-0"
-        >
+        <Button type="button" variant="outline" onClick={swap}>
           <ArrowLeftRight aria-hidden="true" />
+          {t('rates.swap', { currency: pair.to })}
         </Button>
       </div>
       {outcome !== null && (
