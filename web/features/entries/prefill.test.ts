@@ -29,4 +29,27 @@ describe('prefillFor', () => {
 
     expect(prefillFor(entries).startTime).toBe('23:00')
   })
+
+  it('takes an asked start and length over the free hour', () => {
+    const entries = [anEntry({ startTime: '13:00', endTime: '15:00' })]
+
+    expect(prefillFor(entries, { startTime: '16:15', minutes: 90 })).toEqual({
+      startTime: '16:15',
+      minutes: 90,
+    })
+  })
+
+  it('keeps the free hour when only a length is asked', () => {
+    expect(prefillFor([], { minutes: 45 })).toEqual({
+      startTime: '09:00',
+      minutes: 45,
+    })
+  })
+
+  it('keeps the hour length when only a start is asked', () => {
+    expect(prefillFor([], { startTime: '07:30' })).toEqual({
+      startTime: '07:30',
+      minutes: 60,
+    })
+  })
 })

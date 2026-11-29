@@ -98,7 +98,7 @@ describe('CalendarScreen', () => {
     const user = userEvent.setup()
     calendarApi({
       'from=2031-04-28&to=2031-06-01': [market],
-      'from=2031-05-12&to=2031-05-18': [market],
+      'from=2031-05-11&to=2031-05-18': [market],
     })
     const { router } = renderRoute('/calendar')
     await screen.findByRole('heading', { name: 'May 2031' })
@@ -109,6 +109,26 @@ describe('CalendarScreen', () => {
       await screen.findByRole('link', { name: 'Thursday, May 15, 1 entry' }),
     ).toHaveAttribute('href', '/calendar?view=day&date=2031-05-15')
     expect(router.state.location.search).toBe('?view=week&date=2031-05-15')
+  })
+
+  it('draws the week as hour columns from 768px', async () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: query === '(min-width: 768px)',
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    }))
+    calendarApi({ 'from=2031-05-11&to=2031-05-18': [market] })
+    renderRoute('/calendar?view=week&date=2031-05-15')
+
+    expect(
+      await screen.findByRole('link', { name: /^Flower market/ }),
+    ).toHaveAttribute('href', '/entries/entry-market')
+    expect(
+      screen.getByRole('link', { name: 'Thursday, May 15, 1 entry' }),
+    ).toHaveAttribute('href', '/calendar?view=day&date=2031-05-15')
+    expect(
+      screen.queryByRole('region', { name: /^Trip to Sông Mây/ }),
+    ).not.toBeInTheDocument()
   })
 
   it('hides two of three trips with their ticks, adding no Back step', async () => {
@@ -136,7 +156,7 @@ describe('CalendarScreen', () => {
   })
 
   it('keeps the view, the date, and the hidden trips after a reload', async () => {
-    calendarApi({ 'from=2031-05-19&to=2031-05-25': [] })
+    calendarApi({ 'from=2031-05-18&to=2031-05-25': [] })
     renderRoute('/calendar?view=week&date=2031-05-22&hide=trip-hill')
 
     expect(
@@ -245,12 +265,27 @@ describe('CalendarScreen', () => {
     )
   })
 
-  it('shows the day list of each trip on a day', async () => {
-    calendarApi({ 'from=2031-05-15&to=2031-05-15': [market] })
+  it('draws the day as an hour grid with a tail from the night before', async () => {
+    const train = anEntry({
+      id: 'entry-train',
+      title: 'Night train',
+      startsOn: '2031-05-14',
+      startTime: '22:00',
+      endsOn: '2031-05-15',
+      endTime: '01:00',
+    })
+    calendarApi({ 'from=2031-05-14&to=2031-05-15': [market, train] })
     renderRoute('/calendar?view=day&date=2031-05-15')
 
     expect(
-      await screen.findByRole('link', { name: /Flower market/ }),
+      await screen.findByRole('link', { name: /^Flower market/ }),
     ).toHaveAttribute('href', '/entries/entry-market')
+    expect(screen.getByRole('link', { name: /^Night train/ })).toHaveAttribute(
+      'href',
+      '/entries/entry-train',
+    )
+    expect(
+      screen.getByRole('link', { name: 'Add an entry at 14:00' }),
+    ).toBeInTheDocument()
   })
 })

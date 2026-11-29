@@ -1,15 +1,22 @@
 import { type Entry, firstFreeHour } from '@shared/entries.ts'
 
 export interface Prefill {
-  /** `HH:MM`, always one of the half-hour start times. */
+  /** `HH:MM`, on any minute. */
   startTime: string
   minutes: number
 }
 
 /**
- * Where a new entry on a day starts, for one hour. The start is the rule the
- * assistant's tool reads too, so a hand add and an assistant add agree.
+ * Where a new entry starts and how long it runs. An asked start or length wins,
+ * and otherwise it starts at the assistant tool's own rule for an hour, so a
+ * hand add and an assistant add agree.
  */
-export function prefillFor(dayEntries: Entry[]): Prefill {
-  return { startTime: firstFreeHour(dayEntries), minutes: 60 }
+export function prefillFor(
+  dayEntries: Entry[],
+  ask: Partial<Prefill> = {},
+): Prefill {
+  return {
+    startTime: ask.startTime ?? firstFreeHour(dayEntries),
+    minutes: ask.minutes ?? 60,
+  }
 }

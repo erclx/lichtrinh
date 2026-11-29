@@ -24,5 +24,9 @@ export const calendar = {
   noTripDay: 'No trip falls on this day.',
   showAll: 'Show all trips',
   openDay: 'Open {{trip}} on this day',
+  addTo: 'Add to {{trip}}',
+  addAt: 'Add an entry at {{time}}',
+  newSpan: 'New entry, {{from}}–{{to}}',
+  nowAt: 'Now, {{time}}',
   loadFailed: "Couldn't load the calendar.",
 } as const

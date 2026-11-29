@@ -97,6 +97,32 @@ describe('EntryForm', () => {
     )
   })
 
+  it('opens on the start and length the address asks for', async () => {
+    fakeApi({
+      'GET /auth/me': () => json(aUser()),
+      'GET /trips/trip-river': () => json({ trip: aTrip(), entries: [lunch] }),
+    })
+    renderRoute(`${addPath}&start=16:15&minutes=90`)
+
+    expect(
+      await screen.findByRole('button', { name: 'Starts 16:15' }),
+    ).toBeInTheDocument()
+    expect(screen.getByText('Ends at 17:45')).toBeInTheDocument()
+  })
+
+  it('falls back to the usual prefill on an address it cannot read', async () => {
+    fakeApi({
+      'GET /auth/me': () => json(aUser()),
+      'GET /trips/trip-river': () => json({ trip: aTrip(), entries: [lunch] }),
+    })
+    renderRoute(`${addPath}&start=25:00&minutes=0`)
+
+    expect(
+      await screen.findByRole('button', { name: 'Starts 14:00' }),
+    ).toBeInTheDocument()
+    expect(screen.getByText('Ends at 15:00')).toBeInTheDocument()
+  })
+
   it('refuses a missing title and keeps what was typed', async () => {
     const api = fakeApi({
       'GET /auth/me': () => json(aUser()),

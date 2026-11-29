@@ -2,11 +2,12 @@ import { Toggle } from '@base-ui/react/toggle'
 import { ToggleGroup } from '@base-ui/react/toggle-group'
 import { type EntryKind, entryKind } from '@shared/changes.ts'
 import type { Entry } from '@shared/entries.ts'
-import { localDate } from '@shared/trip-time.ts'
+import { clockTime, localDate } from '@shared/trip-time.ts'
 import type { Trip } from '@shared/trips.ts'
 import { type FormEvent, useEffect, useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate, useParams, useSearchParams } from 'react-router'
+import { z } from 'zod'
 
 import { useCreateEntry, useUpdateEntry } from '@/calendar-data/mutations'
 import { useEntry, useTrip } from '@/calendar-data/queries'
@@ -23,7 +24,7 @@ import { useOfferUndo } from '@/components/undo-context'
 import { costText, parseCost } from '@/features/entries/cost'
 import { LengthPicker } from '@/features/entries/length-picker'
 import { endFor, startTimes } from '@/features/entries/lengths'
-import { prefillFor } from '@/features/entries/prefill'
+import { type Prefill, prefillFor } from '@/features/entries/prefill'
 import { TimeWheel } from '@/features/entries/time-wheel'
 import { formatLongDate, formatTime } from '@/i18n/format'
 import { useLanguage } from '@/i18n/use-language'
@@ -72,6 +73,8 @@ interface EntryFormProps {
   initial?: Entry
   /** The day's entries, which the add prefill reads. */
   dayEntries: Entry[]
+  /** A start or length the address asked an add to open on. */
+  ask?: Partial<Prefill>
   /** Reads the entry again after a stale save, for its new version. */
   onReload?: () => Promise<Entry | undefined>
 }
@@ -85,6 +88,7 @@ export function EntryForm({
   date,
   initial,
   dayEntries,
+  ask,
   onReload,
 }: EntryFormProps) {
   const { t } = useTranslation()
@@ -94,7 +98,7 @@ export function EntryForm({
   const ids = useId()
   const create = useCreateEntry()
   const update = useUpdateEntry()
-  const [prefill] = useState(() => prefillFor(dayEntries))
+  const [prefill] = useState(() => prefillFor(dayEntries, ask))
   // Kept for the form's life, so a retry after a lost answer reuses it.
   const [id] = useState(() => initial?.id ?? crypto.randomUUID())
   const [version, setVersion] = useState(initial?.version ?? 1)
@@ -411,7 +415,23 @@ function Loading() {
   )
 }
 
-/** `/entries/new?trip=<id>&date=<YYYY-MM-DD>`, opened from a day's Add. */
+// A length from five minutes to a whole day, as a grid drag can make.
+const askedMinutes = z.coerce.number().int().min(5).max(1440)
+
+/** The start and length an address asks for, each dropped when it fails to parse. */
+function askOf(search: URLSearchParams): Partial<Prefill> {
+  const start = clockTime.safeParse(search.get('start'))
+  const minutes = askedMinutes.safeParse(search.get('minutes') ?? undefined)
+  return {
+    startTime: start.success ? start.data : undefined,
+    minutes: minutes.success ? minutes.data : undefined,
+  }
+}
+
+/**
+ * `/entries/new?trip=<id>&date=<YYYY-MM-DD>`, opened from a day's Add, with an
+ * optional `start=<HH:MM>` and `minutes=<5..1440>` from the calendar's grid.
+ */
 export function AddEntryPage() {
   const { t } = useTranslation()
   const [search] = useSearchParams()
@@ -453,6 +473,7 @@ export function AddEntryPage() {
       dayEntries={(query.data?.entries ?? []).filter(
         (entry) => entry.startsOn === date.data,
       )}
+      ask={askOf(search)}
     />
   )
 }
