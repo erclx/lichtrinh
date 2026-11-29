@@ -118,7 +118,9 @@ export function TripList() {
             data-layout={layout}
             className={cn(
               layout === 'grid'
-                ? 'grid gap-4 grid-cols-[repeat(auto-fill,minmax(min(100%,15rem),1fr))] lg:grid-cols-3'
+                ? // The column decides the count, three across the 1200px
+                  // grid width and two beside the chat dock or on a tablet.
+                  'grid grid-cols-[repeat(auto-fill,minmax(min(100%,20rem),1fr))] gap-4'
                 : 'flex flex-col gap-3',
             )}
           >
