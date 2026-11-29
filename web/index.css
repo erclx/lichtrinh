@@ -13,6 +13,7 @@
   --color-input: var(--input);
   --color-border: var(--border);
   --color-destructive: var(--destructive);
+  --color-err: var(--err);
   --color-accent-foreground: var(--accent-foreground);
   --color-accent: var(--accent);
   --color-muted-foreground: var(--muted-foreground);
@@ -99,6 +100,8 @@
   --accent: #ececf6;
   --accent-foreground: #1f1d33;
   --destructive: #1f1d33;
+  /* An error alone, on its message and the edge of the field at fault, holding 4.5:1 on the ground, the card, and the muted fill. */
+  --err: #c4243f;
   --border: #dcdcea;
   --input: #dcdcea;
   --ring: #1f1d33;
@@ -139,6 +142,7 @@
   --accent: #3a3a3c;
   --accent-foreground: #f5f5f7;
   --destructive: #f5f5f7;
+  --err: #ff8094;
   --border: #3a3a3c;
   --input: #3a3a3c;
   --ring: #f5f5f7;

@@ -109,6 +109,10 @@ interface PickerFieldProps {
   icon: ReactNode
   expanded: boolean
   onOpen: () => void
+  /** Draws the edge in the error color and names the field at fault. */
+  invalid?: boolean
+  /** The id of the message under the field, such as its error. */
+  describedBy?: string
   ref?: Ref<HTMLButtonElement>
 }
 
@@ -123,6 +127,8 @@ export function PickerField({
   icon,
   expanded,
   onOpen,
+  invalid = false,
+  describedBy,
   ref,
 }: PickerFieldProps) {
   const labelId = useId()
@@ -146,9 +152,11 @@ export function PickerField({
         aria-haspopup="dialog"
         aria-expanded={expanded}
         aria-labelledby={`${labelId} ${valueId}`}
+        aria-invalid={invalid || undefined}
+        aria-describedby={describedBy}
         onClick={onOpen}
         onKeyDown={onKeyDown}
-        className="flex h-target w-full min-w-0 items-center justify-between gap-2 rounded-lg border-2 border-input bg-card px-4 text-left text-base outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring aria-expanded:border-ring aria-expanded:ring-2 aria-expanded:ring-ring"
+        className="flex h-target w-full min-w-0 items-center justify-between gap-2 rounded-lg border-2 border-input bg-card px-4 text-left text-base outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring aria-expanded:border-ring aria-expanded:ring-2 aria-expanded:ring-ring aria-invalid:border-err"
       >
         <span
           id={valueId}
