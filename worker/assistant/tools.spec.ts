@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 
 import { app } from '../app.ts'
 import { entriesOfTrip, getEntry } from '../calendar/entries.ts'
+import { practiceTripOf } from '../calendar/trips.ts'
 import { createDb } from '../db/client.ts'
 import { changes } from '../db/schema.ts'
 import { json } from '../test/requests.ts'
@@ -27,6 +28,11 @@ async function turnOn(overrides: Parameters<typeof addTrip>[1] = {}) {
     at: new Date('2031-04-09T08:00:00Z'),
   })
   return { cookie, user, trip, context }
+}
+
+// Every trip a case here adds is shared, so any reader reaches its entries.
+function readEntry(id: string) {
+  return getEntry(db, id, 'invented-reader')
 }
 
 function addedId(outcome: ToolOutcome) {
@@ -107,7 +113,7 @@ describe('add_entry', () => {
     })
 
     const id = addedId(outcome)
-    expect((await getEntry(db, id))?.costMinor).toBe(1250)
+    expect((await readEntry(id))?.costMinor).toBe(1250)
     expect(outcome.result).toMatchObject({ entry: { cost: 12.5 } })
   })
 
@@ -121,7 +127,7 @@ describe('add_entry', () => {
       kind: 'food',
     })
 
-    expect((await getEntry(db, addedId(outcome)))?.kind).toBe('food')
+    expect((await readEntry(addedId(outcome)))?.kind).toBe('food')
     expect(outcome.result).toMatchObject({ entry: { kind: 'food' } })
   })
 
@@ -134,7 +140,7 @@ describe('add_entry', () => {
       start: '12:00',
     })
 
-    expect((await getEntry(db, addedId(outcome)))?.kind).toBeNull()
+    expect((await readEntry(addedId(outcome)))?.kind).toBeNull()
   })
 
   it('refuses a date outside the trip and writes nothing', async () => {
@@ -209,7 +215,7 @@ describe('move_entry', () => {
       end: '01:00',
     })
 
-    expect(await getEntry(db, entry.id)).toMatchObject({
+    expect(await readEntry(entry.id)).toMatchObject({
       startsOn: '2031-04-10',
       startTime: '22:00',
       endsOn: '2031-04-11',
@@ -233,7 +239,7 @@ describe('move_entry', () => {
     })
 
     expect(outcome.result).toMatchObject({ ok: false, error: 'edit_conflict' })
-    expect((await getEntry(db, entry.id))?.startTime).toBe('09:00')
+    expect((await readEntry(entry.id))?.startTime).toBe('09:00')
   })
 
   it('refuses an entry of another trip as not found', async () => {
@@ -247,7 +253,7 @@ describe('move_entry', () => {
     })
 
     expect(outcome.result).toMatchObject({ ok: false, error: 'not_found' })
-    expect((await getEntry(db, entry.id))?.startTime).toBe('09:00')
+    expect((await readEntry(entry.id))?.startTime).toBe('09:00')
   })
 })
 
@@ -262,7 +268,7 @@ describe('update_entry', () => {
       cost: null,
     })
 
-    expect(await getEntry(db, entry.id)).toMatchObject({
+    expect(await readEntry(entry.id)).toMatchObject({
       title: 'Invented Night Market',
       costMinor: null,
     })
@@ -281,7 +287,7 @@ describe('update_entry', () => {
       kind: 'transport',
     })
 
-    expect(await getEntry(db, entry.id)).toMatchObject({
+    expect(await readEntry(entry.id)).toMatchObject({
       title: 'Invented Ferry',
       kind: 'transport',
     })
@@ -296,7 +302,7 @@ describe('update_entry', () => {
       kind: null,
     })
 
-    expect((await getEntry(db, entry.id))?.kind).toBeNull()
+    expect((await readEntry(entry.id))?.kind).toBeNull()
   })
 })
 
@@ -309,7 +315,7 @@ describe('remove_entry', () => {
       entry_id: entry.id,
     })
 
-    expect(await getEntry(db, entry.id)).toBeUndefined()
+    expect(await readEntry(entry.id)).toBeUndefined()
     expect(outcome.step).toEqual({
       kind: 'remove',
       title: 'Invented Harbor Walk',
@@ -346,5 +352,29 @@ describe('a call outside the four tools', () => {
       error: 'invalid_arguments',
     })
     expect(await entriesOfTrip(db, trip.id)).toEqual([])
+  })
+})
+
+describe('a turn on a practice trip', () => {
+  it('writes nothing to another account practice trip', async () => {
+    const { user } = await signedIn({ canChat: true })
+    const traveler = await signedIn()
+    const practice = await practiceTripOf(db, traveler.user, new Date())
+    const before = await entriesOfTrip(db, practice.id)
+
+    const outcome = await runTool(
+      {
+        db,
+        ownerId: user.id,
+        tripId: practice.id,
+        versions: new Map(),
+        at: new Date(),
+      },
+      'add_entry',
+      { title: 'Invented Pier Lunch', date: practice.startsOn, start: '12:00' },
+    )
+
+    expect(outcome.result).toEqual({ ok: false, error: 'no_trip' })
+    expect(await entriesOfTrip(db, practice.id)).toEqual(before)
   })
 })

@@ -34,3 +34,4 @@ Holds the trip, entry, and history rules the routes call as `person` and the ass
 
 - Storage resets per spec file rather than per test, so a case that writes or rolls back hands its state to the next case in that file
 - Drizzle's D1 batch throws on a `db.run()` carrying parameters, so a guarded insert goes through `insertWhen()` in `worker/calendar/record.ts`, with `deferForeignKeys()` ahead of it
+- A trip with `practice_owner` set is one account's practice trip, so a new list read filters on `sharedTrip` and a read by id passes the caller to `liveTrip` or `getEntry`

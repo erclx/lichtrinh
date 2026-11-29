@@ -27,6 +27,7 @@ export const apiErrorCode = z.enum([
   'not_down',
   'notice_failed',
   'email_unconfirmed',
+  'practice_trip',
 ])
 export type ApiErrorCode = z.infer<typeof apiErrorCode>
 

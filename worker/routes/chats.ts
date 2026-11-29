@@ -90,7 +90,7 @@ export const chatRoutes = new Hono<AuthEnv>()
         return eventStream([replayOf(reply)])
       }
     }
-    const trip = await liveTrip(db, chat.tripId)
+    const trip = await liveTrip(db, chat.tripId, c.var.user.id)
     if (trip === undefined) return refuse(c, 'no_trip')
     const [entries, recent, model, rates] = await Promise.all([
       entriesOfTrip(db, trip.id),

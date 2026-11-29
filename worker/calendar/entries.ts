@@ -35,7 +35,7 @@ import {
   sameFields,
   stampedBy,
 } from './record.ts'
-import { liveTrip } from './trips.ts'
+import { liveTrip, reachableBy, sharedTrip } from './trips.ts'
 
 type EntryRow = typeof entries.$inferSelect
 
@@ -98,10 +98,12 @@ function readEntries(db: Db, where: SQL | undefined) {
     )
 }
 
+/** Live entries of shared trips starting in the range, no practice one. */
 export function listEntries(db: Db, range: EntryRange) {
   return readEntries(
     db,
     and(
+      sharedTrip,
       gte(entries.startsOn, range.from),
       lte(entries.startsOn, range.to),
       range.tripId === undefined ? undefined : eq(entries.tripId, range.tripId),
@@ -113,16 +115,21 @@ export function entriesOfTrip(db: Db, tripId: string) {
   return readEntries(db, eq(entries.tripId, tripId))
 }
 
+/** Every live entry of a shared trip, for the backup. */
 export function liveEntries(db: Db) {
-  return readEntries(db, undefined)
+  return readEntries(db, sharedTrip)
 }
 
-export async function getEntry(db: Db, id: string) {
-  const [entry] = await readEntries(db, eq(entries.id, id))
+/** The live entry on a trip `viewerId` may reach, or undefined. */
+export async function getEntry(db: Db, id: string, viewerId: string) {
+  const [entry] = await readEntries(
+    db,
+    and(eq(entries.id, id), reachableBy(viewerId)),
+  )
   return entry
 }
 
-async function liveEntry(db: Db, id: string) {
+async function liveEntry(db: Db, id: string, viewerId: string) {
   const found = await db
     .select({ row: entries })
     .from(entries)
@@ -132,6 +139,7 @@ async function liveEntry(db: Db, id: string) {
         eq(entries.id, id),
         isNull(entries.deletedAt),
         isNull(trips.deletedAt),
+        reachableBy(viewerId),
       ),
     )
     .get()
@@ -176,15 +184,15 @@ export function tripHolds(db: Db, tripId: string, startsOn: string) {
   )
 }
 
-async function whyRefused(db: Db, id: string, version: number) {
-  const row = await liveEntry(db, id)
+async function whyRefused(db: Db, actor: Actor, id: string, version: number) {
+  const row = await liveEntry(db, id, actor.userId)
   if (row === undefined) return refused('not_found')
   if (row.version !== version) return refused('edit_conflict')
   return refused('entries_outside_range')
 }
 
-async function written(db: Db, id: string, changeId: string) {
-  const entry = await getEntry(db, id)
+async function written(db: Db, actor: Actor, id: string, changeId: string) {
+  const entry = await getEntry(db, id, actor.userId)
   if (entry === undefined) throw new Error('A written entry did not read back')
   return { entry, changeId }
 }
@@ -195,7 +203,7 @@ export async function createEntry(
   request: z.output<typeof createEntryRequest>,
   at: Date,
 ): Promise<EntryWrite | Refused> {
-  const trip = await liveTrip(db, request.tripId)
+  const trip = await liveTrip(db, request.tripId, actor.userId)
   if (trip === undefined) return refused('not_found')
   const { id } = request
   const fields: EntryFields = {
@@ -262,14 +270,15 @@ export async function createEntry(
       recorded(db, changeId),
     ),
   ])
-  if (guard.meta.changes === 0) return createRefused(db, id, fields)
+  if (guard.meta.changes === 0) return createRefused(db, actor, id, fields)
   logOutcome('entry_created', { entryId: id, changeId, byUserId: actor.userId })
-  return written(db, id, changeId)
+  return written(db, actor, id, changeId)
 }
 
 // A taken id is a retry of that create or a client bug, as for a trip.
 async function createRefused(
   db: Db,
+  actor: Actor,
   id: string,
   fields: EntryFields,
 ): Promise<EntryWrite | Refused> {
@@ -285,10 +294,10 @@ async function createRefused(
     )
     .get()
   if (created === undefined) {
-    const trip = await liveTrip(db, fields.tripId)
+    const trip = await liveTrip(db, fields.tripId, actor.userId)
     return refused(trip === undefined ? 'not_found' : 'entries_outside_range')
   }
-  const entry = await getEntry(db, id)
+  const entry = await getEntry(db, id, actor.userId)
   const stored =
     created.after === null ? null : entryFields.parse(JSON.parse(created.after))
   if (entry === undefined || !sameFields(stored, fields)) {
@@ -304,7 +313,7 @@ export async function updateEntry(
   request: z.output<typeof updateEntryRequest>,
   at: Date,
 ): Promise<EntryWrite | Refused> {
-  const row = await liveEntry(db, id)
+  const row = await liveEntry(db, id, actor.userId)
   if (row === undefined) return refused('not_found')
   if (row.version !== request.version) return refused('edit_conflict')
   const before = entryFieldsOf(row)
@@ -353,9 +362,11 @@ export async function updateEntry(
       })
       .where(and(eq(entries.id, id), recorded(db, changeId))),
   ])
-  if (guard.meta.changes === 0) return whyRefused(db, id, request.version)
+  if (guard.meta.changes === 0) {
+    return whyRefused(db, actor, id, request.version)
+  }
   logOutcome('entry_updated', { entryId: id, changeId, byUserId: actor.userId })
-  return written(db, id, changeId)
+  return written(db, actor, id, changeId)
 }
 
 export async function deleteEntry(
@@ -365,7 +376,7 @@ export async function deleteEntry(
   request: DeleteRequest,
   at: Date,
 ): Promise<Removed | Refused> {
-  const row = await liveEntry(db, id)
+  const row = await liveEntry(db, id, actor.userId)
   if (row === undefined) return refused('not_found')
   if (row.version !== request.version) return refused('edit_conflict')
   const changeId = crypto.randomUUID()
@@ -395,7 +406,9 @@ export async function deleteEntry(
       })
       .where(and(eq(entries.id, id), recorded(db, changeId))),
   ])
-  if (guard.meta.changes === 0) return whyRefused(db, id, request.version)
+  if (guard.meta.changes === 0) {
+    return whyRefused(db, actor, id, request.version)
+  }
   logOutcome('entry_deleted', { entryId: id, changeId, byUserId: actor.userId })
   return { changeId }
 }

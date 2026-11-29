@@ -16,6 +16,7 @@ import { entryRoutes } from './routes/entries.ts'
 import { healthRoutes } from './routes/health.ts'
 import { noticeRoutes } from './routes/notices.ts'
 import { ownerRoutes } from './routes/owner.ts'
+import { practiceRoutes } from './routes/practice.ts'
 import { rateRoutes } from './routes/rates.ts'
 import { settingsRoutes } from './routes/settings.ts'
 import { tripRoutes } from './routes/trips.ts'
@@ -80,6 +81,7 @@ app.route('/', settingsRoutes)
 app.route('/', tripRoutes)
 app.route('/', entryRoutes)
 app.route('/', changeRoutes)
+app.route('/', practiceRoutes)
 app.route('/', assistantRoutes)
 app.route('/', chatRoutes)
 app.route('/', voiceRoutes)

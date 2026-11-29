@@ -9,7 +9,18 @@ import type {
 } from '@shared/changes.ts'
 import { entryFields, tripFields } from '@shared/changes.ts'
 import type { SQL } from 'drizzle-orm'
-import { and, desc, eq, exists, inArray, isNull, lt, sql } from 'drizzle-orm'
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  exists,
+  gt,
+  inArray,
+  isNull,
+  lt,
+  sql,
+} from 'drizzle-orm'
 import { alias } from 'drizzle-orm/sqlite-core'
 import type { z } from 'zod'
 
@@ -29,6 +40,7 @@ import {
 import {
   brokenMoveRule,
   liveTrip,
+  reachableBy,
   tripFieldsOf,
   tripMoveHolds,
 } from './trips.ts'
@@ -129,10 +141,12 @@ export async function changesByIds(
  */
 export async function listChanges(
   db: Db,
+  viewerId: string,
   tripId: string,
   query: z.output<typeof changePageQuery>,
 ): Promise<ChangePage | Refused> {
-  if ((await liveTrip(db, tripId)) === undefined) return refused('not_found')
+  const trip = await liveTrip(db, tripId, viewerId)
+  if (trip === undefined) return refused('not_found')
   const older =
     query.before === undefined
       ? undefined
@@ -185,6 +199,17 @@ async function stateOf(db: Db, row: ChangeRow): Promise<RowState | undefined> {
   )
 }
 
+// Read whether the trip lives or not, since undoing a trip's delete brings
+// back a trip no live read finds.
+async function mayReach(db: Db, viewerId: string, tripId: string) {
+  const trip = await db
+    .select({ id: trips.id })
+    .from(trips)
+    .where(and(eq(trips.id, tripId), reachableBy(viewerId)))
+    .get()
+  return trip !== undefined
+}
+
 function findChange(db: Db, where: SQL) {
   return db.select().from(changes).where(where).get()
 }
@@ -204,6 +229,9 @@ export async function undoChange(
   const { undoId } = request
   const target = await findChange(db, eq(changes.id, changeId))
   if (target === undefined) return refused('not_found')
+  if (!(await mayReach(db, actor.userId, target.tripId))) {
+    return refused('not_found')
+  }
   const settled = await settledUndo(db, target.id, undoId)
   if (settled !== undefined) return settled
   const state = await stateOf(db, target)
@@ -356,21 +384,31 @@ function undoTrip(
 }
 
 // The trip currency in force when the target change was made, read off the
-// trip's last change before it, which every trip has from its create.
+// trip's last change before it. A practice trip's seed records none, so its
+// first change after reads it from `before`, else the trip never changed.
 async function tripCurrencyAt(db: Db, target: ChangeRow) {
-  const last = await db
-    .select({ before: changes.before, after: changes.after })
-    .from(changes)
-    .where(
-      and(
-        eq(changes.entity, 'trip'),
-        eq(changes.entityId, target.tripId),
-        lt(changes.seq, target.seq),
-      ),
-    )
-    .orderBy(desc(changes.seq))
-    .get()
-  return parseSide(tripFields, last?.after ?? last?.before ?? null)?.currency
+  const tripChange = (side: SQL) =>
+    db
+      .select({ before: changes.before, after: changes.after })
+      .from(changes)
+      .where(
+        and(
+          eq(changes.entity, 'trip'),
+          eq(changes.entityId, target.tripId),
+          side,
+        ),
+      )
+  const [last, next, trip] = await Promise.all([
+    tripChange(lt(changes.seq, target.seq)).orderBy(desc(changes.seq)).get(),
+    tripChange(gt(changes.seq, target.seq)).orderBy(asc(changes.seq)).get(),
+    db
+      .select({ currency: trips.currency })
+      .from(trips)
+      .where(eq(trips.id, target.tripId))
+      .get(),
+  ])
+  const then = last?.after ?? last?.before ?? next?.before ?? null
+  return then === null ? trip?.currency : parseSide(tripFields, then)?.currency
 }
 
 // A restored cost was written in the currency of its own change, so it lands

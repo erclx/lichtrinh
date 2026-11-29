@@ -46,6 +46,7 @@ const REFUSALS = {
   not_down: [409, 'That service is answering, so nothing was sent'],
   notice_failed: [502, 'No notice went out'],
   email_unconfirmed: [409, 'Confirm that address with the mail service'],
+  practice_trip: [409, 'A practice trip is reset, never deleted'],
 } as const satisfies Partial<
   Record<ApiErrorCode, readonly [ContentfulStatusCode, string]>
 >

@@ -1,3 +1,4 @@
+import type { Language } from '@shared/auth.ts'
 import type { DeleteRequest, Removed, TripFields } from '@shared/changes.ts'
 import { tripFields } from '@shared/changes.ts'
 import { leastUsedColor } from '@shared/trip-colors.ts'
@@ -13,6 +14,7 @@ import {
   eq,
   exists,
   gt,
+  inArray,
   isNotNull,
   isNull,
   lt,
@@ -22,8 +24,9 @@ import {
 } from 'drizzle-orm'
 import type { z } from 'zod'
 
-import { changes, entries, trips } from '../db/schema.ts'
+import { changes, chatMessages, chats, entries, trips } from '../db/schema.ts'
 import { logOutcome } from '../log.ts'
+import { PRACTICE_COLOR, practiceTemplate } from './practice-template.ts'
 import type { Actor, Db, Refused } from './record.ts'
 import {
   deferForeignKeys,
@@ -148,22 +151,35 @@ export async function brokenMoveRule(
   return refused('entries_outside_range')
 }
 
-export function liveTrip(db: Db, id: string) {
+/**
+ * The condition that `viewerId` may reach a trip: a shared one, or the
+ * viewer's own practice trip. Another account's practice trip reads as
+ * missing, so no write or read by id reveals that it exists.
+ */
+export function reachableBy(viewerId: string) {
+  return or(isNull(trips.practiceOwner), eq(trips.practiceOwner, viewerId))
+}
+
+/** The live trip `viewerId` may reach, or undefined. */
+export function liveTrip(db: Db, id: string, viewerId: string) {
   return db
     .select()
     .from(trips)
-    .where(and(eq(trips.id, id), isNull(trips.deletedAt)))
+    .where(
+      and(eq(trips.id, id), isNull(trips.deletedAt), reachableBy(viewerId)),
+    )
     .get()
 }
 
 // Classifies a write whose guard refused it, from the row as it stands now.
 async function whyRefused(
   db: Db,
+  viewerId: string,
   id: string,
   version: number,
   move?: { from: TripFields; to: TripFields },
 ) {
-  const row = await liveTrip(db, id)
+  const row = await liveTrip(db, id, viewerId)
   if (row === undefined) return refused('not_found')
   if (row.version !== version || move === undefined) {
     return refused('edit_conflict')
@@ -171,11 +187,15 @@ async function whyRefused(
   return brokenMoveRule(db, id, move.from, move.to)
 }
 
+/** The condition that a trip is shared, being no account's practice trip. */
+export const sharedTrip = isNull(trips.practiceOwner)
+
+/** Every live shared trip, leaving out each account's practice trip. */
 export function listTrips(db: Db): Promise<Trip[]> {
   return db
     .select()
     .from(trips)
-    .where(isNull(trips.deletedAt))
+    .where(and(isNull(trips.deletedAt), sharedTrip))
     .orderBy(asc(trips.startsOn), asc(trips.endsOn), asc(trips.id))
     .then((rows) => rows.map(toTrip))
 }
@@ -191,7 +211,7 @@ export async function createTrip(
   const held = await db
     .select({ color: trips.color })
     .from(trips)
-    .where(isNull(trips.deletedAt))
+    .where(and(isNull(trips.deletedAt), sharedTrip))
   const color = leastUsedColor(held.map((row) => row.color))
   const [, guard] = await db.batch([
     deferForeignKeys(db),
@@ -217,9 +237,9 @@ export async function createTrip(
       recorded(db, changeId),
     ),
   ])
-  if (guard.meta.changes === 0) return replayCreate(db, id, fields)
+  if (guard.meta.changes === 0) return replayCreate(db, actor, id, fields)
   logOutcome('trip_created', { tripId: id, changeId, byUserId: actor.userId })
-  const row = await liveTrip(db, id)
+  const row = await liveTrip(db, id, actor.userId)
   if (row === undefined) throw new Error('A created trip did not read back')
   return { trip: toTrip(row), changeId }
 }
@@ -229,11 +249,12 @@ export async function createTrip(
 // first one answered.
 async function replayCreate(
   db: Db,
+  actor: Actor,
   id: string,
   fields: TripFields,
 ): Promise<TripWrite | Refused> {
   const [row, created] = await Promise.all([
-    liveTrip(db, id),
+    liveTrip(db, id, actor.userId),
     db
       .select({ id: changes.id, after: changes.after })
       .from(changes)
@@ -263,7 +284,7 @@ export async function updateTrip(
   request: z.output<typeof updateTripRequest>,
   at: Date,
 ): Promise<TripWrite | Refused> {
-  const row = await liveTrip(db, id)
+  const row = await liveTrip(db, id, actor.userId)
   if (row === undefined) return refused('not_found')
   if (row.version !== request.version) return refused('edit_conflict')
   const before = tripFieldsOf(row)
@@ -323,7 +344,10 @@ export async function updateTrip(
   ])
   const trip = updated[0]
   if (guard.meta.changes === 0 || trip === undefined) {
-    return whyRefused(db, id, request.version, { from: before, to: after })
+    return whyRefused(db, actor.userId, id, request.version, {
+      from: before,
+      to: after,
+    })
   }
   logOutcome('trip_updated', { tripId: id, changeId, byUserId: actor.userId })
   return { trip: toTrip(trip), changeId }
@@ -331,7 +355,8 @@ export async function updateTrip(
 
 /**
  * Soft-deletes the trip and leaves its entries as they are, so undoing the
- * delete brings the trip back with every entry it held.
+ * delete brings the trip back with every entry it held. A practice trip is
+ * refused, since the account keeps one for good and a reset replaces it.
  */
 export async function deleteTrip(
   db: Db,
@@ -340,8 +365,9 @@ export async function deleteTrip(
   request: DeleteRequest,
   at: Date,
 ): Promise<Removed | Refused> {
-  const row = await liveTrip(db, id)
+  const row = await liveTrip(db, id, actor.userId)
   if (row === undefined) return refused('not_found')
+  if (row.practiceOwner !== null) return refused('practice_trip')
   if (row.version !== request.version) return refused('edit_conflict')
   const changeId = crypto.randomUUID()
   const [, guard] = await db.batch([
@@ -366,7 +392,120 @@ export async function deleteTrip(
       .set({ deletedAt: at, version: sql`${trips.version} + 1` })
       .where(and(eq(trips.id, id), recorded(db, changeId))),
   ])
-  if (guard.meta.changes === 0) return whyRefused(db, id, request.version)
+  if (guard.meta.changes === 0) {
+    return whyRefused(db, actor.userId, id, request.version)
+  }
   logOutcome('trip_deleted', { tripId: id, changeId, byUserId: actor.userId })
   return { changeId }
+}
+
+/** Who a practice trip is seeded for, and the language its copy takes. */
+export interface PracticeOwner {
+  id: string
+  language: Language | null
+}
+
+function practiceRow(db: Db, ownerId: string) {
+  return db.select().from(trips).where(eq(trips.practiceOwner, ownerId)).get()
+}
+
+/**
+ * The owner's practice trip, seeded from the template on the first read. The
+ * unique owner index makes a racing first read seed nothing, and its entries
+ * land only beside the trip insert that won.
+ */
+export async function practiceTripOf(
+  db: Db,
+  owner: PracticeOwner,
+  at: Date,
+): Promise<Trip> {
+  const stored = await practiceRow(db, owner.id)
+  if (stored !== undefined) return toTrip(stored)
+  await db.batch(seedPractice(db, owner, at))
+  const row = await practiceRow(db, owner.id)
+  if (row === undefined) {
+    throw new Error('A seeded practice trip did not read back')
+  }
+  logOutcome('practice_seeded', { tripId: row.id, userId: owner.id })
+  return toTrip(row)
+}
+
+/**
+ * Replaces the owner's practice trip with a fresh seed, removing the old
+ * trip's entries, history, and chats in the same batch, so a reset leaves
+ * nothing of the old practice behind. An owner with none gets a first seed.
+ */
+export async function resetPractice(
+  db: Db,
+  owner: PracticeOwner,
+  at: Date,
+): Promise<Trip> {
+  const practiceIds = db
+    .select({ id: trips.id })
+    .from(trips)
+    .where(eq(trips.practiceOwner, owner.id))
+  const chatIds = db
+    .select({ id: chats.id })
+    .from(chats)
+    .where(inArray(chats.tripId, practiceIds))
+  await db.batch([
+    deferForeignKeys(db),
+    db.delete(chatMessages).where(inArray(chatMessages.chatId, chatIds)),
+    db.delete(chats).where(inArray(chats.tripId, practiceIds)),
+    db.delete(changes).where(inArray(changes.tripId, practiceIds)),
+    db.delete(entries).where(inArray(entries.tripId, practiceIds)),
+    db.delete(trips).where(eq(trips.practiceOwner, owner.id)),
+    ...seedPractice(db, owner, at),
+  ])
+  const row = await practiceRow(db, owner.id)
+  if (row === undefined)
+    throw new Error('A reset practice trip did not read back')
+  logOutcome('practice_reset', { tripId: row.id, userId: owner.id })
+  return toTrip(row)
+}
+
+// The seed records no change, so the history starts empty and no undo can
+// take the trip or its first plans away.
+function seedPractice(db: Db, owner: PracticeOwner, at: Date) {
+  const id = crypto.randomUUID()
+  const template = practiceTemplate(owner.language ?? 'vi', at)
+  const tripLanded = exists(
+    db
+      .select({ one: sql`1` })
+      .from(trips)
+      .where(and(eq(trips.id, id), eq(trips.practiceOwner, owner.id))),
+  )
+  return [
+    db
+      .insert(trips)
+      .values({
+        id,
+        ...template.trip,
+        color: PRACTICE_COLOR,
+        version: 1,
+        practiceOwner: owner.id,
+      })
+      .onConflictDoNothing(),
+    ...template.entries.map((fields) =>
+      insertWhen(
+        db,
+        entries,
+        {
+          id: crypto.randomUUID(),
+          tripId: id,
+          ...fields,
+          // A raw insert binds no boolean, and a seeded plan follows the clock.
+          done: null,
+          version: 1,
+          createdBy: owner.id,
+          createdSource: 'person',
+          createdAt: at.getTime(),
+          updatedBy: owner.id,
+          updatedSource: 'person',
+          updatedAt: at.getTime(),
+        },
+        tripLanded,
+      ),
+    ),
+  ] as const
 }
