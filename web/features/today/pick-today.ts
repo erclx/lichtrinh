@@ -44,8 +44,3 @@ export function tripOnDate(trips: Trip[], date: string): Trip | null {
     )
   return covering.at(-1) ?? null
 }
-
-/** The device's own date, for a page showing no trip's clock. */
-export function deviceToday(at: Date): string {
-  return nowInZone(at, Intl.DateTimeFormat().resolvedOptions().timeZone).date
-}

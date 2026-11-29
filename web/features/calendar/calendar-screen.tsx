@@ -1,4 +1,4 @@
-import { localDate, nowInZone } from '@shared/trip-time.ts'
+import { localDate } from '@shared/trip-time.ts'
 import type { Trip } from '@shared/trips.ts'
 import { ChevronLeftIcon, ChevronRightIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
@@ -13,6 +13,7 @@ import { useMediaQuery } from '@/hooks/use-media-query'
 import { useNow } from '@/hooks/use-now'
 import { formatDateSpan, formatLongDate, formatMonthTitle } from '@/i18n/format'
 import { useLanguage } from '@/i18n/use-language'
+import { deviceToday } from '@/lib/trip-days'
 import { cn } from '@/lib/utils'
 import { PageHeader } from '@/shell/page-header'
 
@@ -47,11 +48,6 @@ function hrefOf({ view, date, hide }: CalendarAddress) {
   const search = new URLSearchParams({ view, date })
   for (const id of hide) search.append('hide', id)
   return `/calendar?${search}`
-}
-
-/** The device's own date, since the calendar spans zones and none is a trip's. */
-function deviceToday(now: Date) {
-  return nowInZone(now, Intl.DateTimeFormat().resolvedOptions().timeZone).date
 }
 
 const navClass =

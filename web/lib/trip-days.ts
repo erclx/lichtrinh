@@ -1,4 +1,11 @@
+import { nowInZone } from '@shared/trip-time.ts'
+
 const dayMs = 86_400_000
+
+/** The device's own date, for a page reading no trip's clock. */
+export function deviceToday(at: Date): string {
+  return nowInZone(at, Intl.DateTimeFormat().resolvedOptions().timeZone).date
+}
 
 /** Every `YYYY-MM-DD` date from `from` to `to`, both included. */
 export function datesBetween(from: string, to: string): string[] {
