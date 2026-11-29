@@ -7,6 +7,7 @@ import {
 } from 'react-router'
 
 import { UndoProvider } from '@/components/undo-status'
+import { PracticeProvider } from '@/practice/practice-provider'
 import { routes } from '@/router'
 import { SessionProvider } from '@/session/provider'
 
@@ -36,9 +37,11 @@ export function renderRoute(
   render(
     <SessionProvider>
       <QueryClientProvider client={client}>
-        <UndoProvider>
-          <RouterProvider router={router} />
-        </UndoProvider>
+        <PracticeProvider>
+          <UndoProvider>
+            <RouterProvider router={router} />
+          </UndoProvider>
+        </PracticeProvider>
       </QueryClientProvider>
     </SessionProvider>,
   )

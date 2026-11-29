@@ -13,13 +13,15 @@ import { formatDateSpan } from '@/i18n/format'
 import { useLanguage } from '@/i18n/use-language'
 import { daysIn, daysUntil, deviceToday } from '@/lib/trip-days'
 import { cn } from '@/lib/utils'
+import { TryPracticeButton, TutorialCard } from '@/practice/tutorial'
+import { useOpenTutorialFirst } from '@/practice/use-tutorial'
 import { PageHeader } from '@/shell/page-header'
 import { PhoneAccount } from '@/shell/profile-menu'
 
 /**
  * The home screen: the day under way in its trip's own zone, else the next
- * trip's card, else the empty calendar. A strip pick opens that day here as
- * `/?date=<date>`, keeping the Today tab lit.
+ * trip's card, else the empty calendar, offering the tutorial on a card. A
+ * strip pick opens that day here as `/?date=<date>`, keeping Today lit.
  */
 export function TodayScreen() {
   const { t } = useTranslation()
@@ -38,6 +40,7 @@ export function TodayScreen() {
     shownTrip = tripOnDate(trips.data, asked.data)
   }
   const day = useTrip(shownTrip?.id)
+  useOpenTutorialFirst(trips.data?.length === 0)
 
   if (
     (trips.isError && trips.data === undefined) ||
@@ -84,6 +87,7 @@ export function TodayScreen() {
         isHome
         account={<PhoneAccount />}
         stale={trips.isError || day.isError}
+        notice={<TutorialCard />}
       />
     )
   }
@@ -94,6 +98,7 @@ export function TodayScreen() {
     return (
       <>
         <PageHeader title={t('nav.today')} action={<PhoneAccount />} />
+        <TutorialCard />
         <section className="flex flex-col gap-2 rounded-2xl border-[1.5px] border-border bg-card p-5 text-card-foreground">
           <p className="text-sm font-extrabold text-muted-foreground">
             {t('today.nextTrip')} ·{' '}
@@ -125,9 +130,16 @@ export function TodayScreen() {
     <>
       <PageHeader title={t('nav.today')} action={<PhoneAccount />} />
       {trips.data?.length === 0 ? (
-        <NoTrips title={t('trips.emptyTitle')} body={t('trips.emptyBody')} />
+        <NoTrips
+          title={t('trips.emptyTitle')}
+          body={t('trips.emptyBody')}
+          action={<TryPracticeButton />}
+        />
       ) : (
-        <NoTrips title={t('today.noneTitle')} body={t('today.noneBody')} />
+        <>
+          <TutorialCard />
+          <NoTrips title={t('today.noneTitle')} body={t('today.noneBody')} />
+        </>
       )}
     </>
   )

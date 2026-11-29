@@ -16,6 +16,10 @@ import { useMediaQuery } from '@/hooks/use-media-query'
 import { cn } from '@/lib/utils'
 import { useOnline } from '@/offline/connection'
 import { OfflineCard } from '@/offline/offline-card'
+import { PracticeBar } from '@/practice/practice-bar'
+import { usePracticeMode } from '@/practice/practice-context'
+import { Coach } from '@/practice/tutorial'
+import { useCoachedAct } from '@/practice/use-tutorial'
 import { useSession } from '@/session/session-context'
 import { visibleDestinations } from '@/shell/destinations'
 import { HiddenNav, Rail, Sidebar, Tabs } from '@/shell/nav'
@@ -80,7 +84,8 @@ function paintChat(frame: HTMLElement, width: number) {
 
 /**
  * The frame around every signed-in page: the nav, `main`, the gutters, the
- * chat panels and docked field, and the slot the undo toast takes.
+ * chat panels and docked field, the slot the undo toast takes, and while
+ * practice is on, its bar above the page and the tutorial's coach.
  */
 export function AppShell() {
   const { t } = useTranslation()
@@ -110,6 +115,8 @@ export function AppShell() {
   const onEntryEdit = useMatch('/entries/:entryId/edit') !== null
   const { pathname } = useLocation()
   const { shown: toastShown, setSlot } = useUndoDock()
+  const practice = usePracticeMode()
+  const coached = useCoachedAct()
 
   // The chat pages hold the thread, so the dock and field stand aside there.
   const chat = user?.canChat === true && !onChats
@@ -212,6 +219,7 @@ export function AppShell() {
   return (
     <div
       ref={frameRef}
+      data-coach={coached ?? undefined}
       className="flex min-h-svh flex-col bg-background text-foreground min-[480px]:flex-row"
     >
       {!navHidden && (
@@ -242,6 +250,7 @@ export function AppShell() {
       )}
       <Rail destinations={main} />
       <div className="flex min-w-0 flex-1 flex-col">
+        {practice && <PracticeBar />}
         <main className="flex-1 pb-6 px-gutter min-[480px]:px-gutter-tablet lg:px-gutter-desktop">
           <div
             className={cn('mx-auto w-full', pageWidths[pageWidthOf(pathname)])}
@@ -264,6 +273,9 @@ export function AppShell() {
             toastShown && 'z-40',
           )}
         >
+          <div className="pointer-events-auto pb-2 empty:hidden">
+            <Coach />
+          </div>
           {fieldShown && !toastShown && (
             <div className="pointer-events-auto">
               <DockedField

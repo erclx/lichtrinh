@@ -15,6 +15,7 @@ import {
   turnReducer,
 } from '@/features/chat/turn'
 import { ApiFailure } from '@/lib/api'
+import { useReportTalk } from '@/practice/practice-context'
 import { hold } from '@/update/holds'
 
 type Action = TurnAction | { type: 'start'; sent: Turn['sent'] }
@@ -31,6 +32,7 @@ function reduce(turn: Turn | null, action: Action): Turn | null {
  */
 export function useTurn(chatId: string) {
   const client = useQueryClient()
+  const reportTalk = useReportTalk()
   const [turn, dispatch] = useReducer(reduce, null)
   const controller = useRef<AbortController | null>(null)
 
@@ -73,6 +75,7 @@ export function useTurn(chatId: string) {
       }
       return false
     }
+    reportTalk()
     try {
       for await (const event of events) {
         dispatch({ type: 'event', event })

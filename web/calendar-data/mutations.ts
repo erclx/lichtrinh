@@ -3,6 +3,7 @@ import type { CreateTripRequest, UpdateTripRequest } from '@shared/trips.ts'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 
 import { ApiFailure } from '@/lib/api'
+import { actMutationKeys } from '@/practice/practice-context'
 
 import {
   createEntry,
@@ -73,6 +74,7 @@ export function useDeleteTrip() {
 export function useCreateEntry() {
   const refresh = useRefreshAfter()
   return useMutation({
+    mutationKey: actMutationKeys.add,
     mutationFn: (request: CreateEntryRequest) => createEntry(request),
     onSuccess: () => refresh(),
   })
@@ -82,6 +84,7 @@ export function useCreateEntry() {
 export function useUpdateEntry() {
   const refresh = useRefreshAfter()
   return useMutation({
+    mutationKey: actMutationKeys.check,
     mutationFn: ({ id, ...request }: UpdateEntryRequest & { id: string }) =>
       updateEntry(id, request),
     onSuccess: () => refresh(),
@@ -101,6 +104,7 @@ export function useDeleteEntry() {
 export function useUndo() {
   const refresh = useRefreshAfter()
   return useMutation({
+    mutationKey: actMutationKeys.undo,
     mutationFn: ({ changeId, undoId }: { changeId: string; undoId: string }) =>
       undoChange(changeId, undoId),
     onSuccess: () => refresh(),
