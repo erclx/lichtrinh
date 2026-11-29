@@ -46,10 +46,10 @@ function minutesOf(entry: Entry) {
 function KindChip({ kind }: { kind: Entry['kind'] }) {
   const { t } = useTranslation()
   const tone = cn(
-    'inline-flex size-5.5 flex-none items-center justify-center rounded-md',
+    'inline-flex size-7 flex-none items-center justify-center rounded-md',
     kindTone[kind ?? 'none'],
   )
-  const glyph = <KindGlyph kind={kind} className="size-3.5" />
+  const glyph = <KindGlyph kind={kind} className="size-4.5" />
   if (kind === null) {
     return (
       <span aria-hidden="true" className={tone}>
