@@ -214,6 +214,6 @@
 [data-coach='undo'] [data-tutorial-target='undo'],
 [data-coach='talk'] [data-tutorial-target='talk'],
 [data-coach='check'] [data-tutorial-target='check'] {
-  outline: 3px solid var(--trip-amber);
+  outline: 3px solid var(--ring);
   outline-offset: 3px;
 }
