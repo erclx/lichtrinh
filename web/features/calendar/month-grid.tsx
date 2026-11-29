@@ -142,7 +142,7 @@ export function MonthGrid({
     return (
       <div
         key={week[0].date}
-        className="grid grid-cols-7 border-t-[1.5px] border-border first:border-t-0 min-[480px]:min-h-28 min-[1024px]:min-h-30"
+        className="grid grid-cols-7 border-t-[1.5px] border-border first:border-t-0 min-h-12 min-[480px]:min-h-28 min-[1024px]:min-h-30"
         style={{
           gridTemplateRows: `${wide ? '2rem' : '2.5rem'} repeat(${lanes}, auto) 1fr`,
         }}
