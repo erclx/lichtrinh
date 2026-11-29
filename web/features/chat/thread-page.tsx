@@ -31,8 +31,7 @@ function ThreadScreen({ chatId }: { chatId: string }) {
   }
 
   return (
-    // Fills the screen above the page's foot padding, keeping the composer at
-    // the foot.
+    // Fills the screen above the foot padding, keeping the composer low.
     <div className="flex min-h-[calc(100svh-var(--spacing)*6)] flex-col">
       <PageHeader
         title={thread.data?.chat.title ?? t('chat.untitled')}

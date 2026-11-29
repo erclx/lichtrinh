@@ -39,8 +39,7 @@ function isPlainClick(event: MouseEvent) {
 function BackLink({ parent }: { parent: string }) {
   const { t } = useTranslation()
   const navigate = useNavigate()
-  // The router keys the entry the app opened on as `default`, so any other
-  // key means a step back stays inside the app.
+  // The opening entry is keyed `default`, so any other key stays in the app.
   const hasHistory = useLocation().key !== 'default'
 
   function goBack(event: MouseEvent<HTMLAnchorElement>) {
@@ -72,8 +71,7 @@ export function PageHeader({
   const showBack = backTo !== undefined && !(inSidebar && desktop)
 
   return (
-    // The controls drop under the title only where the two cannot share a
-    // line, as at 320 wide or a large Text Size, so neither scrolls sideways.
+    // The controls drop under the title only where the two cannot share a line.
     <div className="flex flex-wrap items-center gap-x-2.5 gap-y-2 pt-4 pb-3 min-[480px]:pt-6 min-[480px]:pb-4">
       <div className="flex min-w-0 flex-1 basis-48 items-center gap-2.5">
         {showBack && <BackLink parent={backTo} />}

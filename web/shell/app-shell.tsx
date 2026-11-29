@@ -197,8 +197,7 @@ export function AppShell() {
   }
 
   const nav = visibleDestinations(user?.role ?? 'member')
-  // Below 1024 the admin reaches the admin pages from Settings, so the rail
-  // and the tabs keep to the places everyone moves between.
+  // Below 1024 Settings lists the admin pages, so rail and tabs keep to main.
   const main = nav.filter(({ group }) => group === 'main')
 
   return (
