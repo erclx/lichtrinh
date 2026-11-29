@@ -57,4 +57,8 @@ export const trips = {
   layout: 'Layout',
   grid: 'Grid',
   list: 'List',
+  exportCalendar: 'Export to phone calendar',
+  exportHint:
+    'Adds a copy of this trip to Apple or Google Calendar. Later changes stay here.',
+  exportSaved: 'Saved {{file}}. Open it to add the trip to your calendar.',
 } as const

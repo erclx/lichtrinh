@@ -58,4 +58,8 @@ export const trips = {
   layout: 'Bố cục',
   grid: 'Lưới',
   list: 'Danh sách',
+  exportCalendar: 'Xuất ra lịch điện thoại',
+  exportHint:
+    'Thêm một bản của chuyến đi vào lịch Apple hoặc Google. Thay đổi sau này chỉ có ở đây.',
+  exportSaved: 'Đã lưu {{file}}. Mở tệp để thêm chuyến đi vào lịch.',
 } satisfies Messages['trips']
