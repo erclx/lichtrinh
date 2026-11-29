@@ -201,6 +201,50 @@ describe('CalendarScreen', () => {
     ).toBeInTheDocument()
   })
 
+  it('orders the views from the shortest span up', async () => {
+    calendarApi({ 'from=2031-04-28&to=2031-06-01': [] })
+    renderRoute('/calendar')
+
+    const views = await screen.findByRole('group', { name: 'Calendar view' })
+
+    expect(
+      within(views)
+        .getAllByRole('button')
+        .map((button) => button.textContent),
+    ).toEqual(['Day', 'Week', 'Month', 'Year'])
+  })
+
+  it('draws the year without reading any entries', async () => {
+    const api = calendarApi()
+    renderRoute('/calendar?view=year&date=2031-05-15')
+
+    expect(
+      await screen.findByRole('link', { name: 'June 2031, Trip to Đảo Lam' }),
+    ).toBeInTheDocument()
+    expect(
+      api.requests.filter((request) => request.path.startsWith('/entries')),
+    ).toEqual([])
+  })
+
+  it('opens a month of the year in Month, keeping the hidden trips', async () => {
+    const user = userEvent.setup()
+    calendarApi({ 'from=2031-05-26&to=2031-07-06': [] })
+    const { router } = renderRoute(
+      '/calendar?view=year&date=2031-05-15&hide=trip-hill',
+    )
+
+    await user.click(
+      await screen.findByRole('link', { name: 'June 2031, Trip to Đảo Lam' }),
+    )
+
+    expect(
+      await screen.findByRole('heading', { name: 'June 2031' }),
+    ).toBeInTheDocument()
+    expect(router.state.location.search).toBe(
+      '?view=month&date=2031-06-01&hide=trip-hill',
+    )
+  })
+
   it('shows the day list of each trip on a day', async () => {
     calendarApi({ 'from=2031-05-15&to=2031-05-15': [market] })
     renderRoute('/calendar?view=day&date=2031-05-15')

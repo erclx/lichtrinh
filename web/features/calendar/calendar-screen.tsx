@@ -30,8 +30,10 @@ import {
 import { MonthGrid } from './month-grid'
 import { TripLegend } from './trip-legend'
 import { WeekRows } from './week-rows'
+import { YearGrid } from './year-grid'
 
-const calendarView = z.enum(['month', 'week', 'day'])
+// The toggle's order, shortest span first, while the tab opens on Month.
+const calendarView = z.enum(['day', 'week', 'month', 'year'])
 type CalendarView = z.infer<typeof calendarView>
 
 const hiddenIds = z.array(z.string().min(1)).catch([])
@@ -173,15 +175,20 @@ export function CalendarScreen() {
   const date = localDate.catch(today).parse(search.get('date'))
   const address: CalendarAddress = { view, date, hide }
 
+  const year = Number(date.slice(0, 4))
   const weeks = monthWeeks(date, shown)
   const week = weekDays(date, shown)
-  const range =
-    view === 'month'
-      ? { from: weeks[0][0].date, to: weeks.at(-1)?.[6].date ?? date }
-      : view === 'week'
-        ? { from: week[0].date, to: week[6].date }
-        : { from: date, to: date }
-  const entries = useEntries(trips.data === undefined ? undefined : range)
+  const ranges: Record<CalendarView, { from: string; to: string }> = {
+    day: { from: date, to: date },
+    week: { from: week[0].date, to: week[6].date },
+    month: { from: weeks[0][0].date, to: weeks.at(-1)?.[6].date ?? date },
+    year: { from: `${year}-01-01`, to: `${year}-12-31` },
+  }
+  const range = ranges[view]
+  // The year draws trips alone, so it reads no entries.
+  const entries = useEntries(
+    trips.data === undefined || view === 'year' ? undefined : range,
+  )
   const shownEntries = (entries.data ?? []).filter(
     (entry) => !hidden.has(entry.tripId),
   )
@@ -217,46 +224,52 @@ export function CalendarScreen() {
     (trips.isError && trips.data === undefined) ||
     (entries.isError && entries.data === undefined)
 
-  const nav =
-    view === 'month'
-      ? {
-          title: formatMonthTitle(
-            Number(date.slice(0, 4)),
-            Number(date.slice(5, 7)),
-            language,
-          ),
-          previous: {
-            to: go({ date: shiftMonth(date, -1) }),
-            label: t('controls.previousMonth'),
-          },
-          next: {
-            to: go({ date: shiftMonth(date, 1) }),
-            label: t('controls.nextMonth'),
-          },
-        }
-      : view === 'week'
-        ? {
-            title: formatDateSpan(week[0].date, week[6].date, language),
-            previous: {
-              to: go({ date: addDays(date, -7) }),
-              label: t('calendar.previousWeek'),
-            },
-            next: {
-              to: go({ date: addDays(date, 7) }),
-              label: t('calendar.nextWeek'),
-            },
-          }
-        : {
-            title: formatLongDate(date, language),
-            previous: {
-              to: go({ date: addDays(date, -1) }),
-              label: t('calendar.previousDay'),
-            },
-            next: {
-              to: go({ date: addDays(date, 1) }),
-              label: t('calendar.nextDay'),
-            },
-          }
+  const navs: Record<CalendarView, PeriodNavProps> = {
+    day: {
+      title: formatLongDate(date, language),
+      previous: {
+        to: go({ date: addDays(date, -1) }),
+        label: t('calendar.previousDay'),
+      },
+      next: {
+        to: go({ date: addDays(date, 1) }),
+        label: t('calendar.nextDay'),
+      },
+    },
+    week: {
+      title: formatDateSpan(week[0].date, week[6].date, language),
+      previous: {
+        to: go({ date: addDays(date, -7) }),
+        label: t('calendar.previousWeek'),
+      },
+      next: {
+        to: go({ date: addDays(date, 7) }),
+        label: t('calendar.nextWeek'),
+      },
+    },
+    month: {
+      title: formatMonthTitle(year, Number(date.slice(5, 7)), language),
+      previous: {
+        to: go({ date: shiftMonth(date, -1) }),
+        label: t('controls.previousMonth'),
+      },
+      next: {
+        to: go({ date: shiftMonth(date, 1) }),
+        label: t('controls.nextMonth'),
+      },
+    },
+    year: {
+      title: String(year),
+      previous: {
+        to: go({ date: shiftMonth(date, -12) }),
+        label: t('calendar.previousYear'),
+      },
+      next: {
+        to: go({ date: shiftMonth(date, 12) }),
+        label: t('calendar.nextYear'),
+      },
+    },
+  }
 
   const counts = new Map<string, number>()
   for (const entry of shownEntries) {
@@ -303,15 +316,22 @@ export function CalendarScreen() {
         <div
           className={cn(
             'flex flex-col gap-2 pt-2',
-            view === 'month' &&
+            (view === 'month' || view === 'year') &&
               'rounded-3xl border-[1.5px] border-border bg-card p-2 text-card-foreground sm:p-4',
           )}
         >
-          <PeriodNav {...nav} />
-          {trips.isPending || entries.isPending ? (
+          <PeriodNav {...navs[view]} />
+          {trips.isPending || (view !== 'year' && entries.isPending) ? (
             <p role="status" className="text-base text-muted-foreground">
               {t('shell.loading')}
             </p>
+          ) : view === 'year' ? (
+            <YearGrid
+              year={year}
+              trips={shown}
+              today={today}
+              monthHref={(first) => go({ view: 'month', date: first })}
+            />
           ) : view === 'month' ? (
             <MonthGrid
               weeks={weeks}
