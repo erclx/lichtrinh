@@ -109,7 +109,10 @@ export function TripForm({ editing, footer }: TripFormProps) {
   const saveErrorRef = useRef<HTMLDivElement>(null)
 
   const [opened] = useState(() => new Date())
-  const zones = useMemo(() => zoneOptions(language, opened), [language, opened])
+  const zones = useMemo(
+    () => zoneOptions(language, opened, original?.timeZone),
+    [language, opened, original?.timeZone],
+  )
   const currencies = useMemo(() => currencyOptions(language), [language])
   const defaults = currencyDefaults(trips.data)
   const chosenCurrency = currency ?? defaults.currency

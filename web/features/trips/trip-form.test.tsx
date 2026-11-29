@@ -234,6 +234,18 @@ describe('editing a trip', () => {
     ).toBeInTheDocument()
   })
 
+  // The runtime lists the zone under its old name alone, as Chromium does.
+  it('names the trip’s zone even where the runtime lists it under another name', async () => {
+    editRoutes()
+    renderRoute('/trips/trip-river/edit')
+
+    expect(
+      await screen.findByRole('button', {
+        name: /^Destination time zone Ho Chi Minh/,
+      }),
+    ).toBeInTheDocument()
+  })
+
   it('saves at the version read and offers Undo', async () => {
     const api = editRoutes()
     const user = userEvent.setup()
