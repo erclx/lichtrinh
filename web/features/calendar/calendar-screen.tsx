@@ -207,8 +207,7 @@ export function CalendarScreen() {
   const jumpHref = (trip: Trip) =>
     go({ date: trip.startsOn, hide: hide.filter((id) => id !== trip.id) })
 
-  // A tick replaces the address, so Back leaves the calendar rather than
-  // stepping through every tick.
+  // A tick replaces the address, so Back never steps through the ticks.
   function onToggleTrip(trip: Trip, show: boolean) {
     const next = show ? hide.filter((id) => id !== trip.id) : [...hide, trip.id]
     void navigate(go({ hide: next }), { replace: true })
