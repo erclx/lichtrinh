@@ -28,7 +28,7 @@ This record holds at most 600 words.
 - Booking, payments, or live prices. Costs are estimates the family types in.
 - An assistant that changes anything beyond calendar data, such as the app's code or the machine it runs on.
 - An always-on assistant. It runs on the owner's computer and is unavailable while that computer is off. Revisit when hosting it costs nothing.
-- Entries mirrored into the phone's own calendar app (deferred).
+- Entries kept in sync with the phone's own calendar app. A trip exports one way as a calendar file, and nothing flows back.
 
 ## Constraints
 
