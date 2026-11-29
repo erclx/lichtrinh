@@ -65,7 +65,8 @@ export function YearGrid({ year, trips, today, monthHref }: YearGridProps) {
   const thisMonth = today.slice(0, 7)
 
   useEffect(() => {
-    current.current?.scrollIntoView?.({ block: 'nearest' })
+    // Centered, since the bottom edge sits under the Talk bar on a phone.
+    current.current?.scrollIntoView?.({ block: 'center' })
   }, [year])
 
   return (
