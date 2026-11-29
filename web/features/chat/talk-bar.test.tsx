@@ -6,7 +6,8 @@ import userEvent from '@testing-library/user-event'
 import { createRef } from 'react'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 
-import { TalkBar } from '@/features/chat/talk-bar'
+import { DockedField } from '@/features/chat/talk-bar'
+import { takeListenRequest } from '@/features/chat/voice/listen-request'
 import { applyLanguage } from '@/i18n/setup'
 import { OfflineCard } from '@/offline/offline-card'
 import { aChat } from '@/test/chat'
@@ -27,9 +28,10 @@ function renderBar({ roomy = false } = {}) {
         element: (
           <>
             <OfflineCard />
-            <TalkBar
+            <DockedField
               onOpenPanel={onOpenPanel}
-              talkRef={createRef<HTMLButtonElement>()}
+              fieldRef={createRef<HTMLButtonElement>()}
+              admin={false}
             />
           </>
         ),
@@ -53,17 +55,27 @@ beforeEach(async () => {
 afterEach(() => {
   vi.restoreAllMocks()
   vi.unstubAllGlobals()
+  takeListenRequest()
 })
 
-describe('TalkBar', () => {
+const field = 'Message or talk to the assistant…'
+
+function aStatus(online: boolean, voice: boolean) {
+  return {
+    online,
+    lastAnsweredAt: null,
+    model: 'lichtrinh-assistant',
+    voice: { online: voice, model: 'qwen3-asr-1.7b' },
+  }
+}
+
+describe('DockedField', () => {
   it('opens the latest chat on a phone', async () => {
     const user = userEvent.setup()
     fakeApi({ 'GET /chats': () => json({ chats: [aChat()] }) })
     const { router } = renderBar()
 
-    await user.click(
-      screen.getByRole('button', { name: 'Talk to the assistant' }),
-    )
+    await user.click(screen.getByRole('button', { name: field }))
 
     await vi.waitFor(() =>
       expect(router.state.location.pathname).toBe('/chats/chat-today'),
@@ -75,11 +87,88 @@ describe('TalkBar', () => {
     fakeApi({})
     const { onOpenPanel } = renderBar({ roomy: true })
 
+    await user.click(screen.getByRole('button', { name: field }))
+
+    expect(onOpenPanel).toHaveBeenCalledOnce()
+  })
+
+  it('opens the chat already listening from its mic on a phone', async () => {
+    const user = userEvent.setup()
+    fakeApi({
+      'GET /chats': () => json({ chats: [aChat()] }),
+      'GET /assistant/status': () => json(aStatus(true, true)),
+    })
+    const { router } = renderBar()
+
     await user.click(
-      screen.getByRole('button', { name: 'Talk to the assistant' }),
+      await screen.findByRole('button', { name: 'Talk to the assistant' }),
+    )
+
+    await vi.waitFor(() =>
+      expect(router.state.location.pathname).toBe('/chats/chat-today'),
+    )
+    expect(takeListenRequest()).toBe(true)
+  })
+
+  it('opens the sheet listening from its mic where there is room', async () => {
+    const user = userEvent.setup()
+    fakeApi({ 'GET /assistant/status': () => json(aStatus(true, true)) })
+    const { onOpenPanel } = renderBar({ roomy: true })
+
+    await user.click(
+      await screen.findByRole('button', { name: 'Talk to the assistant' }),
     )
 
     expect(onOpenPanel).toHaveBeenCalledOnce()
+    expect(takeListenRequest()).toBe(true)
+  })
+
+  it('opens without listening from the field itself', async () => {
+    const user = userEvent.setup()
+    fakeApi({})
+    renderBar({ roomy: true })
+
+    await user.click(screen.getByRole('button', { name: field }))
+
+    expect(takeListenRequest()).toBe(false)
+  })
+
+  it('drops the mic while voice is off', async () => {
+    const { requests } = fakeApi({
+      'GET /assistant/status': () => json(aStatus(true, false)),
+    })
+    renderBar()
+
+    await vi.waitFor(() =>
+      expect(requests.map((one) => one.path)).toContain('/assistant/status'),
+    )
+
+    await vi.waitFor(() =>
+      expect(
+        screen.queryByRole('button', { name: 'Talk to the assistant' }),
+      ).toBeNull(),
+    )
+    expect(screen.getByRole('button', { name: field })).toBeInTheDocument()
+  })
+
+  it('gives way to a card saying the assistant is off and whom to ask, with no mic', async () => {
+    fakeApi({
+      'GET /assistant/status': () => json(aStatus(false, false)),
+      'GET /settings': () => json({ contactName: 'Con gái' }),
+    })
+    renderBar()
+
+    const card = await screen.findByRole('button', {
+      name: /The assistant is offline/,
+    })
+
+    await vi.waitFor(() =>
+      expect(card).toHaveTextContent('Ask Con gái to turn it back on.'),
+    )
+    expect(screen.queryByRole('button', { name: field })).toBeNull()
+    expect(
+      screen.queryByRole('button', { name: 'Talk to the assistant' }),
+    ).toBeNull()
   })
 
   describe('with no connection', () => {

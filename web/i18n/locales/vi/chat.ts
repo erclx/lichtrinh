@@ -16,6 +16,8 @@ export const chat = {
   panelTitle: 'Trò chuyện với trợ lý',
   tripLine: 'Trò chuyện về',
   talk: 'Nói chuyện với trợ lý',
+  fieldPlaceholder: 'Nhắn hoặc nói với trợ lý…',
+  fieldOffBody: 'Bạn vẫn sửa kế hoạch bằng tay được.',
   close: 'Đóng khung trò chuyện',
   you: 'Bạn nói',
   assistantSaid: 'Trợ lý nói',

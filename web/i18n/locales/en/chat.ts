@@ -14,6 +14,8 @@ export const chat = {
   panelTitle: 'Chat with the assistant',
   tripLine: 'Chat about',
   talk: 'Talk to the assistant',
+  fieldPlaceholder: 'Message or talk to the assistant…',
+  fieldOffBody: 'You can still edit the plan by hand.',
   close: 'Close the chat',
   you: 'You said',
   assistantSaid: 'The assistant said',
