@@ -201,7 +201,7 @@ export function WeekGrid({ days, entries, today, dayHref }: WeekGridProps) {
               {shown && (
                 <div
                   aria-hidden="true"
-                  className="pointer-events-none absolute inset-x-0.5 z-20 flex items-center justify-center rounded-md border-2 border-dashed border-foreground bg-card/70 px-1 text-center text-xs font-extrabold"
+                  className="pointer-events-none absolute inset-x-0.5 z-20 flex items-center justify-center rounded-md border-2 border-dashed border-foreground bg-card/70 px-1 text-center text-sm font-extrabold"
                   style={{
                     top: (ghost.minute / 60) * scale.hourPx,
                     height: (ghostMinutes / 60) * scale.hourPx,

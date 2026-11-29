@@ -111,7 +111,7 @@ export function MonthGrid({
           <span
             key={entry.id}
             className={cn(
-              'truncate rounded-sm px-1 text-xs leading-snug',
+              'truncate rounded-sm px-1 text-sm leading-snug',
               kindTone[entry.kind ?? 'none'],
               index === 2 && 'hidden min-[1024px]:block',
             )}
@@ -120,12 +120,12 @@ export function MonthGrid({
           </span>
         ))}
         {extra(2) > 0 && (
-          <span className="px-1 text-xs font-extrabold text-muted-foreground min-[1024px]:hidden">
+          <span className="px-1 text-sm font-extrabold text-muted-foreground min-[1024px]:hidden">
             {t('calendar.more', { count: extra(2) })}
           </span>
         )}
         {extra(3) > 0 && (
-          <span className="hidden px-1 text-xs font-extrabold text-muted-foreground min-[1024px]:block">
+          <span className="hidden px-1 text-sm font-extrabold text-muted-foreground min-[1024px]:block">
             {t('calendar.more', { count: extra(3) })}
           </span>
         )}
@@ -160,7 +160,7 @@ export function MonthGrid({
             >
               <span
                 className={cn(
-                  'flex size-6.5 items-center justify-center rounded-full',
+                  'flex size-8 items-center justify-center rounded-full',
                   wide && '-ms-1 -mt-0.5',
                   isToday && 'bg-primary text-primary-foreground',
                 )}
@@ -234,7 +234,7 @@ export function MonthGrid({
               'pointer-events-none relative z-10 flex items-center overflow-hidden text-primary-foreground',
               tripHue(bar.trip.color),
               wide
-                ? 'mx-1 mb-1 h-5.5 rounded-md px-2'
+                ? 'mx-1 mb-1 h-7 rounded-md px-2'
                 : 'mx-1.5 my-0.5 h-1 rounded-full',
               bar.before && 'ms-0 rounded-s-none',
               bar.after && 'me-0 rounded-e-none',
@@ -245,7 +245,7 @@ export function MonthGrid({
             }}
           >
             {wide && (
-              <span className="truncate text-xs font-extrabold">
+              <span className="truncate text-sm font-extrabold">
                 {bar.trip.name}
               </span>
             )}
