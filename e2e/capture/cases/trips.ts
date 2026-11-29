@@ -19,4 +19,5 @@ export const CASES: CaptureCase[] = [
   ...lightAndDark('trips-grid', '/trips', withLayout('grid')),
   ...lightAndDark('trips-list', '/trips', withLayout('list')),
   ...lightAndDark('trip-overview', TRIP_PATH, atDemoInstant),
+  ...lightAndDark('trip-new', '/trips/new', atDemoInstant),
 ]
