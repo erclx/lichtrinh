@@ -44,12 +44,13 @@ export const chatRoutes = new Hono<AuthEnv>()
     return c.json(body)
   })
   .post('/chats', async (c) => {
-    const { id } = await parseBody(c, createChatRequest)
+    const { id, tripId } = await parseBody(c, createChatRequest)
     const outcome = await createChat(
       createDb(c.env.DB),
       c.var.user.id,
       id,
       new Date(),
+      tripId,
     )
     if ('refused' in outcome) return refuse(c, outcome.refused)
     logOutcome('chat_created', { chatId: id, userId: c.var.user.id })
