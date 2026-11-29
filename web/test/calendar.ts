@@ -12,6 +12,7 @@ export function aTrip(overrides: Partial<Trip> = {}): Trip {
     timeZone: 'Asia/Ho_Chi_Minh',
     currency: 'VND',
     homeCurrency: 'USD',
+    color: 'teal',
     ...overrides,
   }
 }

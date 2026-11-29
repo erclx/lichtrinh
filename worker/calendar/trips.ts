@@ -1,5 +1,6 @@
 import type { DeleteRequest, Removed, TripFields } from '@shared/changes.ts'
 import { tripFields } from '@shared/changes.ts'
+import { leastUsedColor } from '@shared/trip-colors.ts'
 import type {
   createTripRequest,
   Trip,
@@ -48,7 +49,12 @@ export function tripFieldsOf(row: TripRow): TripFields {
 }
 
 export function toTrip(row: TripRow): Trip {
-  return { id: row.id, ...tripFieldsOf(row), version: row.version }
+  return {
+    id: row.id,
+    ...tripFieldsOf(row),
+    color: row.color,
+    version: row.version,
+  }
 }
 
 /** The condition that the trip is live and still at the version read. */
@@ -182,6 +188,11 @@ export async function createTrip(
 ): Promise<TripWrite | Refused> {
   const { id, ...fields } = request
   const changeId = crypto.randomUUID()
+  const held = await db
+    .select({ color: trips.color })
+    .from(trips)
+    .where(isNull(trips.deletedAt))
+  const color = leastUsedColor(held.map((row) => row.color))
   const [, guard] = await db.batch([
     deferForeignKeys(db),
     recordChange(
@@ -202,7 +213,7 @@ export async function createTrip(
     insertWhen(
       db,
       trips,
-      { id, ...fields, version: 1 },
+      { id, ...fields, color, version: 1 },
       recorded(db, changeId),
     ),
   ])

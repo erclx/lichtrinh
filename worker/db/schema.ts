@@ -1,3 +1,4 @@
+import { TRIP_COLORS } from '@shared/trip-colors.ts'
 import {
   index,
   integer,
@@ -66,6 +67,8 @@ export const trips = sqliteTable('trips', {
   timeZone: text('time_zone').notNull(),
   currency: text('currency').notNull(),
   homeCurrency: text('home_currency').notNull(),
+  // Assigned on create and never in a change snapshot, so undo keeps it.
+  color: text('color', { enum: TRIP_COLORS }).notNull().default('teal'),
   version: integer('version').notNull(),
   deletedAt: integer('deleted_at', { mode: 'timestamp_ms' }),
 })

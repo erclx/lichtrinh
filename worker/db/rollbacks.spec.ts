@@ -64,8 +64,59 @@ describe('migrations', () => {
   })
 })
 
+describe('the trip color migration', () => {
+  it('cycles the six colors over existing trips in start order', async () => {
+    await rollBack('0007_trip_color.sql')
+    const insert = env.DB.prepare(
+      `insert into trips
+         (id, name, starts_on, ends_on, time_zone, currency, home_currency, version)
+       values (?, 'Invented Trip', ?, ?, 'Asia/Ho_Chi_Minh', 'VND', 'USD', 1)`,
+    )
+    await env.DB.batch([
+      insert.bind('trip-c', '2031-03-01', '2031-03-02'),
+      insert.bind('trip-a', '2031-01-01', '2031-01-02'),
+      insert.bind('trip-b', '2031-02-01', '2031-02-02'),
+    ])
+
+    await applyD1Migrations(env.DB, env.TEST_MIGRATIONS)
+
+    const { results } = await env.DB.prepare(
+      'select id, color from trips order by id',
+    ).all<{ id: string; color: string }>()
+    expect(results).toEqual([
+      { id: 'trip-a', color: 'teal' },
+      { id: 'trip-b', color: 'amber' },
+      { id: 'trip-c', color: 'plum' },
+    ])
+  })
+})
+
+describe('rolling back the trip color migration', () => {
+  it('drops the color column from trips alone', async () => {
+    await rollBack('0007_trip_color.sql')
+
+    expect(await columnsOf('trips')).not.toContain('color')
+    expect(await columnsOf('trips')).toContain('home_currency')
+  })
+
+  it('removes its own d1_migrations row alone', async () => {
+    await rollBack('0007_trip_color.sql')
+
+    expect(await appliedMigrations()).toEqual([
+      '0000_init.sql',
+      '0001_accounts.sql',
+      '0002_trips_entries.sql',
+      '0003_chats.sql',
+      '0004_transcriptions.sql',
+      '0005_notices.sql',
+      '0006_entry_done.sql',
+    ])
+  })
+})
+
 describe('rolling back the entry done migration', () => {
   it('drops the done column from entries alone', async () => {
+    await rollBack('0007_trip_color.sql')
     await rollBack('0006_entry_done.sql')
 
     expect(await columnsOf('entries')).not.toContain('done')
@@ -73,6 +124,7 @@ describe('rolling back the entry done migration', () => {
   })
 
   it('removes its own d1_migrations row alone', async () => {
+    await rollBack('0007_trip_color.sql')
     await rollBack('0006_entry_done.sql')
 
     expect(await appliedMigrations()).toEqual([
@@ -88,6 +140,7 @@ describe('rolling back the entry done migration', () => {
 
 describe('rolling back the notices migration', () => {
   it('leaves the transcriptions schema and no notices table', async () => {
+    await rollBack('0007_trip_color.sql')
     await rollBack('0006_entry_done.sql')
     await rollBack('0005_notices.sql')
 
@@ -106,6 +159,7 @@ describe('rolling back the notices migration', () => {
   })
 
   it('removes its own d1_migrations row alone', async () => {
+    await rollBack('0007_trip_color.sql')
     await rollBack('0006_entry_done.sql')
     await rollBack('0005_notices.sql')
 
@@ -121,6 +175,7 @@ describe('rolling back the notices migration', () => {
 
 describe('rolling back the transcriptions migration', () => {
   it('leaves the chats schema and no transcriptions table', async () => {
+    await rollBack('0007_trip_color.sql')
     await rollBack('0006_entry_done.sql')
     await rollBack('0005_notices.sql')
     await rollBack('0004_transcriptions.sql')
@@ -139,6 +194,7 @@ describe('rolling back the transcriptions migration', () => {
   })
 
   it('leaves no transcriptions index', async () => {
+    await rollBack('0007_trip_color.sql')
     await rollBack('0006_entry_done.sql')
     await rollBack('0005_notices.sql')
     await rollBack('0004_transcriptions.sql')
@@ -150,6 +206,7 @@ describe('rolling back the transcriptions migration', () => {
   })
 
   it('removes its own d1_migrations row alone', async () => {
+    await rollBack('0007_trip_color.sql')
     await rollBack('0006_entry_done.sql')
     await rollBack('0005_notices.sql')
     await rollBack('0004_transcriptions.sql')
@@ -167,6 +224,7 @@ describe('rolling back the transcriptions migration', () => {
 // runs after it only to keep the order an operator would take.
 describe('rolling back the chats migration', () => {
   it('leaves the calendar schema and no chat table', async () => {
+    await rollBack('0007_trip_color.sql')
     await rollBack('0006_entry_done.sql')
     await rollBack('0005_notices.sql')
     await rollBack('0004_transcriptions.sql')
@@ -184,6 +242,7 @@ describe('rolling back the chats migration', () => {
   })
 
   it('leaves no chat index', async () => {
+    await rollBack('0007_trip_color.sql')
     await rollBack('0006_entry_done.sql')
     await rollBack('0005_notices.sql')
     await rollBack('0004_transcriptions.sql')
@@ -196,6 +255,7 @@ describe('rolling back the chats migration', () => {
   })
 
   it('removes its own d1_migrations row alone', async () => {
+    await rollBack('0007_trip_color.sql')
     await rollBack('0006_entry_done.sql')
     await rollBack('0005_notices.sql')
     await rollBack('0004_transcriptions.sql')
@@ -213,6 +273,7 @@ describe('rolling back the chats migration', () => {
 // ones above it, as an operator rolling back in order would.
 describe('rolling back the trips and entries migration', () => {
   it('leaves the accounts schema and no calendar table', async () => {
+    await rollBack('0007_trip_color.sql')
     await rollBack('0006_entry_done.sql')
     await rollBack('0005_notices.sql')
     await rollBack('0004_transcriptions.sql')
@@ -228,6 +289,7 @@ describe('rolling back the trips and entries migration', () => {
   })
 
   it('leaves no calendar index', async () => {
+    await rollBack('0007_trip_color.sql')
     await rollBack('0006_entry_done.sql')
     await rollBack('0005_notices.sql')
     await rollBack('0004_transcriptions.sql')
@@ -241,6 +303,7 @@ describe('rolling back the trips and entries migration', () => {
   })
 
   it('removes its own d1_migrations row alone', async () => {
+    await rollBack('0007_trip_color.sql')
     await rollBack('0006_entry_done.sql')
     await rollBack('0005_notices.sql')
     await rollBack('0004_transcriptions.sql')
@@ -258,6 +321,7 @@ describe('rolling back the trips and entries migration', () => {
 // the one above it, as an operator rolling back in order would.
 describe('rolling back the accounts migration', () => {
   it('leaves the users table alone', async () => {
+    await rollBack('0007_trip_color.sql')
     await rollBack('0006_entry_done.sql')
     await rollBack('0005_notices.sql')
     await rollBack('0004_transcriptions.sql')
@@ -269,6 +333,7 @@ describe('rolling back the accounts migration', () => {
   })
 
   it('drops the sign-in, chat, and language columns from users', async () => {
+    await rollBack('0007_trip_color.sql')
     await rollBack('0006_entry_done.sql')
     await rollBack('0005_notices.sql')
     await rollBack('0004_transcriptions.sql')
@@ -286,6 +351,7 @@ describe('rolling back the accounts migration', () => {
   })
 
   it('removes its own d1_migrations row alone', async () => {
+    await rollBack('0007_trip_color.sql')
     await rollBack('0006_entry_done.sql')
     await rollBack('0005_notices.sql')
     await rollBack('0004_transcriptions.sql')

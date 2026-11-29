@@ -26,6 +26,7 @@ function aBackup(overrides: Partial<Backup> = {}): Backup {
           timeZone: 'Asia/Ho_Chi_Minh',
           currency: 'VND',
           homeCurrency: 'USD',
+          color: 'teal',
           version: 1,
         },
         entries: [],
