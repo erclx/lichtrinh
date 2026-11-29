@@ -6,7 +6,11 @@ import type {
   ChatRead,
   ChatThread,
 } from '@shared/chats.ts'
-import { createChatRequest, sendMessageRequest } from '@shared/chats.ts'
+import {
+  chatListQuery,
+  createChatRequest,
+  sendMessageRequest,
+} from '@shared/chats.ts'
 import { Hono } from 'hono'
 
 import {
@@ -27,7 +31,7 @@ import { entriesOfTrip } from '../calendar/entries.ts'
 import { listRates } from '../calendar/rates.ts'
 import { liveTrip, toTrip } from '../calendar/trips.ts'
 import { createDb } from '../db/client.ts'
-import { parseBody, refuse } from '../envelope.ts'
+import { parseBody, parseQuery, refuse } from '../envelope.ts'
 import { logOutcome } from '../log.ts'
 import { spokenLanguage } from '../voice/language.ts'
 import { markSent } from '../voice/transcriptions.ts'
@@ -38,8 +42,11 @@ export const chatRoutes = new Hono<AuthEnv>()
   .use('/chats', requireChat)
   .use('/chats/*', requireChat)
   .get('/chats', async (c) => {
+    const { practice } = parseQuery(c, chatListQuery)
     const body: ChatList = {
-      chats: await listChats(createDb(c.env.DB), c.var.user.id),
+      chats: await listChats(createDb(c.env.DB), c.var.user.id, {
+        practice: practice === 'true',
+      }),
     }
     return c.json(body)
   })

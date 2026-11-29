@@ -469,4 +469,28 @@ describe('a chat', () => {
     expect(listed.chats.map((chat) => chat.id)).toEqual([real.id])
     expect(opened.status).toBe(200)
   })
+
+  it('on practice lists alone under the practice scope', async () => {
+    const { cookie } = await signedIn({ canChat: true })
+    const { trip: shared } = await addTrip(cookie)
+    const { trip } = await readPractice(cookie)
+    await createChat(cookie, shared.id)
+    const practice = await createChat(cookie, trip.id)
+
+    const res = await get('chats?practice=true', cookie)
+
+    const listed = chatList.parse(await res.json())
+    expect(listed.chats.map((chat) => chat.id)).toEqual([practice.id])
+  })
+
+  it('of another account stays out of the practice scope', async () => {
+    const traveler = await signedIn({ canChat: true })
+    const { trip } = await readPractice(traveler.cookie)
+    await createChat(traveler.cookie, trip.id)
+    const family = await signedIn({ canChat: true })
+
+    const res = await get('chats?practice=true', family.cookie)
+
+    expect(chatList.parse(await res.json()).chats).toEqual([])
+  })
 })
