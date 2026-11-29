@@ -376,7 +376,7 @@ describe('Thread', () => {
       })
       expect(screen.getByLabelText('Message the assistant')).toHaveAttribute(
         'placeholder',
-        'Message…',
+        'Message or talk to the assistant…',
       )
     })
 

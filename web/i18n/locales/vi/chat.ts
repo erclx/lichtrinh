@@ -24,7 +24,6 @@ export const chat = {
   threadEmpty:
     'Hỏi bất cứ điều gì về chuyến đi, chẳng hạn “thêm bữa trưa lúc 12 giờ ngày mai”.',
   messageLabel: 'Nhắn cho trợ lý',
-  messagePlaceholder: 'Nhắn tin…',
   workingPlaceholder: 'Trợ lý đang làm…',
   offlinePlaceholder: 'Trợ lý đang tắt',
   loading: 'Đang khởi động trợ lý… lần đầu mất vài giây',

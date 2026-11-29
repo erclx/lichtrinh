@@ -166,7 +166,7 @@ export function Composer({
         ? t('chat.workingPlaceholder')
         : loading
           ? t('chat.loadingPlaceholder')
-          : t('chat.messagePlaceholder')
+          : t('chat.fieldPlaceholder')
 
   // A failed clip shows voice off until a status read says otherwise.
   const voiceOff =

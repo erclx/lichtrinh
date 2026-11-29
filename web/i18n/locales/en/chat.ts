@@ -22,7 +22,6 @@ export const chat = {
   threadEmpty:
     'Ask for anything about the trip, such as “add lunch at noon tomorrow”.',
   messageLabel: 'Message the assistant',
-  messagePlaceholder: 'Message…',
   workingPlaceholder: 'The assistant is working…',
   offlinePlaceholder: 'Assistant offline',
   loading: 'Starting the assistant… the first time takes a few seconds',
