@@ -31,7 +31,8 @@ function failureKey(error: unknown) {
 }
 
 /**
- * The round check beside a day-list row, outside its link. A press stores
+ * The round check leading every day-list row and the now card, outside the
+ * row's link, at the pointer's target size. A press stores
  * the opposite of what the row reads and shows at once, taking no second press
  * until the day reads past the version sent, which would conflict.
  */
