@@ -145,10 +145,9 @@ export function TripList() {
             aria-label={t('nav.trips')}
             data-layout={layout}
             className={cn(
-              'gap-3',
               layout === 'grid'
-                ? 'grid grid-cols-[repeat(auto-fill,minmax(min(100%,calc(var(--spacing-target)*3.5)),1fr))] lg:grid-cols-3'
-                : 'flex flex-col',
+                ? 'grid gap-4 grid-cols-[repeat(auto-fill,minmax(min(100%,15rem),1fr))] lg:grid-cols-3'
+                : 'flex flex-col gap-3',
             )}
           >
             {inListOrder(trips.data, now).map(({ trip, status }) => {
@@ -157,7 +156,7 @@ export function TripList() {
                 <li key={trip.id}>
                   <Link
                     to={`/trips/${encodeURIComponent(trip.id)}`}
-                    className="flex h-full min-w-0 flex-col gap-2 rounded-xl border-[1.5px] border-border bg-card p-4 text-card-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50 [@media(hover:hover)]:hover:border-foreground"
+                    className="flex h-full min-w-0 flex-col gap-2 rounded-xl border-[1.5px] border-border bg-card p-4 text-card-foreground min-[480px]:p-5 outline-none focus-visible:ring-3 focus-visible:ring-ring/50 [@media(hover:hover)]:hover:border-foreground"
                   >
                     <span className="text-lg font-extrabold break-words">
                       {trip.name}
@@ -174,7 +173,8 @@ export function TripList() {
                         }),
                       })}
                     </span>
-                    <span className="flex flex-wrap items-center justify-between gap-2">
+                    {/* Pinned to the foot, so cards sharing a row end on one line. */}
+                    <span className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-1">
                       <span className="rounded-xs bg-muted px-3 py-0.5 text-sm font-extrabold">
                         {status.kind === 'under-way'
                           ? t('trips.underWay')
