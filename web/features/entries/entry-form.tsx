@@ -83,10 +83,8 @@ interface EntryFormProps {
 }
 
 /**
- * Add and edit share this form, grouped rows in the order name, day, kind,
- * start, length, cost, and notes, with Delete in its own group below Save.
- * Starts takes the sheet list or the wheels, and How long the chips or the
- * steppers. A failed save keeps every field as typed.
+ * Add and edit share this form, grouped rows from the name down to the notes
+ * with Delete in its own group below Save. A failed save keeps every field.
  */
 export function EntryForm({
   trip,
