@@ -24,3 +24,4 @@ Holds the mode, the tutorial's progress, and the pieces practice adds to every s
 ## Gotchas
 
 - A new calendar or chat list read needs a practice branch beside its shared one, or practice mode shows the real plan and the assistant can change it
+- A write naming no trip, such as a new chat, takes the practice trip's id in practice, and a page of another trip leaves practice through `usePracticeBoundary()`
