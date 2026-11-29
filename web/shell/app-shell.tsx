@@ -19,6 +19,7 @@ import { OfflineCard } from '@/offline/offline-card'
 import { PracticeBar } from '@/practice/practice-bar'
 import { usePracticeMode } from '@/practice/practice-context'
 import { Coach } from '@/practice/tutorial'
+import { usePracticeBoundary } from '@/practice/use-practice-boundary'
 import { useCoachedAct } from '@/practice/use-tutorial'
 import { useSession } from '@/session/session-context'
 import { visibleDestinations } from '@/shell/destinations'
@@ -117,6 +118,7 @@ export function AppShell() {
   const { shown: toastShown, setSlot } = useUndoDock()
   const practice = usePracticeMode()
   const coached = useCoachedAct()
+  usePracticeBoundary()
 
   // The chat pages hold the thread, so the dock and field stand aside there.
   const chat = user?.canChat === true && !onChats

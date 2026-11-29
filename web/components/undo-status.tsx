@@ -18,7 +18,7 @@ import {
 import { ApiFailure } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import { useOnline } from '@/offline/connection'
-import { useToastHeld } from '@/practice/practice-context'
+import { usePracticeMode, useToastHeld } from '@/practice/practice-context'
 import { useHold } from '@/update/holds'
 
 interface Notice {
@@ -40,6 +40,13 @@ const showMs = 6_000
  */
 export function UndoProvider({ children }: { children: ReactNode }) {
   const [notice, setNotice] = useState<Notice | null>(null)
+  // A notice from one side of practice would undo a change on the other.
+  const practice = usePracticeMode()
+  const [noticeMode, setNoticeMode] = useState(practice)
+  if (noticeMode !== practice) {
+    setNoticeMode(practice)
+    setNotice(null)
+  }
   const [slot, setSlot] = useState<HTMLElement | null>(null)
   const dock = useMemo(() => ({ shown: notice !== null, setSlot }), [notice])
 

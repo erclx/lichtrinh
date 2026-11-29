@@ -17,6 +17,7 @@ import { useMediaQuery } from '@/hooks/use-media-query'
 import { formatMoney, formatTime } from '@/i18n/format'
 import { useLanguage } from '@/i18n/use-language'
 import { cn } from '@/lib/utils'
+import { usePracticeMode } from '@/practice/practice-context'
 import { ChevronIcon, PlusIcon } from '@/shell/icons'
 
 import { tripsOn } from './calendar-range'
@@ -64,17 +65,23 @@ function spanOf({ from, to }: Drag) {
 
 function NoTripDay({ showAllHref }: { showAllHref?: string }) {
   const { t } = useTranslation()
+  // Practice holds one trip, so New trip would make a real one.
+  const practice = usePracticeMode()
   return (
     <div className="flex flex-col items-center gap-3 rounded-xl border-[2.5px] border-dashed border-border p-6 text-center">
       <p className="text-base text-muted-foreground">
         {t('calendar.noTripDay')}
       </p>
-      <Link
-        to={showAllHref ?? '/trips/new'}
-        className="inline-flex min-h-target items-center rounded-lg text-base font-bold underline underline-offset-4 outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
-      >
-        {showAllHref === undefined ? t('trips.newTrip') : t('calendar.showAll')}
-      </Link>
+      {(showAllHref !== undefined || !practice) && (
+        <Link
+          to={showAllHref ?? '/trips/new'}
+          className="inline-flex min-h-target items-center rounded-lg text-base font-bold underline underline-offset-4 outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+        >
+          {showAllHref === undefined
+            ? t('trips.newTrip')
+            : t('calendar.showAll')}
+        </Link>
+      )}
     </div>
   )
 }

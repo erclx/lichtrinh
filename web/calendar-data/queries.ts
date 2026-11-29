@@ -28,7 +28,8 @@ export const calendarKeys = {
     ['calendar', 'practice', 'entries', range] as const,
 }
 
-const practiceRead = {
+/** The account's practice trip with its entries, which practice reads share. */
+export const practiceRead = {
   queryKey: calendarKeys.practice(),
   queryFn: getPractice,
 }

@@ -4,6 +4,7 @@ import { contactSettings } from '@shared/settings.ts'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 
+import { practiceRead } from '@/calendar-data/queries'
 import { refreshMs } from '@/calendar-data/query-client'
 import { isReplySaved } from '@/features/chat/turn'
 import { apiFetch } from '@/lib/api'
@@ -110,13 +111,21 @@ export function useThread(id: string, unsavedSend: string | null = null) {
 /**
  * Starts a chat under an id kept until it lands, so a press retried after
  * a lost answer reaches the chat the first press made. It binds to the trip
- * passed, else to the one the API picks.
+ * passed, else to the one the API picks, or in practice to the practice trip.
  */
 export function useStartChat() {
   const client = useQueryClient()
+  const practice = usePracticeMode()
   const [id, setId] = useState(() => crypto.randomUUID())
   return useMutation({
-    mutationFn: (tripId?: string) => createChat(id, tripId),
+    mutationFn: async (tripId?: string) =>
+      createChat(
+        id,
+        tripId ??
+          (practice
+            ? (await client.fetchQuery(practiceRead)).trip.id
+            : undefined),
+      ),
     onSuccess: () => {
       setId(crypto.randomUUID())
       void client.invalidateQueries({ queryKey: chatKeys.list() })

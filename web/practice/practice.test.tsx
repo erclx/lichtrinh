@@ -6,6 +6,7 @@ import userEvent from '@testing-library/user-event'
 
 import { applyLanguage } from '@/i18n/setup'
 import { anEntry, aTrip } from '@/test/calendar'
+import { aChat } from '@/test/chat'
 import { aUser, fakeApi, json, type SeenRequest } from '@/test/fake-api'
 import { renderRoute } from '@/test/render-route'
 
@@ -252,5 +253,115 @@ describe('Today', () => {
       }),
     ).toBeVisible()
     expect(screen.queryByText(/Practice mode/)).not.toBeInTheDocument()
+  })
+})
+
+describe('the real plan while practice is on', () => {
+  const practiceChat = aChat({
+    id: 'chat-practice',
+    tripId: practiceTrip.id,
+    title: 'Invented practice chat',
+  })
+  const realChat = aChat({
+    id: 'chat-real',
+    tripId: sharedTrip.id,
+    title: 'Invented real chat',
+  })
+
+  /** The API for a chatting traveler with one chat on each side. */
+  function chatApi() {
+    return fakeApi({
+      'GET /auth/me': () => json({ ...user, canChat: true }),
+      'GET /trips': () => json({ trips: [sharedTrip] }),
+      'GET /practice': () => json({ trip: practiceTrip, entries: [lunch] }),
+      'GET /practice/tutorial': () => json({ step: 4 }),
+      'GET /assistant/status': () =>
+        json({ online: false, voiceOnline: false, model: null }),
+      'GET /chats': () => json({ chats: [realChat] }),
+      'GET /chats?practice=true': () => json({ chats: [practiceChat] }),
+      'POST /chats': ({ body }) =>
+        json(
+          {
+            chat: aChat({
+              id: 'chat-new',
+              tripId: practiceTrip.id,
+              ...(body as object),
+            }),
+          },
+          201,
+        ),
+      [`GET /chats/chat-new`]: () =>
+        json({
+          chat: aChat({ id: 'chat-new', tripId: practiceTrip.id }),
+          messages: [],
+        }),
+      [`GET /trips/${sharedTrip.id}`]: () =>
+        json({ trip: sharedTrip, entries: [] }),
+    })
+  }
+
+  it('lists the practice chats alone on the chats page', async () => {
+    chatApi()
+    inPractice({ coaching: false })
+    renderRoute('/chats')
+
+    expect(await screen.findByText('Invented practice chat')).toBeVisible()
+    expect(screen.queryByText('Invented real chat')).not.toBeInTheDocument()
+  })
+
+  it('binds a new chat to the practice trip when the page names none', async () => {
+    const { requests } = chatApi()
+    inPractice({ coaching: false })
+    renderRoute('/chats')
+
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'New chat' }),
+    )
+
+    await waitFor(() =>
+      expect(
+        requests.find((r) => r.method === 'POST' && r.path === '/chats')?.body,
+      ).toMatchObject({ tripId: practiceTrip.id }),
+    )
+  })
+
+  it('offers no New trip on the trips page', async () => {
+    chatApi()
+    inPractice({ coaching: false })
+    renderRoute('/trips')
+
+    expect(await screen.findByText(practiceTrip.name)).toBeVisible()
+    expect(
+      screen.queryByRole('link', { name: 'New trip' }),
+    ).not.toBeInTheDocument()
+  })
+
+  it('leaves practice on a page of a real trip, as Back reaches', async () => {
+    chatApi()
+    inPractice({ coaching: false })
+    renderRoute(`/trips/${sharedTrip.id}`)
+
+    await waitFor(() =>
+      expect(sessionStorage.getItem('lichtrinh.practice')).toBeNull(),
+    )
+    expect(screen.queryByText(/Practice mode/)).not.toBeInTheDocument()
+  })
+
+  it('drops a practice change’s Undo on leaving practice', async () => {
+    api(4)
+    inPractice({ coaching: false })
+    renderRoute('/')
+    await userEvent.click(
+      await screen.findByRole('button', { name: /Invented lunch/ }),
+    )
+    expect(await screen.findByRole('button', { name: 'Undo' })).toBeVisible()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Exit' }))
+
+    await waitFor(() =>
+      expect(
+        screen.queryByRole('button', { name: 'Undo' }),
+      ).not.toBeInTheDocument(),
+    )
   })
 })

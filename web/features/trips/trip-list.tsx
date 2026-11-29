@@ -17,6 +17,7 @@ import { useLanguage } from '@/i18n/use-language'
 import { useDeviceChoice } from '@/lib/device-choice'
 import { daysIn } from '@/lib/trip-days'
 import { cn } from '@/lib/utils'
+import { usePracticeMode } from '@/practice/practice-context'
 import { GridIcon, ListIcon, PlusIcon } from '@/shell/icons'
 import { PageHeader } from '@/shell/page-header'
 
@@ -45,6 +46,7 @@ function totalsByTrip(entries: Entry[]) {
 
 export function TripList() {
   const { t } = useTranslation()
+  const practice = usePracticeMode()
   const language = useLanguage()
   const now = useNow()
   const trips = useTrips()
@@ -76,17 +78,22 @@ export function TripList() {
                 onChange={chooseLayout}
               />
             )}
-            {/* A phone keeps the round plus, and a wider screen names it. */}
-            <Link
-              to="/trips/new"
-              className={cn(
-                buttonVariants(),
-                'max-[479px]:w-target max-[479px]:rounded-full max-[479px]:px-0',
-              )}
-            >
-              <PlusIcon />
-              <span className="max-[479px]:sr-only">{t('trips.newTrip')}</span>
-            </Link>
+            {/* A phone keeps the round plus, and a wider screen names it.
+                Practice holds one trip, so a new one would be a real trip. */}
+            {!practice && (
+              <Link
+                to="/trips/new"
+                className={cn(
+                  buttonVariants(),
+                  'max-[479px]:w-target max-[479px]:rounded-full max-[479px]:px-0',
+                )}
+              >
+                <PlusIcon />
+                <span className="max-[479px]:sr-only">
+                  {t('trips.newTrip')}
+                </span>
+              </Link>
+            )}
           </>
         }
       />
