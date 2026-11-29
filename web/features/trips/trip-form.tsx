@@ -160,8 +160,7 @@ export function TripForm({ editing, footer }: TripFormProps) {
       )
       return
     }
-    // The version comes from the latest read, so a reload after a conflict
-    // saves over what the other person changed rather than refusing again.
+    // The latest read's version, so a retry after a conflict saves.
     update.mutate(
       { id: editing.trip.id, version: editing.trip.version, ...request },
       {
