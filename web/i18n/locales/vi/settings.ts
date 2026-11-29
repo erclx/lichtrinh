@@ -8,7 +8,6 @@ export const settings = {
   appearanceLight: 'Sáng',
   appearanceDark: 'Tối',
   addToHomeScreen: 'Thêm vào màn hình chính',
-  manageAccounts: 'Quản lý tài khoản',
   assistant: 'Trợ lý',
   signOut: 'Đăng xuất',
   signingOut: 'Đang đăng xuất…',

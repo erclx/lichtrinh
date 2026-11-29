@@ -3,6 +3,7 @@ import '@/i18n/setup'
 import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
+import { historyDepth } from '@/hooks/use-leave'
 import { applyLanguage } from '@/i18n/setup'
 import { aUser, failure, fakeApi, json, offline } from '@/test/fake-api'
 import { renderRoute } from '@/test/render-route'
@@ -78,6 +79,24 @@ describe('EditAccountPage', () => {
     expect(api.requests.find(({ method }) => method === 'PATCH')?.body).toEqual(
       { canChat: false },
     )
+  })
+
+  it('steps back to the list it opened from, leaving the list in history once', async () => {
+    const user = userEvent.setup()
+    fakeApi({
+      ...listed(),
+      'PATCH /admin/users/user-traveler': () =>
+        json({ user: { ...traveler, canChat: false } }),
+    })
+    const { router } = renderRoute('/admin/accounts', { browser: true })
+    await user.click(await screen.findByRole('link', { name: 'Edit Du khách' }))
+
+    await user.click(await screen.findByRole('button', { name: 'Off' }))
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+
+    await screen.findByRole('heading', { name: 'Accounts' })
+    expect(router.state.location.pathname).toBe('/admin/accounts')
+    expect(historyDepth()).toBe(0)
   })
 
   it('returns to the list unsent when nothing changed', async () => {

@@ -2,7 +2,7 @@ import type { Language, Role } from '@shared/auth.ts'
 import { username as usernameRule } from '@shared/users.ts'
 import { type FormEvent, useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link, useNavigate } from 'react-router'
+import { Link } from 'react-router'
 
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -17,6 +17,7 @@ import {
   displayNameError,
 } from '@/features/accounts/display-name'
 import { PasswordOnce } from '@/features/accounts/password-once'
+import { useLeave } from '@/hooks/use-leave'
 import { ApiFailure } from '@/lib/api'
 import { useSession } from '@/session/session-context'
 import { PageHeader } from '@/shell/page-header'
@@ -28,7 +29,7 @@ interface FieldErrors {
 
 export function CreateAccountPage() {
   const { t } = useTranslation()
-  const navigate = useNavigate()
+  const leave = useLeave()
   const { user: self } = useSession()
   const ids = useId()
   const [displayName, setDisplayName] = useState('')
@@ -97,7 +98,7 @@ export function CreateAccountPage() {
         title={t('accounts.createdTitle')}
         name={created.name}
         password={created.password}
-        onDone={() => void navigate('/admin/accounts', { replace: true })}
+        onDone={() => leave('/admin/accounts')}
       />
     )
   }

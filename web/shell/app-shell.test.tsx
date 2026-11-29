@@ -1,11 +1,13 @@
 import '@/i18n/setup'
 
-import { screen } from '@testing-library/react'
+import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
 import { applyLanguage } from '@/i18n/setup'
 import { apiFetch } from '@/lib/api'
 import { lastUserKey } from '@/session/provider'
+import { pageWidthOf } from '@/shell/page-width'
+import { aTrip } from '@/test/calendar'
 import { aUser, failure, fakeApi, json, offline } from '@/test/fake-api'
 import { renderRoute } from '@/test/render-route'
 
@@ -77,25 +79,150 @@ describe('the shell by role', () => {
     expect(new Set(marks)).toEqual(new Set(['page']))
   })
 
-  it('gives everyone the profile menu in the top bar, reaching Settings', async () => {
+  it('ends the sidebar on the account, reaching Settings', async () => {
     const user = userEvent.setup()
     fakeApi({
       'GET /auth/me': () =>
         json(aUser({ role: 'member', displayName: 'Thành viên' })),
     })
     const router = renderAt('/')
+    const [sidebar] = await screen.findAllByRole('navigation')
 
     await user.click(
-      await screen.findByRole('button', { name: 'Thành viên, account menu' }),
+      within(sidebar).getByRole('button', {
+        name: 'Thành viên, account menu',
+      }),
     )
     await user.click(await screen.findByRole('menuitem', { name: 'Settings' }))
 
     expect(router.state.location.pathname).toBe('/settings')
   })
+
+  it('mounts no bar across the top of the page', async () => {
+    fakeApi({ 'GET /auth/me': () => json(aUser()) })
+
+    renderAt('/')
+    await screen.findByRole('heading', { name: 'Today' })
+
+    expect(screen.queryByRole('banner')).not.toBeInTheDocument()
+  })
+})
+
+// Invented trips a week apart, so the soonest comes first in the sidebar.
+function weeklyTrips(count: number) {
+  return Array.from({ length: count }, (_, index) =>
+    aTrip({
+      id: `trip-${index + 1}`,
+      name: `Invented trip ${index + 1}`,
+      startsOn: `2031-0${index + 1}-01`,
+      endsOn: `2031-0${index + 1}-05`,
+    }),
+  )
+}
+
+describe('the sidebar groups', () => {
+  it('lists the trips under Trips, soonest first', async () => {
+    fakeApi({
+      'GET /auth/me': () => json(aUser()),
+      'GET /trips': () => json({ trips: weeklyTrips(2).reverse() }),
+    })
+
+    renderAt('/calendar')
+    const [sidebar] = await screen.findAllByRole('navigation')
+    const list = await within(sidebar).findByRole('list')
+
+    expect(
+      within(list)
+        .getAllByRole('link')
+        .map((link) => link.textContent),
+    ).toEqual(['Invented trip 1', 'Invented trip 2'])
+  })
+
+  it('stops at five trips and links the rest from an All trips row', async () => {
+    fakeApi({
+      'GET /auth/me': () => json(aUser()),
+      'GET /trips': () => json({ trips: weeklyTrips(7) }),
+    })
+
+    renderAt('/calendar')
+    const [sidebar] = await screen.findAllByRole('navigation')
+    const list = await within(sidebar).findByRole('list')
+
+    expect(within(list).getAllByRole('link')).toHaveLength(6)
+    expect(
+      within(list).getByRole('link', { name: 'All trips (7)' }),
+    ).toHaveAttribute('href', '/trips')
+  })
+
+  it('lights the trip and Trips together on a trip page', async () => {
+    fakeApi({
+      'GET /auth/me': () => json(aUser()),
+      'GET /trips': () => json({ trips: weeklyTrips(2) }),
+    })
+
+    renderAt('/trips/trip-2')
+    const [sidebar] = await screen.findAllByRole('navigation')
+
+    expect(
+      await within(sidebar).findByRole('link', { name: 'Invented trip 2' }),
+    ).toHaveAttribute('aria-current', 'page')
+    expect(
+      within(sidebar).getByRole('link', { name: 'Trips' }),
+    ).toHaveAttribute('aria-current', 'page')
+  })
+
+  it('gives the admin an Admin group of Accounts, Rates, and Assistant', async () => {
+    fakeApi({ 'GET /auth/me': () => json(aUser({ role: 'admin' })) })
+
+    renderAt('/')
+    const [sidebar] = await screen.findAllByRole('navigation')
+    const group = await within(sidebar).findByRole('group', { name: 'Admin' })
+
+    expect(
+      within(group)
+        .getAllByRole('link')
+        .map((link) => link.textContent),
+    ).toEqual(['Accounts', 'Exchange rates', 'Assistant'])
+  })
+
+  it('gives a member no Admin group', async () => {
+    fakeApi({ 'GET /auth/me': () => json(aUser({ role: 'member' })) })
+
+    renderAt('/')
+    await screen.findByRole('heading', { name: 'Today' })
+
+    expect(
+      screen.queryByRole('group', { name: 'Admin' }),
+    ).not.toBeInTheDocument()
+  })
+
+  it('keeps the admin pages off the rail and the tabs', async () => {
+    fakeApi({ 'GET /auth/me': () => json(aUser({ role: 'admin' })) })
+
+    renderAt('/')
+    const [, rail, tabs] = await screen.findAllByRole('navigation')
+
+    expect(within(rail).queryByRole('link', { name: 'Accounts' })).toBeNull()
+    expect(within(tabs).queryByRole('link', { name: 'Accounts' })).toBeNull()
+  })
+})
+
+describe('the page width', () => {
+  it.each([
+    ['/calendar', 'grid'],
+    ['/trips', 'grid'],
+    ['/trips/trip-1/budget', 'grid'],
+    ['/', 'read'],
+    ['/trips/trip-1', 'read'],
+    ['/settings', 'read'],
+    ['/admin/accounts', 'read'],
+  ] as const)('gives %s the %s width', (path, kind) => {
+    expect(pageWidthOf(path)).toBe(kind)
+  })
 })
 
 describe('the desktop nav toggle', () => {
-  it('hides the nav and offers it back in the top bar', async () => {
+  it('hides the nav and offers it back beside the page', async () => {
     const user = userEvent.setup()
     fakeApi({ 'GET /auth/me': () => json(aUser()) })
     renderAt('/')

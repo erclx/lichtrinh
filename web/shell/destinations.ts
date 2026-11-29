@@ -1,10 +1,11 @@
 import type { Role } from '@shared/auth.ts'
+import { ArrowLeftRight } from 'lucide-react'
 import type { ComponentType, SVGProps } from 'react'
 
 import {
   AccountsIcon,
+  AssistantIcon,
   CalendarIcon,
-  SettingsIcon,
   TodayIcon,
   TripsIcon,
 } from '@/shell/icons'
@@ -16,14 +17,15 @@ export interface Destination {
     | 'nav.trips'
     | 'nav.calendar'
     | 'nav.accounts'
-    | 'nav.settings'
+    | 'rates.title'
+    | 'settings.assistant'
   icon: ComponentType<SVGProps<SVGSVGElement>>
-  adminOnly: boolean
   /**
-   * `header` is the top bar's one button, which every width shows, so the
-   * phone tabs keep room for the places a person moves between.
+   * `main` holds the places everyone moves between, on every nav. `admin`
+   * holds the admin's pages, which the desktop sidebar lists under its own
+   * heading and Settings lists below 1024 wide.
    */
-  placement: 'nav' | 'header'
+  group: 'main' | 'admin'
 }
 
 /**
@@ -31,45 +33,37 @@ export interface Destination {
  * never as markup in `nav.tsx`.
  */
 export const destinations: readonly Destination[] = [
-  {
-    path: '/',
-    labelKey: 'nav.today',
-    icon: TodayIcon,
-    adminOnly: false,
-    placement: 'nav',
-  },
-  {
-    path: '/trips',
-    labelKey: 'nav.trips',
-    icon: TripsIcon,
-    adminOnly: false,
-    placement: 'nav',
-  },
+  { path: '/', labelKey: 'nav.today', icon: TodayIcon, group: 'main' },
+  { path: '/trips', labelKey: 'nav.trips', icon: TripsIcon, group: 'main' },
   {
     path: '/calendar',
     labelKey: 'nav.calendar',
     icon: CalendarIcon,
-    adminOnly: false,
-    placement: 'nav',
+    group: 'main',
   },
   {
     path: '/admin/accounts',
     labelKey: 'nav.accounts',
     icon: AccountsIcon,
-    adminOnly: true,
-    placement: 'nav',
+    group: 'admin',
   },
   {
-    path: '/settings',
-    labelKey: 'nav.settings',
-    icon: SettingsIcon,
-    adminOnly: false,
-    placement: 'header',
+    path: '/admin/rates',
+    labelKey: 'rates.title',
+    icon: ArrowLeftRight,
+    group: 'admin',
+  },
+  {
+    path: '/admin/assistant',
+    labelKey: 'settings.assistant',
+    icon: AssistantIcon,
+    group: 'admin',
   },
 ]
 
+/** The places a role may open, so a member is never shown an admin page. */
 export function visibleDestinations(role: Role): Destination[] {
   return destinations.filter(
-    (destination) => role === 'admin' || !destination.adminOnly,
+    (destination) => role === 'admin' || destination.group !== 'admin',
   )
 }

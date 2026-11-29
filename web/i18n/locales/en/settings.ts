@@ -6,7 +6,6 @@ export const settings = {
   appearanceLight: 'Light',
   appearanceDark: 'Dark',
   addToHomeScreen: 'Add to home screen',
-  manageAccounts: 'Manage accounts',
   assistant: 'Assistant',
   signOut: 'Sign out',
   signingOut: 'Signing out…',

@@ -1,7 +1,7 @@
 import type { ChangeStamp } from '@shared/entries.ts'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link, useNavigate, useParams } from 'react-router'
+import { Link, useParams } from 'react-router'
 
 import { useEntry, useTrip } from '@/calendar-data/queries'
 import { DeleteSheet } from '@/components/delete-sheet'
@@ -10,6 +10,7 @@ import { kindTone } from '@/components/kinds'
 import { LoadFailed } from '@/components/load-failed'
 import { RefreshFailed } from '@/components/refresh-failed'
 import { Button, buttonVariants } from '@/components/ui/button'
+import { useLeave } from '@/hooks/use-leave'
 import {
   formatLongDate,
   formatMoney,
@@ -30,7 +31,7 @@ import { PageHeader } from '@/shell/page-header'
 export function EntryDetail() {
   const { t } = useTranslation()
   const language = useLanguage()
-  const navigate = useNavigate()
+  const leave = useLeave()
   const { entryId = '' } = useParams()
   const entry = useEntry(entryId)
   const trip = useTrip(entry.data?.tripId)
@@ -199,7 +200,7 @@ export function EntryDetail() {
       <DeleteSheet
         entry={deleting ? item : null}
         onClose={() => setDeleting(false)}
-        onDeleted={() => void navigate(dayPath, { replace: true })}
+        onDeleted={() => leave(dayPath)}
       />
     </>
   )

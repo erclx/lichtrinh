@@ -2,7 +2,7 @@ import type { Language, Role, User } from '@shared/auth.ts'
 import type { UpdateUserRequest } from '@shared/users.ts'
 import { type FormEvent, useEffect, useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useNavigate, useParams } from 'react-router'
+import { useParams } from 'react-router'
 
 import { Button } from '@/components/ui/button'
 import {
@@ -14,6 +14,7 @@ import {
   type DisplayNameError,
   displayNameError,
 } from '@/features/accounts/display-name'
+import { useLeave } from '@/hooks/use-leave'
 import { ApiFailure } from '@/lib/api'
 import { useSession } from '@/session/session-context'
 import { NotFoundPage } from '@/shell/not-found-page'
@@ -93,7 +94,7 @@ export function EditAccountPage() {
 
 function EditAccountForm({ account }: { account: User }) {
   const { t } = useTranslation()
-  const navigate = useNavigate()
+  const leave = useLeave()
   const { user: self } = useSession()
   const ids = useId()
   const own = account.id === self?.id
@@ -132,12 +133,12 @@ function EditAccountForm({ account }: { account: User }) {
 
     const changed = changes(name)
     if (Object.keys(changed).length === 0) {
-      return void navigate('/admin/accounts')
+      return leave('/admin/accounts')
     }
     setPending(true)
     try {
       await updateAccount(account.id, changed)
-      void navigate('/admin/accounts')
+      leave('/admin/accounts')
     } catch (failure) {
       if (failure instanceof ApiFailure && failure.code === 'last_admin') {
         setRoleError(t('accounts.lastAdmin'))

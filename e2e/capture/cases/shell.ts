@@ -5,13 +5,17 @@ import type { CaptureCase } from '../../capture-types'
 import { asTraveler, atDemoInstant, lightAndDark } from '../page-setup'
 
 // The harness has no hook after the load, so the page opens the menu itself.
+// Each width shows the account in one place, being the sidebar foot, the rail
+// foot, or Today's title row, so the page opens the one it can see.
 async function openProfileMenu(page: Page) {
   await page.addInitScript(() => {
     const timer = setInterval(() => {
-      const trigger = document.querySelector<HTMLButtonElement>(
-        'button[aria-label$=", account menu"]',
-      )
-      if (trigger === null) return
+      const trigger = [
+        ...document.querySelectorAll<HTMLButtonElement>(
+          'button[aria-label$=", account menu"]',
+        ),
+      ].find((candidate) => candidate.checkVisibility())
+      if (trigger === undefined) return
       clearInterval(timer)
       trigger.click()
     }, 50)

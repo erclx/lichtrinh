@@ -29,7 +29,9 @@ afterEach(() => {
 async function openMenu() {
   const user = userEvent.setup()
   await user.click(
-    await screen.findByRole('button', { name: 'Du khách, account menu' }),
+    await within(await screen.findByRole('main')).findByRole('button', {
+      name: 'Du khách, account menu',
+    }),
   )
   return { user, menu: await screen.findByRole('menu') }
 }
@@ -74,6 +76,25 @@ describe('the profile menu', () => {
     expect(api.requests.at(-1)?.path).toBe('/auth/sign-out')
   })
 
+  it('signs out from the block at the sidebar foot', async () => {
+    const user = userEvent.setup()
+    fakeApi({
+      'GET /auth/me': () => json(traveler),
+      'POST /auth/sign-out': () => new Response(null, { status: 204 }),
+    })
+    renderRoute('/trips')
+    const [sidebar] = await screen.findAllByRole('navigation')
+
+    await user.click(
+      within(sidebar).getByRole('button', { name: 'Du khách, account menu' }),
+    )
+    await user.click(await screen.findByRole('menuitem', { name: 'Sign out' }))
+
+    expect(
+      await screen.findByRole('button', { name: 'Sign in' }),
+    ).toBeInTheDocument()
+  })
+
   it('closes on Escape with focus back on the initial', async () => {
     fakeApi({ 'GET /auth/me': () => json(traveler) })
     renderRoute('/')
@@ -83,7 +104,9 @@ describe('the profile menu', () => {
 
     expect(screen.queryByRole('menu')).not.toBeInTheDocument()
     expect(
-      screen.getByRole('button', { name: 'Du khách, account menu' }),
+      within(screen.getByRole('main')).getByRole('button', {
+        name: 'Du khách, account menu',
+      }),
     ).toHaveFocus()
   })
 

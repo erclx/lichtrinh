@@ -14,6 +14,7 @@ import { useLanguage } from '@/i18n/use-language'
 import { daysIn, daysUntil } from '@/lib/trip-days'
 import { cn } from '@/lib/utils'
 import { PageHeader } from '@/shell/page-header'
+import { PhoneAccount } from '@/shell/profile-menu'
 
 /**
  * The home screen: the day under way in its trip's own zone, else the next
@@ -33,7 +34,7 @@ export function TodayScreen() {
   ) {
     return (
       <>
-        <PageHeader title={t('nav.today')} />
+        <PageHeader title={t('nav.today')} action={<PhoneAccount />} />
         <LoadFailed
           message={t('day.loadFailed')}
           error={trips.error ?? day.error}
@@ -49,7 +50,7 @@ export function TodayScreen() {
   if (pick === null || (pick.kind === 'under-way' && day.data === undefined)) {
     return (
       <>
-        <PageHeader title={t('nav.today')} />
+        <PageHeader title={t('nav.today')} action={<PhoneAccount />} />
         <p role="status" className="text-base text-muted-foreground">
           {t('shell.loading')}
         </p>
@@ -64,6 +65,7 @@ export function TodayScreen() {
         entries={day.data.entries}
         date={pick.date}
         isHome
+        account={<PhoneAccount />}
         stale={trips.isError || day.isError}
       />
     )
@@ -74,7 +76,7 @@ export function TodayScreen() {
     const today = nowInZone(now, trip.timeZone).date
     return (
       <>
-        <PageHeader title={t('nav.today')} />
+        <PageHeader title={t('nav.today')} action={<PhoneAccount />} />
         <section className="flex flex-col gap-2 rounded-2xl border-[1.5px] border-border bg-card p-5 text-card-foreground">
           <p className="text-sm font-extrabold text-muted-foreground">
             {t('today.nextTrip')} ·{' '}
@@ -104,7 +106,7 @@ export function TodayScreen() {
 
   return (
     <>
-      <PageHeader title={t('nav.today')} />
+      <PageHeader title={t('nav.today')} action={<PhoneAccount />} />
       {trips.data?.length === 0 ? (
         <NoTrips title={t('trips.emptyTitle')} body={t('trips.emptyBody')} />
       ) : (

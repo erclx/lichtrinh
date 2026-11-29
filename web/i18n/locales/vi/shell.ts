@@ -13,4 +13,7 @@ export const shell = {
   resizeNav: 'Đổi độ rộng thanh bên',
   resizeChat: 'Đổi độ rộng khung trò chuyện',
   profileLabel: '{{name}}, menu tài khoản',
+  adminGroup: 'Quản trị',
+  preferencesGroup: 'Tùy chọn',
+  allTrips: 'Tất cả chuyến đi ({{count}})',
 } satisfies Messages['shell']

@@ -1,6 +1,6 @@
 import '@/i18n/setup'
 
-import { render, screen, within } from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 
 import { applyLanguage } from '@/i18n/setup'
@@ -27,30 +27,37 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
+function follows(first: Element, second: Element) {
+  return Boolean(
+    first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING,
+  )
+}
+
 describe('the day header', () => {
-  it('puts Add on the date row of Today, with no Back', () => {
+  it('puts Add after the date on Today, with no Back', () => {
     const heading = renderDay(true)
 
-    const row = heading.parentElement as HTMLElement
-    expect(within(row).getByRole('link', { name: addName })).toBeVisible()
+    const add = screen.getByRole('link', { name: addName })
+    expect(follows(heading, add)).toBe(true)
     expect(screen.queryByRole('link', { name: 'Back' })).not.toBeInTheDocument()
   })
 
-  it('keeps Add on the Back row of the day page', () => {
-    renderDay(false)
+  it('leads the day page with Back and follows the date with Add', () => {
+    const heading = renderDay(false)
 
     const add = screen.getByRole('link', { name: addName })
     const back = screen.getByRole('link', { name: 'Back' })
-    expect(add.parentElement?.parentElement).toBe(back.parentElement)
+    expect(follows(back, heading)).toBe(true)
+    expect(follows(heading, add)).toBe(true)
   })
 
-  it('shows the waiting Add on the date row when offline', () => {
+  it('shows the waiting Add after the date when offline', () => {
     vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
 
     const heading = renderDay(true)
 
-    const row = heading.parentElement as HTMLElement
-    const add = within(row).getByRole('button', { name: addName })
+    const add = screen.getByRole('button', { name: addName })
+    expect(follows(heading, add)).toBe(true)
     expect(add).toHaveAttribute('aria-disabled', 'true')
   })
 })

@@ -18,6 +18,7 @@ Holds the React entry and the route table. `main.tsx` loads `web/i18n/setup.ts` 
 - `app.tsx` renders `SessionProvider`, then the query cache from `canon/context/web/calendar-data.md`, then `UndoProvider`, around a data router built once from `router.tsx`
 - `router.tsx` is the one route table, the session gate over the shell over every page, gathering each feature's `routes.tsx` by glob, so a page is added there and never here
 - Light values sit on `:root` and dark on `:root[data-theme='dark']`, which the head script in `index.html` sets and the `dark:` variant reads
+- `--spacing-target` keys on the pointer rather than the width, so a landscape iPad keeps the 48px touch size while a mouse gets 36px
 - Tailwind v4 runs through `@tailwindcss/vite`, so there is no `tailwind.config` file
 
 ### `web/i18n/`
@@ -42,11 +43,11 @@ Holds app-wide sign-in state, the role `web/i18n/` holds for language, so a feat
 
 Holds the frame around every signed-in page, built against `canon/design/shell/`.
 
-- `app-shell.tsx` owns the `main` landmark and the breakpoints, phone under 480, tablet to 1023, and desktop from 1024, plus the chat places
-- `nav.tsx` draws the desktop sidebar, the tablet rail, and the phone tabs, and a new place is one entry in `destinations.ts`, never markup there
+- `app-shell.tsx` owns `main`, the breakpoints at 480 and 1024, and the chat places, with no top bar, and `page-width.ts` caps each page at 1200px or 760px
+- `nav.tsx` draws the sidebar with its trips and admin group, the rail, and the tabs, a new place being one entry in `destinations.ts`, and `profile-menu.tsx` puts the account at each foot
 - `panel-width.ts` holds each resizable panel's range, the page floor, and the widths kept on the device, and `resize-grip.tsx` is the one grip on both desktop panel edges
 - A drag paints the frame's `--nav-width`, `--chat-width`, and `data-nav-narrow` with no render, so the sidebar's icon-only form is styled from that attribute, not from state
-- A page renders its own `page-header.tsx` and content
+- A page renders its own `page-header.tsx`, one title row whose Back steps through history and falls back to the parent the page names, then its content
 
 ### `web/features/`
 
@@ -72,7 +73,7 @@ Holds the app's own components, being the mark, the language toggle, the pickers
 The folders below each carry one small job.
 
 - `web/lib/`: `cn`, the day helpers, the zone label, and `api.ts`, whose `apiFetch` parses through a `shared/` schema, throws `ApiFailure`, and sends a `blob` raw under its type
-- `web/hooks/`: `useMediaQuery`, unmatched in the test DOM, and `useNow`, beside `web/public/` holding the icons and social cards
+- `web/hooks/`: `useMediaQuery`, unmatched in the test DOM, `useNow`, and `useLeave`, which steps a form back to its opener, beside `web/public/` holding the icons and social cards
 - `web/test/`: `fake-api.ts` behind `fetch`, invented builders, `media.ts` for a fake recorder and microphone, and `render-route.tsx`
 - `e2e/`: the Playwright specs and the screenshot harness, with one case file per feature in `e2e/capture/cases/`, shared setup in `e2e/capture/page-setup.ts`, and frames in `e2e/evidence/`
 - `canon/design/`: the accepted frames, written by `bun run design:sync` from `frames.json` and never by hand

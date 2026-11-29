@@ -134,7 +134,11 @@ export function AssistantSettingsPage() {
 
   return (
     <>
-      <PageHeader title={t('assistantSettings.title')} backTo="/settings" />
+      <PageHeader
+        title={t('assistantSettings.title')}
+        backTo="/settings"
+        inSidebar
+      />
 
       {load.state === 'loading' && (
         <p role="status" className="text-base text-muted-foreground">
