@@ -11,7 +11,12 @@ import { personOf } from './trips.ts'
 export const changeRoutes = new Hono<AuthEnv>()
   .get('/trips/:id/changes', async (c) => {
     const query = parseQuery(c, changePageQuery)
-    const page = await listChanges(createDb(c.env.DB), c.req.param('id'), query)
+    const page = await listChanges(
+      createDb(c.env.DB),
+      c.var.user.id,
+      c.req.param('id'),
+      query,
+    )
     if (isRefused(page)) return refuse(c, page.refused)
     return c.json(page)
   })

@@ -60,7 +60,7 @@ export async function runTool(
 ): Promise<ToolOutcome> {
   const parsed = parseToolCall(name, args)
   if (!parsed.ok) return { result: { ok: false, error: parsed.error } }
-  const trip = await liveTrip(context.db, context.tripId)
+  const trip = await liveTrip(context.db, context.tripId, context.ownerId)
   if (trip === undefined) return { result: { ok: false, error: 'no_trip' } }
   const digits = minorDigits(trip.currency)
   const outcome = await write(context, parsed.call, digits)
@@ -132,7 +132,9 @@ async function write(
   }
   const version = context.versions.get(call.args.entry_id)
   const entry =
-    version === undefined ? undefined : await getEntry(db, call.args.entry_id)
+    version === undefined
+      ? undefined
+      : await getEntry(db, call.args.entry_id, context.ownerId)
   if (
     version === undefined ||
     entry === undefined ||

@@ -1,19 +1,29 @@
 import { backup } from '@shared/backup.ts'
-import { entryList } from '@shared/entries.ts'
+import { changePage } from '@shared/changes.ts'
+import { entryList, entryWrite } from '@shared/entries.ts'
+import { apiError } from '@shared/errors.ts'
 import { nowInZone } from '@shared/trip-time.ts'
 import { tripList, tripWithEntries } from '@shared/trips.ts'
 import { env } from 'cloudflare:workers'
 import { describe, expect, it } from 'vitest'
 
 import { app } from '../app.ts'
-import { bare } from '../test/requests.ts'
-import { addEntry, addTrip } from '../test/trips.ts'
+import { bare, json } from '../test/requests.ts'
+import { addEntry, addTrip, entryBody, postEntry } from '../test/trips.ts'
 import { signedIn } from '../test/users.ts'
 
 const PRACTICE_ZONE = 'Asia/Ho_Chi_Minh'
 
 function get(path: string, cookie: string) {
   return app.request(`/api/${path}`, bare('GET', cookie), env)
+}
+
+function send(cookie: string, method: string, path: string, body: unknown) {
+  return app.request(`/api/${path}`, json(method, body, cookie), env)
+}
+
+async function errorCode(res: Response) {
+  return apiError.parse(await res.json()).error.code
 }
 
 async function readPractice(cookie: string) {
@@ -129,5 +139,165 @@ describe('the shared reads', () => {
     expect(ids).toContain(shared.id)
     expect(ids).not.toContain(mine.trip.id)
     expect(ids).not.toContain(own.trip.id)
+  })
+})
+
+/** A practice trip, its first seeded plan, and a plan its owner added. */
+async function practiceWithChange() {
+  const owner = await signedIn()
+  const { trip, entries } = await readPractice(owner.cookie)
+  const res = await postEntry(
+    owner.cookie,
+    entryBody(trip.id, { startsOn: trip.startsOn, endsOn: trip.startsOn }),
+  )
+  const added = entryWrite.parse(await res.json())
+  return { owner, trip, seeded: entries[0], added }
+}
+
+describe('another account', () => {
+  it('reads no practice trip by id', async () => {
+    const { trip } = await practiceWithChange()
+    const family = await signedIn()
+
+    const res = await get(`trips/${trip.id}`, family.cookie)
+
+    expect(res.status).toBe(404)
+  })
+
+  it('reads no practice entry by id', async () => {
+    const { seeded } = await practiceWithChange()
+    const family = await signedIn()
+
+    const res = await get(`entries/${seeded.id}`, family.cookie)
+
+    expect(res.status).toBe(404)
+  })
+
+  it('reads no practice history', async () => {
+    const { trip } = await practiceWithChange()
+    const family = await signedIn()
+
+    const res = await get(`trips/${trip.id}/changes`, family.cookie)
+
+    expect(res.status).toBe(404)
+  })
+
+  it('changes no practice trip', async () => {
+    const { trip } = await practiceWithChange()
+    const family = await signedIn()
+
+    const res = await send(family.cookie, 'PATCH', `trips/${trip.id}`, {
+      version: trip.version,
+      name: 'Invented Rename',
+    })
+
+    expect(res.status).toBe(404)
+  })
+
+  it('deletes no practice trip', async () => {
+    const { trip } = await practiceWithChange()
+    const family = await signedIn()
+
+    const res = await send(family.cookie, 'DELETE', `trips/${trip.id}`, {
+      version: trip.version,
+    })
+
+    expect(res.status).toBe(404)
+  })
+
+  it('adds no entry to a practice trip', async () => {
+    const { trip } = await practiceWithChange()
+    const family = await signedIn()
+
+    const res = await postEntry(
+      family.cookie,
+      entryBody(trip.id, { startsOn: trip.startsOn, endsOn: trip.startsOn }),
+    )
+
+    expect(res.status).toBe(404)
+  })
+
+  it('changes no practice entry', async () => {
+    const { seeded } = await practiceWithChange()
+    const family = await signedIn()
+
+    const res = await send(family.cookie, 'PATCH', `entries/${seeded.id}`, {
+      version: seeded.version,
+      title: 'Invented Rename',
+    })
+
+    expect(res.status).toBe(404)
+  })
+
+  it('removes no practice entry', async () => {
+    const { seeded } = await practiceWithChange()
+    const family = await signedIn()
+
+    const res = await send(family.cookie, 'DELETE', `entries/${seeded.id}`, {
+      version: seeded.version,
+    })
+
+    expect(res.status).toBe(404)
+  })
+
+  it('undoes no practice change', async () => {
+    const { added } = await practiceWithChange()
+    const family = await signedIn()
+
+    const res = await send(
+      family.cookie,
+      'POST',
+      `changes/${added.changeId}/undo`,
+      { undoId: crypto.randomUUID() },
+    )
+
+    expect(res.status).toBe(404)
+  })
+})
+
+describe('the practice owner', () => {
+  it('reads the practice history of its own writes', async () => {
+    const { owner, trip, added } = await practiceWithChange()
+
+    const res = await get(`trips/${trip.id}/changes`, owner.cookie)
+
+    const ids = changePage.parse(await res.json()).changes.map((c) => c.id)
+    expect(ids).toEqual([added.changeId])
+  })
+
+  it('undoes its own practice change', async () => {
+    const { owner, added } = await practiceWithChange()
+
+    const res = await send(
+      owner.cookie,
+      'POST',
+      `changes/${added.changeId}/undo`,
+      { undoId: crypto.randomUUID() },
+    )
+
+    expect(res.status).toBe(201)
+    expect((await readPractice(owner.cookie)).entries).toHaveLength(2)
+  })
+
+  it('checks off a seeded practice entry', async () => {
+    const { owner, seeded } = await practiceWithChange()
+
+    const res = await send(owner.cookie, 'PATCH', `entries/${seeded.id}`, {
+      version: seeded.version,
+      done: true,
+    })
+
+    expect(res.status).toBe(200)
+  })
+
+  it('is refused deleting its practice trip, which reset replaces', async () => {
+    const { owner, trip } = await practiceWithChange()
+
+    const res = await send(owner.cookie, 'DELETE', `trips/${trip.id}`, {
+      version: trip.version,
+    })
+
+    expect(res.status).toBe(409)
+    expect(await errorCode(res)).toBe('practice_trip')
   })
 })

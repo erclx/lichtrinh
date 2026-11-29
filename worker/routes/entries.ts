@@ -36,7 +36,11 @@ export const entryRoutes = new Hono<AuthEnv>()
     return c.json(outcome, 201)
   })
   .get('/entries/:id', async (c) => {
-    const entry = await getEntry(createDb(c.env.DB), c.req.param('id'))
+    const entry = await getEntry(
+      createDb(c.env.DB),
+      c.req.param('id'),
+      c.var.user.id,
+    )
     if (entry === undefined) return refuse(c, 'not_found')
     const body: EntryRead = { entry }
     return c.json(body)

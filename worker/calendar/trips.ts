@@ -150,22 +150,35 @@ export async function brokenMoveRule(
   return refused('entries_outside_range')
 }
 
-export function liveTrip(db: Db, id: string) {
+/**
+ * The condition that `viewerId` may reach a trip: a shared one, or the
+ * viewer's own practice trip. Another account's practice trip reads as
+ * missing, so no write or read by id reveals that it exists.
+ */
+export function reachableBy(viewerId: string) {
+  return or(isNull(trips.practiceOwner), eq(trips.practiceOwner, viewerId))
+}
+
+/** The live trip `viewerId` may reach, or undefined. */
+export function liveTrip(db: Db, id: string, viewerId: string) {
   return db
     .select()
     .from(trips)
-    .where(and(eq(trips.id, id), isNull(trips.deletedAt)))
+    .where(
+      and(eq(trips.id, id), isNull(trips.deletedAt), reachableBy(viewerId)),
+    )
     .get()
 }
 
 // Classifies a write whose guard refused it, from the row as it stands now.
 async function whyRefused(
   db: Db,
+  viewerId: string,
   id: string,
   version: number,
   move?: { from: TripFields; to: TripFields },
 ) {
-  const row = await liveTrip(db, id)
+  const row = await liveTrip(db, id, viewerId)
   if (row === undefined) return refused('not_found')
   if (row.version !== version || move === undefined) {
     return refused('edit_conflict')
@@ -223,9 +236,9 @@ export async function createTrip(
       recorded(db, changeId),
     ),
   ])
-  if (guard.meta.changes === 0) return replayCreate(db, id, fields)
+  if (guard.meta.changes === 0) return replayCreate(db, actor, id, fields)
   logOutcome('trip_created', { tripId: id, changeId, byUserId: actor.userId })
-  const row = await liveTrip(db, id)
+  const row = await liveTrip(db, id, actor.userId)
   if (row === undefined) throw new Error('A created trip did not read back')
   return { trip: toTrip(row), changeId }
 }
@@ -235,11 +248,12 @@ export async function createTrip(
 // first one answered.
 async function replayCreate(
   db: Db,
+  actor: Actor,
   id: string,
   fields: TripFields,
 ): Promise<TripWrite | Refused> {
   const [row, created] = await Promise.all([
-    liveTrip(db, id),
+    liveTrip(db, id, actor.userId),
     db
       .select({ id: changes.id, after: changes.after })
       .from(changes)
@@ -269,7 +283,7 @@ export async function updateTrip(
   request: z.output<typeof updateTripRequest>,
   at: Date,
 ): Promise<TripWrite | Refused> {
-  const row = await liveTrip(db, id)
+  const row = await liveTrip(db, id, actor.userId)
   if (row === undefined) return refused('not_found')
   if (row.version !== request.version) return refused('edit_conflict')
   const before = tripFieldsOf(row)
@@ -329,7 +343,10 @@ export async function updateTrip(
   ])
   const trip = updated[0]
   if (guard.meta.changes === 0 || trip === undefined) {
-    return whyRefused(db, id, request.version, { from: before, to: after })
+    return whyRefused(db, actor.userId, id, request.version, {
+      from: before,
+      to: after,
+    })
   }
   logOutcome('trip_updated', { tripId: id, changeId, byUserId: actor.userId })
   return { trip: toTrip(trip), changeId }
@@ -337,7 +354,8 @@ export async function updateTrip(
 
 /**
  * Soft-deletes the trip and leaves its entries as they are, so undoing the
- * delete brings the trip back with every entry it held.
+ * delete brings the trip back with every entry it held. A practice trip is
+ * refused, since the account keeps one for good and a reset replaces it.
  */
 export async function deleteTrip(
   db: Db,
@@ -346,8 +364,9 @@ export async function deleteTrip(
   request: DeleteRequest,
   at: Date,
 ): Promise<Removed | Refused> {
-  const row = await liveTrip(db, id)
+  const row = await liveTrip(db, id, actor.userId)
   if (row === undefined) return refused('not_found')
+  if (row.practiceOwner !== null) return refused('practice_trip')
   if (row.version !== request.version) return refused('edit_conflict')
   const changeId = crypto.randomUUID()
   const [, guard] = await db.batch([
@@ -372,7 +391,9 @@ export async function deleteTrip(
       .set({ deletedAt: at, version: sql`${trips.version} + 1` })
       .where(and(eq(trips.id, id), recorded(db, changeId))),
   ])
-  if (guard.meta.changes === 0) return whyRefused(db, id, request.version)
+  if (guard.meta.changes === 0) {
+    return whyRefused(db, actor.userId, id, request.version)
+  }
   logOutcome('trip_deleted', { tripId: id, changeId, byUserId: actor.userId })
   return { changeId }
 }

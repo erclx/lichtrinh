@@ -29,6 +29,7 @@ import {
 import {
   brokenMoveRule,
   liveTrip,
+  reachableBy,
   tripFieldsOf,
   tripMoveHolds,
 } from './trips.ts'
@@ -129,10 +130,12 @@ export async function changesByIds(
  */
 export async function listChanges(
   db: Db,
+  viewerId: string,
   tripId: string,
   query: z.output<typeof changePageQuery>,
 ): Promise<ChangePage | Refused> {
-  if ((await liveTrip(db, tripId)) === undefined) return refused('not_found')
+  const trip = await liveTrip(db, tripId, viewerId)
+  if (trip === undefined) return refused('not_found')
   const older =
     query.before === undefined
       ? undefined
@@ -185,6 +188,17 @@ async function stateOf(db: Db, row: ChangeRow): Promise<RowState | undefined> {
   )
 }
 
+// Read whether the trip lives or not, since undoing a trip's delete brings
+// back a trip no live read finds.
+async function mayReach(db: Db, viewerId: string, tripId: string) {
+  const trip = await db
+    .select({ id: trips.id })
+    .from(trips)
+    .where(and(eq(trips.id, tripId), reachableBy(viewerId)))
+    .get()
+  return trip !== undefined
+}
+
 function findChange(db: Db, where: SQL) {
   return db.select().from(changes).where(where).get()
 }
@@ -204,6 +218,9 @@ export async function undoChange(
   const { undoId } = request
   const target = await findChange(db, eq(changes.id, changeId))
   if (target === undefined) return refused('not_found')
+  if (!(await mayReach(db, actor.userId, target.tripId))) {
+    return refused('not_found')
+  }
   const settled = await settledUndo(db, target.id, undoId)
   if (settled !== undefined) return settled
   const state = await stateOf(db, target)

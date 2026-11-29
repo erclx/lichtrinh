@@ -33,7 +33,7 @@ export const tripRoutes = new Hono<AuthEnv>()
     const db = createDb(c.env.DB)
     const id = c.req.param('id')
     const [row, entries] = await Promise.all([
-      liveTrip(db, id),
+      liveTrip(db, id, c.var.user.id),
       entriesOfTrip(db, id),
     ])
     if (row === undefined) return refuse(c, 'not_found')

@@ -35,6 +35,7 @@ export interface Refused {
     | 'currency_has_costs'
     | 'undo_conflict'
     | 'already_undone'
+    | 'practice_trip'
   >
 }
 
