@@ -9,6 +9,7 @@ import { useEntries, useTrips } from '@/calendar-data/queries'
 import { LoadFailed } from '@/components/load-failed'
 import { RefreshFailed } from '@/components/refresh-failed'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
+import { useMediaQuery } from '@/hooks/use-media-query'
 import { useNow } from '@/hooks/use-now'
 import { formatDateSpan, formatLongDate, formatMonthTitle } from '@/i18n/format'
 import { useLanguage } from '@/i18n/use-language'
@@ -25,6 +26,7 @@ import {
 import { DayGrid } from './day-grid'
 import { MonthGrid } from './month-grid'
 import { TripLegend } from './trip-legend'
+import { WeekGrid } from './week-grid'
 import { WeekRows } from './week-rows'
 import { YearGrid } from './year-grid'
 
@@ -89,6 +91,8 @@ export function CalendarScreen() {
   const [search] = useSearchParams()
   const navigate = useNavigate()
   const trips = useTrips()
+  // A week's hour columns need about 82px each, so a phone keeps its rows.
+  const weekAsGrid = useMediaQuery('(min-width: 768px)')
 
   const allTrips = trips.data ?? []
   const requested = [...new Set(hiddenIds.parse(search.getAll('hide')))]
@@ -226,7 +230,7 @@ export function CalendarScreen() {
         <div
           className={cn(
             'flex flex-col gap-3',
-            view !== 'week' &&
+            (view !== 'week' || weekAsGrid) &&
               'rounded-3xl border-[1.5px] border-border bg-card p-2 text-card-foreground sm:p-4',
           )}
         >
@@ -274,6 +278,14 @@ export function CalendarScreen() {
               today={today}
               dayHref={dayHref}
               showAllHref={showAllHref}
+            />
+          ) : view === 'week' && weekAsGrid ? (
+            <WeekGrid
+              key={week[0].date}
+              days={week}
+              entries={shownEntries}
+              today={today}
+              dayHref={dayHref}
             />
           ) : view === 'week' ? (
             <WeekRows

@@ -111,6 +111,26 @@ describe('CalendarScreen', () => {
     expect(router.state.location.search).toBe('?view=week&date=2031-05-15')
   })
 
+  it('draws the week as hour columns from 768px', async () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: query === '(min-width: 768px)',
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    }))
+    calendarApi({ 'from=2031-05-11&to=2031-05-18': [market] })
+    renderRoute('/calendar?view=week&date=2031-05-15')
+
+    expect(
+      await screen.findByRole('link', { name: /^Flower market/ }),
+    ).toHaveAttribute('href', '/entries/entry-market')
+    expect(
+      screen.getByRole('link', { name: 'Thursday, May 15, 1 entry' }),
+    ).toHaveAttribute('href', '/calendar?view=day&date=2031-05-15')
+    expect(
+      screen.queryByRole('region', { name: /^Trip to Sông Mây/ }),
+    ).not.toBeInTheDocument()
+  })
+
   it('hides two of three trips with their ticks, adding no Back step', async () => {
     const user = userEvent.setup()
     calendarApi({ 'from=2031-04-28&to=2031-06-01': [] })
