@@ -1,7 +1,8 @@
 import type { MouseEvent, ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link, useLocation, useNavigate } from 'react-router'
+import { Link, useNavigate } from 'react-router'
 
+import { historyDepth } from '@/hooks/use-leave'
 import { useMediaQuery } from '@/hooks/use-media-query'
 import { BackIcon } from '@/shell/icons'
 
@@ -39,11 +40,9 @@ function isPlainClick(event: MouseEvent) {
 function BackLink({ parent }: { parent: string }) {
   const { t } = useTranslation()
   const navigate = useNavigate()
-  // The opening entry is keyed `default`, so any other key stays in the app.
-  const hasHistory = useLocation().key !== 'default'
 
   function goBack(event: MouseEvent<HTMLAnchorElement>) {
-    if (!hasHistory || !isPlainClick(event)) return
+    if (historyDepth() === 0 || !isPlainClick(event)) return
     event.preventDefault()
     void navigate(-1)
   }
