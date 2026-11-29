@@ -6,6 +6,7 @@ import { BrandMark } from '@/components/brand-mark'
 import { cn } from '@/lib/utils'
 import type { Destination } from '@/shell/destinations'
 import { SidebarIcon } from '@/shell/icons'
+import { ProfileMenu } from '@/shell/profile-menu'
 
 const current =
   'aria-[current=page]:bg-primary aria-[current=page]:text-primary-foreground'
@@ -96,8 +97,43 @@ export function Sidebar({
           </span>
         </NavLink>
       ))}
+      <div className="mt-auto border-t-[1.5px] border-border pt-2">
+        <ProfileMenu variant="block" />
+      </div>
       {grip}
     </nav>
+  )
+}
+
+/**
+ * What stands for a hidden desktop nav, the mark and the control that brings
+ * the nav back, so no bar runs across the page to hold it.
+ */
+export function HiddenNav({
+  onShow,
+  showRef,
+}: {
+  onShow: () => void
+  showRef: Ref<HTMLButtonElement>
+}) {
+  const { t } = useTranslation()
+
+  return (
+    <div className="sticky top-0 hidden h-svh shrink-0 flex-col items-center gap-3 px-2 py-3 lg:flex">
+      <BrandMark className="size-8.5" />
+      <button
+        ref={showRef}
+        type="button"
+        onClick={onShow}
+        aria-label={t('nav.show')}
+        className={cn(
+          'flex size-target shrink-0 items-center justify-center rounded-full bg-muted',
+          focus,
+        )}
+      >
+        <SidebarIcon className="size-6" />
+      </button>
+    </div>
   )
 }
 
@@ -128,6 +164,9 @@ export function Rail({ destinations }: { destinations: Destination[] }) {
           {t(labelKey)}
         </NavLink>
       ))}
+      <div className="mt-auto flex justify-center">
+        <ProfileMenu variant="initial" side="right" />
+      </div>
     </nav>
   )
 }

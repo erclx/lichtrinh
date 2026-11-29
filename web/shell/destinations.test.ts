@@ -5,7 +5,7 @@ describe('visibleDestinations', () => {
     const paths = visibleDestinations('member').map(({ path }) => path)
 
     expect(paths).not.toContain('/admin/accounts')
-    expect(paths).toEqual(['/', '/trips', '/calendar', '/settings'])
+    expect(paths).toEqual(['/', '/trips', '/calendar'])
   })
 
   it('gives the admin the Accounts entry', () => {

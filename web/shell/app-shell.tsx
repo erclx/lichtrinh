@@ -16,7 +16,7 @@ import { useOnline } from '@/offline/connection'
 import { OfflineCard } from '@/offline/offline-card'
 import { useSession } from '@/session/session-context'
 import { visibleDestinations } from '@/shell/destinations'
-import { Rail, Sidebar, Tabs } from '@/shell/nav'
+import { HiddenNav, Rail, Sidebar, Tabs } from '@/shell/nav'
 import {
   chatPanel,
   fitPanels,
@@ -28,7 +28,6 @@ import {
   storeWidth,
 } from '@/shell/panel-width'
 import { ResizeGrip } from '@/shell/resize-grip'
-import { TopBar } from '@/shell/top-bar'
 import { takeRelease } from '@/update/take-release'
 
 const navHiddenKey = 'lichtrinh.navHidden'
@@ -77,8 +76,8 @@ function paintChat(frame: HTMLElement, width: number) {
 }
 
 /**
- * The frame around every signed-in page, owning the nav, the top bar, the
- * `main` landmark, and the gutters, plus the chat dock, sheet, and Talk bar
+ * The frame around every signed-in page, owning the nav and the account it
+ * ends on, the `main` landmark, and the gutters, plus the chat dock, sheet, and Talk bar
  * for an account that can chat. A page renders only into the outlet.
  */
 export function AppShell() {
@@ -195,9 +194,7 @@ export function AppShell() {
     }
   }
 
-  const visible = visibleDestinations(user?.role ?? 'member')
-  const nav = visible.filter(({ placement }) => placement === 'nav')
-  const header = visible.find(({ placement }) => placement === 'header')
+  const nav = visibleDestinations(user?.role ?? 'member')
 
   return (
     <div
@@ -227,14 +224,11 @@ export function AppShell() {
           }
         />
       )}
+      {navHidden && (
+        <HiddenNav onShow={() => toggleNav(false)} showRef={showRef} />
+      )}
       <Rail destinations={nav} />
       <div className="flex min-w-0 flex-1 flex-col">
-        <TopBar
-          header={header}
-          navHidden={navHidden}
-          onShowNav={() => toggleNav(false)}
-          showRef={showRef}
-        />
         <main className="flex-1 pb-6 px-gutter min-[480px]:px-gutter-tablet lg:px-gutter-desktop">
           <div className="mx-auto w-full max-w-[760px]">
             {!online && <OfflineCard />}

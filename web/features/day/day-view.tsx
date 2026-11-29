@@ -2,7 +2,7 @@ import { sumCosts } from '@shared/budget.ts'
 import type { Entry } from '@shared/entries.ts'
 import { localDate, nowInZone } from '@shared/trip-time.ts'
 import type { Trip } from '@shared/trips.ts'
-import { useEffect, useRef } from 'react'
+import { type ReactNode, useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useParams } from 'react-router'
 
@@ -30,6 +30,8 @@ interface DayViewProps {
   date: string
   /** Whether the page is Today, which has no Back since it is a top place. */
   isHome?: boolean
+  /** A control after Add, such as the account initial Today shows on a phone. */
+  account?: ReactNode
   /** Whether the last refresh failed, so the day shown may be out of date. */
   stale?: boolean
 }
@@ -47,6 +49,7 @@ export function DayView({
   entries,
   date,
   isHome = false,
+  account,
   stale = false,
 }: DayViewProps) {
   const { t } = useTranslation()
@@ -103,7 +106,12 @@ export function DayView({
       <PageHeader
         title={longDate}
         backTo={isHome ? undefined : tripPath}
-        action={add}
+        action={
+          <>
+            {add}
+            {account}
+          </>
+        }
       />
 
       <RefreshFailed show={stale} />

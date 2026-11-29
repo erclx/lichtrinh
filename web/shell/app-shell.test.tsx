@@ -1,6 +1,6 @@
 import '@/i18n/setup'
 
-import { screen } from '@testing-library/react'
+import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
 import { applyLanguage } from '@/i18n/setup'
@@ -77,25 +77,37 @@ describe('the shell by role', () => {
     expect(new Set(marks)).toEqual(new Set(['page']))
   })
 
-  it('gives everyone the profile menu in the top bar, reaching Settings', async () => {
+  it('ends the sidebar on the account, reaching Settings', async () => {
     const user = userEvent.setup()
     fakeApi({
       'GET /auth/me': () =>
         json(aUser({ role: 'member', displayName: 'Thành viên' })),
     })
     const router = renderAt('/')
+    const [sidebar] = await screen.findAllByRole('navigation')
 
     await user.click(
-      await screen.findByRole('button', { name: 'Thành viên, account menu' }),
+      within(sidebar).getByRole('button', {
+        name: 'Thành viên, account menu',
+      }),
     )
     await user.click(await screen.findByRole('menuitem', { name: 'Settings' }))
 
     expect(router.state.location.pathname).toBe('/settings')
   })
+
+  it('mounts no bar across the top of the page', async () => {
+    fakeApi({ 'GET /auth/me': () => json(aUser()) })
+
+    renderAt('/')
+    await screen.findByRole('heading', { name: 'Today' })
+
+    expect(screen.queryByRole('banner')).not.toBeInTheDocument()
+  })
 })
 
 describe('the desktop nav toggle', () => {
-  it('hides the nav and offers it back in the top bar', async () => {
+  it('hides the nav and offers it back beside the page', async () => {
     const user = userEvent.setup()
     fakeApi({ 'GET /auth/me': () => json(aUser()) })
     renderAt('/')

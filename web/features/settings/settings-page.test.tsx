@@ -37,7 +37,8 @@ describe('SettingsPage', () => {
 
     renderSettings()
 
-    expect(await screen.findByText('Du khách')).toBeVisible()
+    const main = await screen.findByRole('main')
+    expect(await within(main).findByText('Du khách')).toBeVisible()
     expect(
       screen.getByText('Username: traveler · Family · can chat'),
     ).toBeVisible()
@@ -58,8 +59,9 @@ describe('SettingsPage', () => {
 
     renderSettings()
 
-    expect(await screen.findByText('Du khách')).toBeVisible()
-    expect(screen.getByText('Family')).toBeVisible()
+    const main = await screen.findByRole('main')
+    expect(await within(main).findByText('Du khách')).toBeVisible()
+    expect(within(main).getByText('Family')).toBeVisible()
     expect(screen.queryByText(/Username/)).not.toBeInTheDocument()
   })
 
