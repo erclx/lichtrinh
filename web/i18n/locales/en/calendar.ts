@@ -28,6 +28,7 @@ export const calendar = {
   openDay: 'Open {{trip}} on this day',
   addTo: 'Add to {{trip}}',
   addAt: 'Add an entry at {{time}}',
+  addAtShort: '+ Add at {{time}}',
   newSpan: 'New entry, {{from}}–{{to}}',
   nowAt: 'Now, {{time}}',
   loadFailed: "Couldn't load the calendar.",

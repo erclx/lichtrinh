@@ -1,6 +1,7 @@
 import type { Entry } from '@shared/entries.ts'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link } from 'react-router'
+import { Link, useNavigate } from 'react-router'
 
 import { kindTone } from '@/components/kinds'
 import { formatLongDate, formatTime, formatWeekday } from '@/i18n/format'
@@ -9,6 +10,7 @@ import { cn } from '@/lib/utils'
 
 import type { CalendarDay } from './calendar-range'
 import {
+  addHref,
   clockOf,
   type HourBlock,
   layoutDay,
@@ -36,14 +38,37 @@ function hourLabel(hour: number) {
   return String(hour).padStart(2, '0')
 }
 
+interface Ghost {
+  date: string
+  minute: number
+}
+
+// A week column is narrow, so a press lands on the half hour, an hour long.
+const ghostStep = 30
+const ghostMinutes = 60
+
+function onLink(target: EventTarget) {
+  return target instanceof Element && target.closest('a') !== null
+}
+
+function minuteAt(clientY: number, column: Element) {
+  const offset = clientY - column.getBoundingClientRect().top
+  const minute =
+    Math.floor(((offset / scale.hourPx) * 60) / ghostStep) * ghostStep
+  return Math.min(Math.max(minute, 0), 24 * 60 - ghostStep)
+}
+
 /**
- * Seven hour columns from Monday, each entry at its own trip's wall clock. A
- * day heading opens that Day, where a tap or a drag adds, so the week adds
- * nothing itself.
+ * Seven hour columns from Monday, each entry at its own trip's wall clock. On
+ * a trip day a slot follows the pointer, and a click or a tap opens the add
+ * form at that half hour, as the day grid adds. A day outside every trip takes
+ * no add, and a day heading opens that Day, the keyboard's way to add.
  */
 export function WeekGrid({ days, entries, today, dayHref }: WeekGridProps) {
   const { t } = useTranslation()
   const language = useLanguage()
+  const navigate = useNavigate()
+  const [ghost, setGhost] = useState<Ghost | null>(null)
   const columns = days.map((day) => ({
     day,
     blocks: layoutDay(entries, day.date, scale),
@@ -140,15 +165,59 @@ export function WeekGrid({ days, entries, today, dayHref }: WeekGridProps) {
       header={header}
     >
       <ol className="absolute inset-0 grid grid-cols-7">
-        {columns.map(({ day, blocks }) => (
-          <li
-            key={day.date}
-            aria-label={formatLongDate(day.date, language)}
-            className="relative border-s border-border"
-          >
-            {blocks.map(block)}
-          </li>
-        ))}
+        {columns.map(({ day, blocks }) => {
+          // A date two trips share adds to the trip starting on it.
+          const addTrip = day.trips.at(-1)?.trip
+          const shown = addTrip !== undefined && ghost?.date === day.date
+          return (
+            // The press is a pointer shortcut, and the day heading above is
+            // its keyboard path to the Day's free-hour links.
+            <li
+              key={day.date}
+              aria-label={formatLongDate(day.date, language)}
+              onPointerMove={(event) => {
+                if (
+                  addTrip === undefined ||
+                  event.pointerType === 'touch' ||
+                  onLink(event.target)
+                ) {
+                  setGhost(null)
+                  return
+                }
+                const minute = minuteAt(event.clientY, event.currentTarget)
+                if (ghost?.date !== day.date || ghost.minute !== minute) {
+                  setGhost({ date: day.date, minute })
+                }
+              }}
+              onPointerLeave={() => setGhost(null)}
+              onClick={(event) => {
+                if (addTrip === undefined || onLink(event.target)) return
+                const minute = minuteAt(event.clientY, event.currentTarget)
+                void navigate(addHref(addTrip, day.date, minute, ghostMinutes))
+              }}
+              className={cn(
+                'relative border-s border-border',
+                addTrip !== undefined && 'cursor-pointer',
+              )}
+            >
+              {blocks.map(block)}
+              {shown && (
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-x-0.5 z-20 flex items-center justify-center rounded-md border-2 border-dashed border-foreground bg-card/70 px-1 text-center text-xs font-extrabold"
+                  style={{
+                    top: (ghost.minute / 60) * scale.hourPx,
+                    height: (ghostMinutes / 60) * scale.hourPx,
+                  }}
+                >
+                  {t('calendar.addAtShort', {
+                    time: formatTime(clockOf(ghost.minute), language),
+                  })}
+                </div>
+              )}
+            </li>
+          )
+        })}
       </ol>
     </HourScroller>
   )

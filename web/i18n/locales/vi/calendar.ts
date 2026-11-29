@@ -30,6 +30,7 @@ export const calendar = {
   openDay: 'Mở {{trip}} vào ngày này',
   addTo: 'Thêm vào {{trip}}',
   addAt: 'Thêm hoạt động lúc {{time}}',
+  addAtShort: '+ Thêm lúc {{time}}',
   newSpan: 'Hoạt động mới, {{from}}–{{to}}',
   nowAt: 'Bây giờ, {{time}}',
   loadFailed: 'Chưa tải được lịch.',
