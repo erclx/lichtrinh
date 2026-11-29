@@ -2,7 +2,7 @@ import type { Trip } from '@shared/trips.ts'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 
-import { formatDateSpan, formatLongDate, weekdayLabels } from '@/i18n/format'
+import { formatLongDate, weekdayLabels } from '@/i18n/format'
 import { useLanguage } from '@/i18n/use-language'
 import { cn } from '@/lib/utils'
 
@@ -15,7 +15,7 @@ interface MonthGridProps {
   entryCounts: Map<string, number>
   today: string
   dayHref: (date: string) => string
-  /** Where the empty legend's way back leads, absent when nothing is filtered. */
+  /** Where the empty month's way back leads, absent when no trip here is hidden. */
   showAllHref?: string
 }
 
@@ -65,7 +65,7 @@ export function MonthGrid({
 }: MonthGridProps) {
   const { t } = useTranslation()
   const language = useLanguage()
-  const legend = tripsIn(weeks)
+  const shownTrips = tripsIn(weeks).length
 
   return (
     <div className="flex flex-col gap-3">
@@ -127,32 +127,12 @@ export function MonthGrid({
         })}
       </div>
 
-      {legend.length > 0 ? (
-        <div className="flex flex-col gap-1 px-1">
-          <h3 className="text-sm font-extrabold text-muted-foreground">
-            {t('calendar.legend')}
-          </h3>
-          <ul className="flex flex-wrap gap-x-4 gap-y-1 text-base">
-            {legend.map((trip) => (
-              <li key={trip.id} className="flex items-center gap-2">
-                <span
-                  aria-hidden="true"
-                  className="h-3 w-5 rounded-full border-[1.5px] border-border bg-muted"
-                />
-                <span>
-                  <b className="font-extrabold">{trip.name}</b>{' '}
-                  <span className="text-muted-foreground">
-                    {formatDateSpan(trip.startsOn, trip.endsOn, language)}
-                  </span>
-                </span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      ) : (
+      {shownTrips === 0 && (
         <div className="flex flex-col items-start gap-2 px-1">
           <p className="text-base text-muted-foreground">
-            {t('calendar.noTripMonth')}
+            {showAllHref === undefined
+              ? t('calendar.noTripMonth')
+              : t('calendar.allHiddenMonth')}
           </p>
           {showAllHref !== undefined && (
             <Link

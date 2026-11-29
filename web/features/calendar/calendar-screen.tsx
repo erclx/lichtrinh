@@ -24,28 +24,32 @@ import {
   monthWeeks,
   shiftMonth,
   tripsOn,
+  tripsTouching,
   weekDays,
 } from './calendar-range'
 import { MonthGrid } from './month-grid'
-import { TripFilter } from './trip-filter'
+import { TripLegend } from './trip-legend'
 import { WeekRows } from './week-rows'
 
 const calendarView = z.enum(['month', 'week', 'day'])
 type CalendarView = z.infer<typeof calendarView>
 
+const hiddenIds = z.array(z.string().min(1)).catch([])
+
 interface CalendarAddress {
   view: CalendarView
   date: string
-  trip: string | null
+  /** The ids of the trips the legend's ticks hide. */
+  hide: string[]
 }
 
-function hrefOf({ view, date, trip }: CalendarAddress) {
+function hrefOf({ view, date, hide }: CalendarAddress) {
   const search = new URLSearchParams({ view, date })
-  if (trip !== null) search.set('trip', trip)
+  for (const id of hide) search.append('hide', id)
   return `/calendar?${search}`
 }
 
-/** The device's own date, since All trips spans zones and none is the trip's. */
+/** The device's own date, since the calendar spans zones and none is a trip's. */
 function deviceToday(now: Date) {
   return nowInZone(now, Intl.DateTimeFormat().resolvedOptions().timeZone).date
 }
@@ -143,9 +147,9 @@ function CalendarDayView({
 }
 
 /**
- * The Calendar tab: every trip on one month, week, or day, narrowing to one
- * trip. The view, the date, and the trip live in the address, so a reload and
- * Back return to the same place.
+ * The Calendar tab: every trip on one month, week, or day, with any trip
+ * hidden from the legend. The view, the date, and the hidden trips live in
+ * the address, so a reload and Back return to the same place.
  */
 export function CalendarScreen() {
   const { t } = useTranslation()
@@ -156,16 +160,18 @@ export function CalendarScreen() {
   const trips = useTrips()
 
   const allTrips = trips.data ?? []
-  const selected =
-    allTrips.find((trip) => trip.id === search.get('trip')) ?? null
-  const shown = selected === null ? allTrips : [selected]
-  const today =
-    selected === null
-      ? deviceToday(now)
-      : nowInZone(now, selected.timeZone).date
+  const requested = [...new Set(hiddenIds.parse(search.getAll('hide')))]
+  // An id no trip holds drops once the trips load, so it never filters.
+  const hide =
+    trips.data === undefined
+      ? requested
+      : requested.filter((id) => allTrips.some((trip) => trip.id === id))
+  const hidden = new Set(hide)
+  const shown = allTrips.filter((trip) => !hidden.has(trip.id))
+  const today = deviceToday(now)
   const view = calendarView.catch('month').parse(search.get('view'))
   const date = localDate.catch(today).parse(search.get('date'))
-  const address: CalendarAddress = { view, date, trip: selected?.id ?? null }
+  const address: CalendarAddress = { view, date, hide }
 
   const weeks = monthWeeks(date, shown)
   const week = weekDays(date, shown)
@@ -175,24 +181,30 @@ export function CalendarScreen() {
       : view === 'week'
         ? { from: week[0].date, to: week[6].date }
         : { from: date, to: date }
-  const entries = useEntries(
-    trips.data === undefined
-      ? undefined
-      : selected === null
-        ? range
-        : { ...range, tripId: selected.id },
+  const entries = useEntries(trips.data === undefined ? undefined : range)
+  const shownEntries = (entries.data ?? []).filter(
+    (entry) => !hidden.has(entry.tripId),
   )
+
+  const period =
+    view === 'month'
+      ? { from: shiftMonth(date, 0), to: addDays(shiftMonth(date, 1), -1) }
+      : range
+  const legendTrips = tripsTouching(period.from, period.to, allTrips)
 
   const go = (next: Partial<CalendarAddress>) => hrefOf({ ...address, ...next })
   const dayHref = (day: string) => go({ view: 'day', date: day })
-  const showAllHref = selected === null ? undefined : go({ trip: null })
+  const showAllHref = legendTrips.some((trip) => hidden.has(trip.id))
+    ? go({ hide: [] })
+    : undefined
+  const jumpHref = (trip: Trip) =>
+    go({ date: trip.startsOn, hide: hide.filter((id) => id !== trip.id) })
 
-  function onSelectTrip(trip: Trip | null) {
-    const next =
-      trip === null
-        ? { ...address, trip: null }
-        : { ...address, trip: trip.id, date: trip.startsOn }
-    void navigate(hrefOf(next))
+  // A tick replaces the address, so Back leaves the calendar rather than
+  // stepping through every tick.
+  function onToggleTrip(trip: Trip, show: boolean) {
+    const next = show ? hide.filter((id) => id !== trip.id) : [...hide, trip.id]
+    void navigate(go({ hide: next }), { replace: true })
   }
 
   function onSelectView(next: string | undefined) {
@@ -205,7 +217,7 @@ export function CalendarScreen() {
     (trips.isError && trips.data === undefined) ||
     (entries.isError && entries.data === undefined)
 
-  const period =
+  const nav =
     view === 'month'
       ? {
           title: formatMonthTitle(
@@ -247,7 +259,7 @@ export function CalendarScreen() {
           }
 
   const counts = new Map<string, number>()
-  for (const entry of entries.data ?? []) {
+  for (const entry of shownEntries) {
     counts.set(entry.startsOn, (counts.get(entry.startsOn) ?? 0) + 1)
   }
 
@@ -268,10 +280,11 @@ export function CalendarScreen() {
           ))}
         </ToggleGroup>
 
-        <TripFilter
-          trips={allTrips}
-          selected={selected?.id ?? null}
-          onSelect={onSelectTrip}
+        <TripLegend
+          trips={legendTrips}
+          hidden={hidden}
+          jumpHref={jumpHref}
+          onToggle={onToggleTrip}
         />
       </div>
 
@@ -294,7 +307,7 @@ export function CalendarScreen() {
               'rounded-3xl border-[1.5px] border-border bg-card p-2 text-card-foreground sm:p-4',
           )}
         >
-          <PeriodNav {...period} />
+          <PeriodNav {...nav} />
           {trips.isPending || entries.isPending ? (
             <p role="status" className="text-base text-muted-foreground">
               {t('shell.loading')}
@@ -310,7 +323,7 @@ export function CalendarScreen() {
           ) : view === 'week' ? (
             <WeekRows
               days={week}
-              entries={entries.data}
+              entries={shownEntries}
               trips={shown}
               today={today}
               dayHref={dayHref}
@@ -319,7 +332,7 @@ export function CalendarScreen() {
             <CalendarDayView
               date={date}
               trips={shown}
-              entries={entries.data}
+              entries={shownEntries}
               now={now}
               showAllHref={showAllHref}
             />
