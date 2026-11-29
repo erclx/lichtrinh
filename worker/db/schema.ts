@@ -18,6 +18,8 @@ export const users = sqliteTable('users', {
   passwordHash: text('password_hash'),
   canChat: integer('can_chat', { mode: 'boolean' }).notNull().default(false),
   language: text('language', { enum: ['vi', 'en'] }),
+  // How many tutorial steps the account has passed, null before it opens.
+  tutorialStep: integer('tutorial_step'),
 })
 
 // The id is the SHA-256 of the cookie's token, so a read of this table
@@ -59,19 +61,26 @@ const SOURCES = ['person', 'assistant'] as const
 // Calendar rows are soft-deleted, so undo restores a row rather than
 // rebuilding it, and every read filters on `deleted_at is null`. Dates are
 // local `YYYY-MM-DD` and times local `HH:MM`, read in the row's own zone.
-export const trips = sqliteTable('trips', {
-  id: text('id').primaryKey(),
-  name: text('name').notNull(),
-  startsOn: text('starts_on').notNull(),
-  endsOn: text('ends_on').notNull(),
-  timeZone: text('time_zone').notNull(),
-  currency: text('currency').notNull(),
-  homeCurrency: text('home_currency').notNull(),
-  // Assigned on create and never in a change snapshot, so undo keeps it.
-  color: text('color', { enum: TRIP_COLORS }).notNull().default('teal'),
-  version: integer('version').notNull(),
-  deletedAt: integer('deleted_at', { mode: 'timestamp_ms' }),
-})
+export const trips = sqliteTable(
+  'trips',
+  {
+    id: text('id').primaryKey(),
+    name: text('name').notNull(),
+    startsOn: text('starts_on').notNull(),
+    endsOn: text('ends_on').notNull(),
+    timeZone: text('time_zone').notNull(),
+    currency: text('currency').notNull(),
+    homeCurrency: text('home_currency').notNull(),
+    // Assigned on create and never in a change snapshot, so undo keeps it.
+    color: text('color', { enum: TRIP_COLORS }).notNull().default('teal'),
+    version: integer('version').notNull(),
+    deletedAt: integer('deleted_at', { mode: 'timestamp_ms' }),
+    // The one account a practice trip belongs to, null on every shared trip.
+    // Set when the trip is seeded and never changed, so no read sees it move.
+    practiceOwner: text('practice_owner').references(() => users.id),
+  },
+  (table) => [uniqueIndex('trips_practice_owner_idx').on(table.practiceOwner)],
+)
 
 export const entries = sqliteTable(
   'entries',
