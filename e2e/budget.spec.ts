@@ -21,6 +21,7 @@ const trip = {
   timeZone: 'Asia/Ho_Chi_Minh',
   currency: 'VND',
   homeCurrency: 'USD',
+  color: 'teal',
 }
 
 function anEntry(id: string, startsOn: string, costMinor: number) {
