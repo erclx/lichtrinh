@@ -27,6 +27,10 @@ interface DateRangeSheetProps {
   onChange: (range: DateRange) => void
   /** The day to ring and to open on when no first day is set, as `YYYY-MM-DD`. */
   today?: string
+  /** Draws both fields' edges in the error color. */
+  invalid?: boolean
+  /** The id of the message under both fields, such as their error. */
+  describedBy?: string
 }
 
 interface MonthView {
@@ -66,6 +70,8 @@ export function DateRangeSheet({
   to,
   onChange,
   today,
+  invalid = false,
+  describedBy,
 }: DateRangeSheetProps) {
   const { t, i18n } = useTranslation()
   const language = isLanguage(i18n.language) ? i18n.language : 'en'
@@ -139,6 +145,8 @@ export function DateRangeSheet({
         icon={calendarIcon}
         expanded={open}
         onOpen={() => openFrom(fromRef.current)}
+        invalid={invalid}
+        describedBy={describedBy}
       />
       <PickerField
         ref={toRef}
@@ -148,6 +156,8 @@ export function DateRangeSheet({
         icon={calendarIcon}
         expanded={open}
         onOpen={() => openFrom(toRef.current)}
+        invalid={invalid}
+        describedBy={describedBy}
       />
       <PickerSheet
         open={open}

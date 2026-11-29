@@ -17,12 +17,14 @@ import { DateRangeSheet } from '@/components/date-range-sheet'
 import { SaveError } from '@/components/save-error'
 import { SheetList } from '@/components/sheet-list'
 import { Button } from '@/components/ui/button'
+import { FieldError } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { useOfferUndo } from '@/components/undo-context'
 import {
   currencyOptions,
   deviceZone,
+  suggestedZone,
   zoneOptions,
 } from '@/features/trips/zone-options'
 import { useLanguage } from '@/i18n/use-language'
@@ -34,6 +36,7 @@ const nameLimit = 80
 interface FieldErrors {
   name?: 'required' | 'tooLong'
   dates?: 'required'
+  zone?: 'required'
 }
 
 // The family plans from Vietnam, so a first trip starts in dong and dollars,
@@ -62,11 +65,14 @@ export function TripForm() {
   const [id] = useState(() => crypto.randomUUID())
   const [name, setName] = useState('')
   const [dates, setDates] = useState<{ from: string; to: string } | null>(null)
-  const [zone, setZone] = useState(deviceZone)
+  // Empty until picked, since a wrong clock silently shifts every entry.
+  const [zone, setZone] = useState<string | null>(null)
   const [currency, setCurrency] = useState<string | null>(null)
   const [homeCurrency, setHomeCurrency] = useState<string | null>(null)
   const [errors, setErrors] = useState<FieldErrors>({})
-  const nameRef = useRef<HTMLInputElement>(null)
+  // A new object per refused submit, so the same refusal twice still moves focus.
+  const [refused, setRefused] = useState<object | null>(null)
+  const formRef = useRef<HTMLFormElement>(null)
   const saveErrorRef = useRef<HTMLDivElement>(null)
 
   const [opened] = useState(() => new Date())
@@ -75,6 +81,8 @@ export function TripForm() {
   const defaults = currencyDefaults(trips.data)
   const chosenCurrency = currency ?? defaults.currency
   const chosenHome = homeCurrency ?? defaults.homeCurrency
+  const suggestion =
+    zone === null ? suggestedZone(chosenCurrency, zones) : undefined
 
   function nameError(value: string): FieldErrors['name'] {
     if (value === '') return 'required'
@@ -88,10 +96,13 @@ export function TripForm() {
     const next: FieldErrors = {
       name: nameError(trimmed),
       dates: dates === null ? 'required' : undefined,
+      zone: zone === null ? 'required' : undefined,
     }
     setErrors(next)
-    if (next.name !== undefined) return nameRef.current?.focus()
-    if (dates === null) return
+    if (dates === null || zone === null || next.name !== undefined) {
+      setRefused({})
+      return
+    }
     create.mutate(
       {
         id,
@@ -113,6 +124,14 @@ export function TripForm() {
     )
   }
 
+  // The fields take their invalid state on render, so focus moves after it.
+  useEffect(() => {
+    if (refused === null) return
+    formRef.current
+      ?.querySelector<HTMLElement>('[aria-invalid="true"]')
+      ?.focus()
+  }, [refused])
+
   // The card mounts with the failure, so focus moves once it is there.
   useEffect(() => {
     if (create.error !== null) saveErrorRef.current?.focus()
@@ -126,11 +145,15 @@ export function TripForm() {
   return (
     <>
       <PageHeader title={t('trips.newTrip')} backTo="/trips" />
-      <form noValidate onSubmit={onSubmit} className="flex flex-col gap-5">
+      <form
+        ref={formRef}
+        noValidate
+        onSubmit={onSubmit}
+        className="flex flex-col gap-5"
+      >
         <div className="flex flex-col gap-2">
           <Label htmlFor={`${ids}-name`}>{t('trips.name')}</Label>
           <Input
-            ref={nameRef}
             id={`${ids}-name`}
             autoComplete="off"
             value={name}
@@ -146,13 +169,13 @@ export function TripForm() {
             }
           />
           {errors.name !== undefined && (
-            <p id={`${ids}-name-error`} className="text-sm">
+            <FieldError id={`${ids}-name-error`}>
               {t(
                 errors.name === 'tooLong'
                   ? 'trips.nameTooLong'
                   : 'trips.nameRequired',
               )}
-            </p>
+            </FieldError>
           )}
         </div>
 
@@ -160,30 +183,21 @@ export function TripForm() {
           <DateRangeSheet
             from={dates?.from ?? null}
             to={dates?.to ?? null}
-            today={nowInZone(opened, zone).date}
+            today={nowInZone(opened, zone ?? deviceZone()).date}
             onChange={(range) => {
               setDates(range)
               setErrors((current) => ({ ...current, dates: undefined }))
             }}
+            invalid={errors.dates !== undefined}
+            describedBy={
+              errors.dates !== undefined ? `${ids}-dates-error` : undefined
+            }
           />
           {errors.dates !== undefined && (
-            <p role="alert" className="text-sm">
+            <FieldError id={`${ids}-dates-error`}>
               {t('trips.datesRequired')}
-            </p>
+            </FieldError>
           )}
-        </div>
-
-        <div className="flex flex-col gap-2">
-          <SheetList
-            label={t('trips.localTime')}
-            value={zone}
-            options={zones}
-            onChange={setZone}
-            filterable
-          />
-          <p className="text-sm text-muted-foreground">
-            {t('trips.localTimeHint')}
-          </p>
         </div>
 
         <div className="grid gap-3 min-[480px]:grid-cols-2">
@@ -201,6 +215,46 @@ export function TripForm() {
             onChange={setHomeCurrency}
             filterable
           />
+        </div>
+
+        <div className="flex flex-col gap-2">
+          <SheetList
+            label={t('trips.zone')}
+            value={zone ?? ''}
+            options={zones}
+            onChange={(next) => {
+              setZone(next)
+              setErrors((current) => ({ ...current, zone: undefined }))
+            }}
+            placeholder={t('trips.zonePlaceholder')}
+            filterable
+            invalid={errors.zone !== undefined}
+            describedBy={
+              errors.zone !== undefined ? `${ids}-zone-error` : undefined
+            }
+          />
+          {errors.zone !== undefined && (
+            <FieldError id={`${ids}-zone-error`}>
+              {t('trips.zoneRequired')}
+            </FieldError>
+          )}
+          {suggestion !== undefined && (
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => {
+                setZone(suggestion.value)
+                setErrors((current) => ({ ...current, zone: undefined }))
+              }}
+              className="self-start rounded-full bg-muted px-4 font-extrabold"
+            >
+              {t('trips.zoneSuggestion', {
+                currency: chosenCurrency,
+                zone: suggestion.label,
+              })}
+            </Button>
+          )}
+          <p className="text-sm text-muted-foreground">{t('trips.zoneHint')}</p>
         </div>
 
         {create.isError && (

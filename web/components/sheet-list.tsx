@@ -20,6 +20,12 @@ interface SheetListProps {
   onChange: (value: string) => void
   /** Adds a filter field above the rows, for a list too long to scroll through. */
   filterable?: boolean
+  /** Shown muted while no option is chosen. */
+  placeholder?: string
+  /** Draws the field's edge in the error color. */
+  invalid?: boolean
+  /** The id of the message under the field, such as its error. */
+  describedBy?: string
 }
 
 // The traveler may type without diacritics, so both sides drop their marks.
@@ -42,6 +48,9 @@ export function SheetList({
   options,
   onChange,
   filterable = false,
+  placeholder,
+  invalid = false,
+  describedBy,
 }: SheetListProps) {
   const { t } = useTranslation()
   const [open, setOpen] = useState(false)
@@ -99,6 +108,9 @@ export function SheetList({
         ref={fieldRef}
         label={label}
         value={chosen?.label ?? ''}
+        placeholder={placeholder}
+        invalid={invalid}
+        describedBy={describedBy}
         icon={
           <ChevronDownIcon
             aria-hidden="true"
