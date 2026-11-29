@@ -1,6 +1,6 @@
 import { anEntry } from '@/test/calendar'
 
-import { freeHours, layoutDay, snapMinute } from './hour-layout'
+import { freeHours, layoutDay, openingMinute, snapMinute } from './hour-layout'
 
 const scale = { hourPx: 64, minPx: 48 }
 
@@ -117,6 +117,59 @@ describe('freeHours', () => {
     expect(free).not.toContain(9)
     expect(free).not.toContain(10)
     expect(free).toContain(11)
+  })
+})
+
+describe('openingMinute', () => {
+  const overnight = anEntry({
+    id: 'entry-overnight',
+    startsOn: '2031-05-14',
+    startTime: '22:00',
+    endsOn: '2031-05-15',
+    endTime: '01:00',
+  })
+
+  it('opens on the earliest start of the day', () => {
+    const blocks = layoutDay(
+      [
+        anEntry({ id: 'entry-late', startTime: '15:00', endTime: '16:00' }),
+        anEntry({ startTime: '08:30', endTime: '09:00' }),
+      ],
+      '2031-05-15',
+      scale,
+    )
+
+    expect(openingMinute(blocks, 540)).toBe(510)
+  })
+
+  it('skips a tail from the day before', () => {
+    const blocks = layoutDay(
+      [overnight, anEntry({ startTime: '10:00', endTime: '11:00' })],
+      '2031-05-15',
+      scale,
+    )
+
+    expect(openingMinute(blocks, 540)).toBe(600)
+  })
+
+  it('opens on an entry starting at midnight on its own day', () => {
+    const blocks = layoutDay(
+      [
+        overnight,
+        anEntry({ startTime: '00:00', endTime: '00:30' }),
+        anEntry({ id: 'entry-late', startTime: '10:00', endTime: '11:00' }),
+      ],
+      '2031-05-15',
+      scale,
+    )
+
+    expect(openingMinute(blocks, 540)).toBe(0)
+  })
+
+  it('falls back when only a tail draws', () => {
+    const blocks = layoutDay([overnight], '2031-05-15', scale)
+
+    expect(openingMinute(blocks, 540)).toBe(540)
   })
 })
 

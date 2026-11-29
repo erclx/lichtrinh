@@ -8,7 +8,12 @@ import { useLanguage } from '@/i18n/use-language'
 import { cn } from '@/lib/utils'
 
 import type { CalendarDay } from './calendar-range'
-import { clockOf, type HourBlock, layoutDay } from './hour-layout'
+import {
+  clockOf,
+  type HourBlock,
+  layoutDay,
+  openingMinute,
+} from './hour-layout'
 import { HourScroller } from './hour-scroller'
 import { tripHue } from './trip-tone'
 
@@ -44,13 +49,10 @@ export function WeekGrid({ days, entries, today, dayHref }: WeekGridProps) {
     blocks: layoutDay(entries, day.date, scale),
     count: entries.filter((entry) => entry.startsOn === day.date).length,
   }))
-  const starts = columns.flatMap(({ blocks }) =>
-    blocks
-      .filter(({ startMinute }) => startMinute > 0)
-      .map(({ startMinute }) => startMinute),
+  const openMinute = openingMinute(
+    columns.flatMap(({ blocks }) => blocks),
+    emptyWeekHour * 60,
   )
-  const openMinute =
-    starts.length > 0 ? Math.min(...starts) : emptyWeekHour * 60
 
   function block({
     entry,

@@ -63,3 +63,53 @@ test('a mouse drag across the day grid opens a prefilled form that saves', async
     }),
   ])
 })
+
+test('a tap on the bottom of a short entry opens it rather than adding', async ({
+  page,
+}) => {
+  if (fixtureAdmin === undefined) throw new Error('The seed holds no admin')
+  const tripId = crypto.randomUUID()
+  const entryId = crypto.randomUUID()
+  await page.clock.setFixedTime(new Date('2031-11-01T03:00:00Z'))
+
+  const signIn = await page.request.post('/api/auth/sign-in', {
+    data: { username: fixtureAdmin.username, password: fixtureAdmin.password },
+  })
+  expect(signIn.ok()).toBe(true)
+  const trip = await page.request.post('/api/trips', {
+    data: {
+      id: tripId,
+      name: 'Hill station',
+      startsOn: '2031-11-10',
+      endsOn: '2031-11-12',
+      timeZone: 'Asia/Ho_Chi_Minh',
+      currency: 'VND',
+      homeCurrency: 'USD',
+    },
+  })
+  expect(trip.ok()).toBe(true)
+  // 15 minutes draws at the 48px floor, past 11:00, which stays a free hour.
+  const entry = await page.request.post('/api/entries', {
+    data: {
+      id: entryId,
+      tripId,
+      title: 'Tea stop',
+      startsOn: '2031-11-11',
+      startTime: '10:45',
+      endsOn: '2031-11-11',
+      endTime: '11:00',
+    },
+  })
+  expect(entry.ok()).toBe(true)
+  await page.goto('/calendar?view=day&date=2031-11-11')
+
+  const block = page.getByRole('link', { name: /^Tea stop/ })
+  await expect(
+    page.getByRole('link', { name: 'Add an entry at 11:00' }),
+  ).toBeAttached()
+  const box = await block.boundingBox()
+  if (box === null) throw new Error('The entry drew no box')
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height - 4)
+
+  await expect(page).toHaveURL(`/entries/${entryId}`)
+})

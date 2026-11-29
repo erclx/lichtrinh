@@ -13,10 +13,12 @@ export interface HourScale {
 /** One entry's block on one day's grid. */
 export interface HourBlock {
   entry: Entry
-  /** Minutes from the day's midnight, 0 for a tail from the day before. */
+  /** Minutes from the day's midnight, 0 for a tail. */
   startMinute: number
   /** Minutes from the day's midnight, cut at 1440 for an entry past it. */
   endMinute: number
+  /** Whether the block is the part of an entry that started the day before. */
+  isTail: boolean
   top: number
   height: number
   /** The block's column among the blocks it overlaps, from 0. */
@@ -43,11 +45,11 @@ function spanOn(entry: Entry, date: string) {
     const startMinute = minuteOf(entry.startTime)
     const endMinute =
       entry.endsOn > date ? minutesPerDay : minuteOf(entry.endTime)
-    return { startMinute, endMinute }
+    return { startMinute, endMinute, isTail: false }
   }
   if (entry.startsOn < date && entry.endsOn === date) {
     const endMinute = minuteOf(entry.endTime)
-    return endMinute > 0 ? { startMinute: 0, endMinute } : null
+    return endMinute > 0 ? { startMinute: 0, endMinute, isTail: true } : null
   }
   return null
 }
@@ -102,6 +104,18 @@ export function layoutDay(
   }
   closeCluster()
   return placed
+}
+
+/**
+ * The minute a grid of `blocks` opens on, the earliest start among them, or
+ * `fallback` for none. A tail from the day before starts at 00:00 on every
+ * day it reaches, so it never sets the opening.
+ */
+export function openingMinute(blocks: HourBlock[], fallback: number): number {
+  const starts = blocks
+    .filter(({ isTail }) => !isTail)
+    .map(({ startMinute }) => startMinute)
+  return starts.length > 0 ? Math.min(...starts) : fallback
 }
 
 /** The hours of the day no block's own times touch, from 0 to 23. */

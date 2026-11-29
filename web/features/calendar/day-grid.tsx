@@ -25,6 +25,7 @@ import {
   freeHours,
   type HourBlock,
   layoutDay,
+  openingMinute,
   slotMinutes,
   snapMinute,
 } from './hour-layout'
@@ -133,7 +134,7 @@ export function DayGrid({
   )
   const tripNow = nowInZone(now, addTrip.timeZone)
   const nowMinute = tripNow.date === date ? tripNow.minute : null
-  const openMinute = nowMinute ?? blocks[0]?.startMinute ?? emptyDayHour * 60
+  const openMinute = nowMinute ?? openingMinute(blocks, emptyDayHour * 60)
 
   function offsetOf(clientY: number) {
     const top = laneRef.current?.getBoundingClientRect().top ?? 0
@@ -194,7 +195,8 @@ export function DayGrid({
         draggable={false}
         data-block=""
         className={cn(
-          'absolute flex flex-col overflow-hidden rounded-lg px-2.5 py-1 text-start',
+          // Above the free hours, which a short block's 48px floor can reach into.
+          'absolute z-10 flex flex-col overflow-hidden rounded-lg px-2.5 py-1 text-start',
           kindTone[entry.kind ?? 'none'],
           focusRing,
         )}
@@ -303,7 +305,7 @@ export function DayGrid({
           {dragged !== null && (
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-x-0.5 flex items-start rounded-lg border-2 border-dashed border-foreground bg-card/70 px-2.5 py-1 text-sm font-extrabold"
+              className="pointer-events-none absolute inset-x-0.5 z-20 flex items-start rounded-lg border-2 border-dashed border-foreground bg-card/70 px-2.5 py-1 text-sm font-extrabold"
               style={{
                 top: (dragged.start / 60) * scale.hourPx,
                 height: (dragged.minutes / 60) * scale.hourPx,
@@ -325,7 +327,7 @@ export function DayGrid({
               aria-label={t('calendar.nowAt', {
                 time: formatTime(clockOf(nowMinute), language),
               })}
-              className="pointer-events-none absolute inset-x-0 flex items-center"
+              className="pointer-events-none absolute inset-x-0 z-20 flex items-center"
               style={{ top: (nowMinute / 60) * scale.hourPx - 5 }}
             >
               <span className="-ms-1.5 size-2.5 rounded-full bg-foreground" />
