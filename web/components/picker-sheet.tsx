@@ -156,7 +156,7 @@ export function PickerField({
         aria-describedby={describedBy}
         onClick={onOpen}
         onKeyDown={onKeyDown}
-        className="flex h-target w-full min-w-0 items-center justify-between gap-2 rounded-lg border-2 border-input bg-card px-4 text-left text-base outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring aria-expanded:border-ring aria-expanded:ring-2 aria-expanded:ring-ring aria-invalid:border-err"
+        className="flex h-target w-full min-w-0 items-center justify-between gap-2 rounded-lg border-2 border-input bg-card px-4 text-left text-base outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring aria-expanded:border-ring aria-expanded:ring-2 aria-expanded:ring-ring aria-invalid:border-err aria-invalid:focus-visible:border-err aria-invalid:focus-visible:ring-err aria-invalid:aria-expanded:border-err aria-invalid:aria-expanded:ring-err"
       >
         <span
           id={valueId}
