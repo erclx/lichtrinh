@@ -1,3 +1,4 @@
+import type { Language } from '@shared/auth.ts'
 import type { DeleteRequest, Removed, TripFields } from '@shared/changes.ts'
 import { tripFields } from '@shared/changes.ts'
 import { leastUsedColor } from '@shared/trip-colors.ts'
@@ -24,6 +25,7 @@ import type { z } from 'zod'
 
 import { changes, entries, trips } from '../db/schema.ts'
 import { logOutcome } from '../log.ts'
+import { PRACTICE_COLOR, practiceTemplate } from './practice-template.ts'
 import type { Actor, Db, Refused } from './record.ts'
 import {
   deferForeignKeys,
@@ -171,11 +173,15 @@ async function whyRefused(
   return brokenMoveRule(db, id, move.from, move.to)
 }
 
+/** The condition that a trip is shared, being no account's practice trip. */
+export const sharedTrip = isNull(trips.practiceOwner)
+
+/** Every live shared trip, leaving out each account's practice trip. */
 export function listTrips(db: Db): Promise<Trip[]> {
   return db
     .select()
     .from(trips)
-    .where(isNull(trips.deletedAt))
+    .where(and(isNull(trips.deletedAt), sharedTrip))
     .orderBy(asc(trips.startsOn), asc(trips.endsOn), asc(trips.id))
     .then((rows) => rows.map(toTrip))
 }
@@ -191,7 +197,7 @@ export async function createTrip(
   const held = await db
     .select({ color: trips.color })
     .from(trips)
-    .where(isNull(trips.deletedAt))
+    .where(and(isNull(trips.deletedAt), sharedTrip))
   const color = leastUsedColor(held.map((row) => row.color))
   const [, guard] = await db.batch([
     deferForeignKeys(db),
@@ -369,4 +375,81 @@ export async function deleteTrip(
   if (guard.meta.changes === 0) return whyRefused(db, id, request.version)
   logOutcome('trip_deleted', { tripId: id, changeId, byUserId: actor.userId })
   return { changeId }
+}
+
+/** Who a practice trip is seeded for, and the language its copy takes. */
+export interface PracticeOwner {
+  id: string
+  language: Language | null
+}
+
+function practiceRow(db: Db, ownerId: string) {
+  return db.select().from(trips).where(eq(trips.practiceOwner, ownerId)).get()
+}
+
+/**
+ * The owner's practice trip, seeded from the template on the first read. The
+ * unique owner index makes a racing first read seed nothing, and its entries
+ * land only beside the trip insert that won.
+ */
+export async function practiceTripOf(
+  db: Db,
+  owner: PracticeOwner,
+  at: Date,
+): Promise<Trip> {
+  const stored = await practiceRow(db, owner.id)
+  if (stored !== undefined) return toTrip(stored)
+  await db.batch(seedPractice(db, owner, at))
+  const row = await practiceRow(db, owner.id)
+  if (row === undefined) {
+    throw new Error('A seeded practice trip did not read back')
+  }
+  logOutcome('practice_seeded', { tripId: row.id, userId: owner.id })
+  return toTrip(row)
+}
+
+// The seed records no change, so the history starts empty and no undo can
+// take the trip or its first plans away.
+function seedPractice(db: Db, owner: PracticeOwner, at: Date) {
+  const id = crypto.randomUUID()
+  const template = practiceTemplate(owner.language ?? 'vi', at)
+  const tripLanded = exists(
+    db
+      .select({ one: sql`1` })
+      .from(trips)
+      .where(and(eq(trips.id, id), eq(trips.practiceOwner, owner.id))),
+  )
+  return [
+    db
+      .insert(trips)
+      .values({
+        id,
+        ...template.trip,
+        color: PRACTICE_COLOR,
+        version: 1,
+        practiceOwner: owner.id,
+      })
+      .onConflictDoNothing(),
+    ...template.entries.map((fields) =>
+      insertWhen(
+        db,
+        entries,
+        {
+          id: crypto.randomUUID(),
+          tripId: id,
+          ...fields,
+          // A raw insert binds no boolean, and a seeded plan follows the clock.
+          done: null,
+          version: 1,
+          createdBy: owner.id,
+          createdSource: 'person',
+          createdAt: at.getTime(),
+          updatedBy: owner.id,
+          updatedSource: 'person',
+          updatedAt: at.getTime(),
+        },
+        tripLanded,
+      ),
+    ),
+  ] as const
 }

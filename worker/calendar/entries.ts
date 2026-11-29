@@ -35,7 +35,7 @@ import {
   sameFields,
   stampedBy,
 } from './record.ts'
-import { liveTrip } from './trips.ts'
+import { liveTrip, sharedTrip } from './trips.ts'
 
 type EntryRow = typeof entries.$inferSelect
 
@@ -98,10 +98,12 @@ function readEntries(db: Db, where: SQL | undefined) {
     )
 }
 
+/** Live entries of shared trips starting in the range, no practice one. */
 export function listEntries(db: Db, range: EntryRange) {
   return readEntries(
     db,
     and(
+      sharedTrip,
       gte(entries.startsOn, range.from),
       lte(entries.startsOn, range.to),
       range.tripId === undefined ? undefined : eq(entries.tripId, range.tripId),
@@ -113,8 +115,9 @@ export function entriesOfTrip(db: Db, tripId: string) {
   return readEntries(db, eq(entries.tripId, tripId))
 }
 
+/** Every live entry of a shared trip, for the backup. */
 export function liveEntries(db: Db) {
-  return readEntries(db, undefined)
+  return readEntries(db, sharedTrip)
 }
 
 export async function getEntry(db: Db, id: string) {
