@@ -3,7 +3,11 @@ import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 
-import { formatMonthName, formatMonthTitle } from '@/i18n/format'
+import {
+  formatMonthName,
+  formatMonthTitle,
+  weekdayInitials,
+} from '@/i18n/format'
 import { useLanguage } from '@/i18n/use-language'
 import { cn } from '@/lib/utils'
 
@@ -21,6 +25,9 @@ interface YearGridProps {
 
 const months = Array.from({ length: 12 }, (_, index) => index + 1)
 
+// English initials repeat, as in M T W T, so each column keys its head.
+const weekdayColumns = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun']
+
 function firstOf(year: number, month: number) {
   return `${year}-${String(month).padStart(2, '0')}-01`
 }
@@ -32,7 +39,7 @@ function DayCell({ day, today }: { day: CalendarDay; today: string }) {
   return (
     <span
       className={cn(
-        'relative flex h-7 items-center justify-center rounded-md pb-1 tabular-nums',
+        'relative flex h-8 items-center justify-center rounded-md pb-1 tabular-nums',
         day.date === today && 'ring-2 ring-foreground',
       )}
     >
@@ -63,6 +70,7 @@ export function YearGrid({ year, trips, today, monthHref }: YearGridProps) {
   const language = useLanguage()
   const current = useRef<HTMLAnchorElement>(null)
   const thisMonth = today.slice(0, 7)
+  const initials = weekdayInitials(language)
 
   useEffect(() => {
     // Centered, since the bottom edge sits under the Talk bar on a phone.
@@ -70,8 +78,8 @@ export function YearGrid({ year, trips, today, monthHref }: YearGridProps) {
   }, [year])
 
   return (
-    <div className="flex flex-col gap-3">
-      <ul className="grid grid-cols-2 gap-x-4 gap-y-5 min-[480px]:grid-cols-3 min-[768px]:grid-cols-4">
+    <div className="@container flex flex-col gap-3">
+      <ul className="grid grid-cols-2 gap-x-3 gap-y-4 @md:grid-cols-3 @md:gap-x-6 @md:gap-y-6 @4xl:grid-cols-4">
         {months.map((month) => {
           const first = firstOf(year, month)
           const weeks = monthWeeks(first, trips)
@@ -90,15 +98,23 @@ export function YearGrid({ year, trips, today, monthHref }: YearGridProps) {
                 ref={first.slice(0, 7) === thisMonth ? current : undefined}
                 to={monthHref(first)}
                 aria-label={label}
-                className="flex flex-col gap-1 rounded-xl p-1 outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+                className="flex flex-col gap-2 rounded-xl p-1 @md:p-2 outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
               >
                 <span className="text-sm font-extrabold">
                   {formatMonthName(month, language)}
                 </span>
                 <span
                   aria-hidden="true"
-                  className="grid grid-cols-7 text-sm font-bold"
+                  className="grid grid-cols-7 gap-y-1 text-xs font-semibold tracking-tighter @md:text-sm @md:font-bold @md:tracking-normal"
                 >
+                  {initials.map((initial, column) => (
+                    <span
+                      key={weekdayColumns[column]}
+                      className="text-center text-xs font-extrabold text-muted-foreground"
+                    >
+                      {initial}
+                    </span>
+                  ))}
                   {weeks.flat().map((day) => (
                     <DayCell key={day.date} day={day} today={today} />
                   ))}

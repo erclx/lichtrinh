@@ -55,7 +55,10 @@ function tripsIn(weeks: CalendarDay[][]): Trip[] {
   return [...seen.values()]
 }
 
-/** A Monday-first month of day links, each trip's days on a band and a bar in its hue. */
+/**
+ * A Monday-first month of day links, each trip's days on a band and a bar in
+ * its hue. A tablet or desktop cell stands taller, its date at the top.
+ */
 export function MonthGrid({
   weeks,
   entryCounts,
@@ -109,7 +112,7 @@ export function MonthGrid({
                 aria-label={label}
                 aria-current={isToday ? 'date' : undefined}
                 className={cn(
-                  'relative flex h-16 flex-col items-center justify-center rounded-2xl text-lg font-extrabold outline-none focus-visible:ring-3 focus-visible:ring-ring/50',
+                  'relative flex h-16 flex-col items-center justify-center gap-1 rounded-2xl text-lg font-extrabold outline-none focus-visible:ring-3 focus-visible:ring-ring/50 min-[480px]:h-30 min-[480px]:justify-start min-[480px]:pt-4',
                   isToday && 'border-[3px] border-foreground',
                 )}
               >
