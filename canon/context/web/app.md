@@ -55,7 +55,7 @@ Holds one folder per screen area, each importing the session and the shell and n
 
 - `sign-in/`, `accounts/`, and `settings/` are the card, the admin's account pages, and settings with Exchange rates, where `appearance.ts` keeps Auto, Light, or Dark under `lichtrinh.theme`
 - `assistant-settings/` is the admin's page for the workspace PC's status, the assistant and speech models with each speech model's usage, and the offline contact name
-- `trips/` holds the list, the overview, and one form that creates a trip and, under `trip-edit.tsx`, edits or deletes one, and `today/` picks the trip under way in its own zone
+- `trips/` holds the list, the overview with its `ics.ts` calendar export, and the create form, with `trip-edit.tsx` editing or deleting a trip, and `today/` picks the trip under way in its own zone
 - `day/` holds the day page, and `calendar/` the Calendar tab, its view, date, and hidden trips held in the address, with `calendar-range.ts` laying each trip over the month, week, and year
 - `entries/` holds the detail, the shared add and edit form with its prefill and cost parsing, and the start wheels and length steppers, and `install/` the home-screen steps and the held browser prompt
 

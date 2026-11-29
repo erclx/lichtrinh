@@ -1,5 +1,7 @@
 import { sumCosts } from '@shared/budget.ts'
 import { nowInZone } from '@shared/trip-time.ts'
+import type { TripWithEntries } from '@shared/trips.ts'
+import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useParams } from 'react-router'
 
@@ -8,7 +10,8 @@ import { HomeEstimate } from '@/components/home-estimate'
 import { kindTone } from '@/components/kinds'
 import { LoadFailed } from '@/components/load-failed'
 import { RefreshFailed } from '@/components/refresh-failed'
-import { buttonVariants } from '@/components/ui/button'
+import { Button, buttonVariants } from '@/components/ui/button'
+import { calendarFileName, tripCalendar } from '@/features/trips/ics'
 import { useNow } from '@/hooks/use-now'
 import { formatDateSpan, formatLongDate, formatMoney } from '@/i18n/format'
 import { useLanguage } from '@/i18n/use-language'
@@ -17,6 +20,85 @@ import { datesBetween, daysIn } from '@/lib/trip-days'
 import { cn } from '@/lib/utils'
 import { ChevronIcon } from '@/shell/icons'
 import { PageHeader } from '@/shell/page-header'
+
+// Safari reads the file after the press returns, so its address outlives it.
+const REVOKE_AFTER_MS = 60_000
+
+function saveFile(file: File) {
+  const href = URL.createObjectURL(file)
+  const link = document.createElement('a')
+  link.href = href
+  link.download = file.name
+  link.click()
+  setTimeout(() => URL.revokeObjectURL(href), REVOKE_AFTER_MS)
+}
+
+function closedByPerson(error: unknown) {
+  return error instanceof DOMException && error.name === 'AbortError'
+}
+
+/**
+ * Hands the file to the share sheet where it takes files, which is how the
+ * home-screen app on an iPhone reaches Calendar, and saves it otherwise.
+ * Answers whether it was saved, so a closed sheet says nothing.
+ */
+async function handOver(file: File, title: string) {
+  const data = { files: [file], title }
+  if (navigator.canShare?.(data)) {
+    try {
+      await navigator.share(data)
+      return false
+    } catch (error) {
+      if (closedByPerson(error)) return false
+    }
+  }
+  saveFile(file)
+  return true
+}
+
+/** The trip as one `.ics` file, a one-way copy for the phone's calendar. */
+function ExportToCalendar({ trip, entries }: TripWithEntries) {
+  const { t } = useTranslation()
+  const hint = useId()
+  const [savedAs, setSavedAs] = useState<string | null>(null)
+
+  async function onExport() {
+    const calendar = tripCalendar({
+      trip,
+      entries,
+      host: window.location.host,
+      stampedAt: new Date(),
+    })
+    const file = new File([calendar], calendarFileName(trip.name), {
+      type: 'text/calendar',
+    })
+    setSavedAs(null)
+    if (await handOver(file, trip.name)) setSavedAs(file.name)
+  }
+
+  return (
+    <>
+      <Button
+        variant="secondary"
+        onClick={() => void onExport()}
+        aria-describedby={hint}
+      >
+        {t('trips.exportCalendar')}
+      </Button>
+      <p id={hint} className="w-full text-sm text-muted-foreground">
+        {t('trips.exportHint')}
+      </p>
+      {savedAs !== null && (
+        <p
+          role="status"
+          className="w-full rounded-xl bg-muted px-4 py-3 text-base break-words"
+        >
+          {t('trips.exportSaved', { file: savedAs })}
+        </p>
+      )}
+    </>
+  )
+}
 
 /** One trip's card with its total, then each of its days opening that day. */
 export function TripOverview() {
@@ -118,6 +200,7 @@ export function TripOverview() {
         >
           {t('history.title')}
         </Link>
+        <ExportToCalendar trip={trip} entries={entries} />
       </div>
 
       <h2 className="pt-6 pb-1 font-heading text-lg font-extrabold">
