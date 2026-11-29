@@ -1,15 +1,8 @@
 import type { Language } from '@shared/auth.ts'
 import type { EntryFields, TripFields } from '@shared/changes.ts'
+import { PRACTICE_TEXT } from '@shared/practice-text.ts'
 import type { TripColor } from '@shared/trip-colors.ts'
 import { nowInZone, shiftClock } from '@shared/trip-time.ts'
-
-// The practice trip is stored data a person reads, so its copy sits here in
-// both languages rather than in the app's translation files, which the
-// Worker cannot import. Every place and plan in it is invented.
-const COPY = {
-  vi: { trip: 'Chuyến tập', walk: 'Dạo phố cổ', lunch: 'Ăn trưa' },
-  en: { trip: 'Practice trip', walk: 'Old quarter walk', lunch: 'Lunch' },
-} as const satisfies Record<Language, Record<string, string>>
 
 const ZONE = 'Asia/Ho_Chi_Minh'
 
@@ -32,7 +25,7 @@ export function practiceTemplate(
   language: Language,
   at: Date,
 ): PracticeTemplate {
-  const copy = COPY[language]
+  const copy = PRACTICE_TEXT[language]
   const today = nowInZone(at, ZONE).date
   const onToday = { startsOn: today, endsOn: today, timeZone: ZONE }
   return {
