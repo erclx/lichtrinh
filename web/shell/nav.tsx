@@ -4,7 +4,7 @@ import { Link, NavLink } from 'react-router'
 
 import { useTrips } from '@/calendar-data/queries'
 import { BrandMark } from '@/components/brand-mark'
-import { inListOrder } from '@/features/trips/trip-list'
+import { inListOrder } from '@/features/trips/trip-order'
 import { useNow } from '@/hooks/use-now'
 import { cn } from '@/lib/utils'
 import type { Destination } from '@/shell/destinations'

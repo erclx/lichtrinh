@@ -1,5 +1,4 @@
 import type { Entry } from '@shared/entries.ts'
-import { nowInZone } from '@shared/trip-time.ts'
 import type { Trip } from '@shared/trips.ts'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
@@ -10,45 +9,18 @@ import { NoTrips } from '@/components/no-trips'
 import { RefreshFailed } from '@/components/refresh-failed'
 import { buttonVariants } from '@/components/ui/button'
 import { ViewSwitch } from '@/components/view-switch'
+import { inListOrder } from '@/features/trips/trip-order'
 import { useMediaQuery } from '@/hooks/use-media-query'
 import { useNow } from '@/hooks/use-now'
 import { formatDateSpan, formatMoney } from '@/i18n/format'
 import { useLanguage } from '@/i18n/use-language'
 import { useDeviceChoice } from '@/lib/device-choice'
-import { daysIn, daysUntil } from '@/lib/trip-days'
+import { daysIn } from '@/lib/trip-days'
 import { cn } from '@/lib/utils'
 import { GridIcon, ListIcon, PlusIcon } from '@/shell/icons'
 import { PageHeader } from '@/shell/page-header'
 
-type Status =
-  | { kind: 'under-way' }
-  | { kind: 'coming'; inDays: number }
-  | { kind: 'past' }
-
-function statusOf(trip: Trip, at: Date): Status {
-  const today = nowInZone(at, trip.timeZone).date
-  if (trip.endsOn < today) return { kind: 'past' }
-  if (trip.startsOn > today) {
-    return { kind: 'coming', inDays: daysUntil(today, trip.startsOn) }
-  }
-  return { kind: 'under-way' }
-}
-
 const layouts = ['grid', 'list'] as const
-
-const rank = { 'under-way': 0, coming: 1, past: 2 } as const
-
-// Under way first, then the soonest to come, then the most recent past trip.
-export function inListOrder(trips: Trip[], at: Date) {
-  return trips
-    .map((trip) => ({ trip, status: statusOf(trip, at) }))
-    .sort((a, b) => {
-      const byRank = rank[a.status.kind] - rank[b.status.kind]
-      if (byRank !== 0) return byRank
-      const byStart = a.trip.startsOn.localeCompare(b.trip.startsOn)
-      return a.status.kind === 'past' ? -byStart : byStart
-    })
-}
 
 function spanOf(trips: Trip[]) {
   const [first, ...rest] = trips

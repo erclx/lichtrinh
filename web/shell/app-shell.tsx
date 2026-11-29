@@ -7,7 +7,7 @@ import {
   useSyncExternalStore,
 } from 'react'
 import { useTranslation } from 'react-i18next'
-import { matchPath, Outlet, useLocation, useMatch } from 'react-router'
+import { Outlet, useLocation, useMatch } from 'react-router'
 
 import { ChatDock } from '@/features/chat/chat-dock'
 import { TalkBar } from '@/features/chat/talk-bar'
@@ -18,6 +18,7 @@ import { OfflineCard } from '@/offline/offline-card'
 import { useSession } from '@/session/session-context'
 import { visibleDestinations } from '@/shell/destinations'
 import { HiddenNav, Rail, Sidebar, Tabs } from '@/shell/nav'
+import { pageWidthOf, pageWidths } from '@/shell/page-width'
 import {
   chatPanel,
   fitPanels,
@@ -30,22 +31,6 @@ import {
 } from '@/shell/panel-width'
 import { ResizeGrip } from '@/shell/resize-grip'
 import { takeRelease } from '@/update/take-release'
-
-// A grid of days or cards earns the room a wide screen gives, while a page of
-// rows and sentences stays at a reading width.
-const gridPages = ['/calendar', '/trips', '/trips/:tripId/budget']
-
-const pageWidths = {
-  grid: 'max-w-[1200px]',
-  read: 'max-w-[760px]',
-} as const
-
-/** How wide a route's content column runs, by the page it opens. */
-export function pageWidthOf(pathname: string): keyof typeof pageWidths {
-  return gridPages.some((pattern) => matchPath(pattern, pathname) !== null)
-    ? 'grid'
-    : 'read'
-}
 
 const navHiddenKey = 'lichtrinh.navHidden'
 const chatClosedKey = 'lichtrinh.chatClosed'
