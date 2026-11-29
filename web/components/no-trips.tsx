@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 
@@ -9,13 +10,15 @@ import { PlusIcon } from '@/shell/icons'
 interface NoTripsProps {
   title: string
   body: string
+  /** A second way forward under New trip, such as the practice trip. */
+  action?: ReactNode
 }
 
 /**
  * The empty calendar from `canon/design/onboarding/`, shown by Today and the
- * trips list. The practice trip's button waits for its own row.
+ * trips list, with Today's way into the practice trip under New trip.
  */
-export function NoTrips({ title, body }: NoTripsProps) {
+export function NoTrips({ title, body, action }: NoTripsProps) {
   const { t } = useTranslation()
 
   return (
@@ -27,6 +30,7 @@ export function NoTrips({ title, body }: NoTripsProps) {
         <PlusIcon />
         {t('trips.newTrip')}
       </Link>
+      {action}
     </div>
   )
 }

@@ -14,3 +14,4 @@ The browser app and its UI kit
 - [Chat](chat.md): The traveler's chats with the assistant in the browser app, from the streamed turn to the dock, the sheet, and the docked field
 - [Database](database.md): The D1 database behind the API, its Drizzle schema, migrations, and rollbacks, and the trip, entry, and history rules every write goes through
 - [Offline](offline.md): The service worker and how an open page follows a release, the plan saved on the device, and the card and waiting controls the app shows while it cannot reach the API
+- [Practice](practice.md): The practice mode that swaps the account's own practice trip in for the shared plan, and the four-step tutorial that walks it

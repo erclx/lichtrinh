@@ -65,6 +65,15 @@ export type CreateChatRequest = z.infer<typeof createChatRequest>
 export const chatRead = z.strictObject({ chat })
 export type ChatRead = z.infer<typeof chatRead>
 
+/**
+ * The list read's query. `practice=true` lists the chats on the account's
+ * own practice trip in place of its chats on shared trips.
+ */
+export const chatListQuery = z.strictObject({
+  practice: z.literal('true').optional(),
+})
+export type ChatListQuery = z.infer<typeof chatListQuery>
+
 /** The account's own chats, most recently active first. */
 export const chatList = z.strictObject({ chats: z.array(chat) })
 export type ChatList = z.infer<typeof chatList>

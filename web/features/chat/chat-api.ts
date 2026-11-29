@@ -4,9 +4,11 @@ import { contactSettings } from '@shared/settings.ts'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 
+import { practiceRead } from '@/calendar-data/queries'
 import { refreshMs } from '@/calendar-data/query-client'
 import { isReplySaved } from '@/features/chat/turn'
 import { apiFetch } from '@/lib/api'
+import { usePracticeMode } from '@/practice/practice-context'
 
 const segment = encodeURIComponent
 
@@ -14,6 +16,7 @@ const segment = encodeURIComponent
 export const chatKeys = {
   all: ['chat'] as const,
   list: () => ['chat', 'list'] as const,
+  practiceList: () => ['chat', 'list', 'practice'] as const,
   thread: (id: string) => ['chat', 'thread', id] as const,
   status: () => ['chat', 'status'] as const,
   // A mutation's key, never read from the query cache.
@@ -25,6 +28,27 @@ export const chatKeys = {
 export async function listChats() {
   const { chats } = await apiFetch('/chats', { schema: chatList })
   return chats.toSorted((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+}
+
+/** The chats on the account's own practice trip, most recently active first. */
+export async function listPracticeChats() {
+  const { chats } = await apiFetch('/chats?practice=true', {
+    schema: chatList,
+  })
+  return chats.toSorted((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+}
+
+/**
+ * The chat list read, being the practice chats alone while practice is on,
+ * so a real chat, whose assistant changes the real plan, never opens there.
+ */
+function useChatListRead(): {
+  queryKey: readonly string[]
+  queryFn: () => Promise<Chat[]>
+} {
+  return usePracticeMode()
+    ? { queryKey: chatKeys.practiceList(), queryFn: listPracticeChats }
+    : { queryKey: chatKeys.list(), queryFn: listChats }
 }
 
 /**
@@ -62,7 +86,7 @@ export async function readContact() {
 }
 
 export function useChats() {
-  return useQuery({ queryKey: chatKeys.list(), queryFn: listChats })
+  return useQuery(useChatListRead())
 }
 
 const savingMs = 1_000
@@ -87,13 +111,21 @@ export function useThread(id: string, unsavedSend: string | null = null) {
 /**
  * Starts a chat under an id kept until it lands, so a press retried after
  * a lost answer reaches the chat the first press made. It binds to the trip
- * passed, else to the one the API picks.
+ * passed, else to the one the API picks, or in practice to the practice trip.
  */
 export function useStartChat() {
   const client = useQueryClient()
+  const practice = usePracticeMode()
   const [id, setId] = useState(() => crypto.randomUUID())
   return useMutation({
-    mutationFn: (tripId?: string) => createChat(id, tripId),
+    mutationFn: async (tripId?: string) =>
+      createChat(
+        id,
+        tripId ??
+          (practice
+            ? (await client.fetchQuery(practiceRead)).trip.id
+            : undefined),
+      ),
     onSuccess: () => {
       setId(crypto.randomUUID())
       void client.invalidateQueries({ queryKey: chatKeys.list() })
@@ -120,11 +152,9 @@ export function chatForTrip(
 export function useOpenChat() {
   const client = useQueryClient()
   const start = useStartChat()
+  const read = useChatListRead()
   const open = async (tripId: string | undefined): Promise<string> => {
-    const chats = await client.fetchQuery({
-      queryKey: chatKeys.list(),
-      queryFn: listChats,
-    })
+    const chats = await client.fetchQuery(read)
     return (
       chatForTrip(chats, tripId)?.id ?? (await start.mutateAsync(tripId)).id
     )

@@ -99,6 +99,7 @@ export function DockedField({
         />
       ) : (
         <div
+          data-tutorial-target="talk"
           className={cn(
             'flex min-h-13 w-full items-center gap-2 rounded-full border-[1.5px] border-border bg-card py-1.5 pr-1.5 pl-1.5 text-card-foreground shadow-[0_2px_10px_rgb(0_0_0/0.08)]',
             !online && waitingClass,

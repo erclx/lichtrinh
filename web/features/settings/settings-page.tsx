@@ -1,4 +1,5 @@
-import { type ReactNode, useId } from 'react'
+import { RotateCcwIcon } from 'lucide-react'
+import { type ReactNode, useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 
@@ -6,6 +7,9 @@ import { AccountInitial } from '@/components/account-initial'
 import { LanguageToggle } from '@/components/language-toggle'
 import { useMediaQuery } from '@/hooks/use-media-query'
 import { cn } from '@/lib/utils'
+import { usePractice } from '@/practice/practice-context'
+import { ResetSheet } from '@/practice/reset-sheet'
+import { useEnterPractice } from '@/practice/use-practice-nav'
 import { useSession } from '@/session/session-context'
 import { useSignOut } from '@/session/use-sign-out'
 import { visibleDestinations } from '@/shell/destinations'
@@ -15,6 +19,8 @@ import {
   GlobeIcon,
   SignOutIcon,
   ThemeIcon,
+  TodayIcon,
+  TripsIcon,
 } from '@/shell/icons'
 import { PageHeader } from '@/shell/page-header'
 
@@ -48,15 +54,18 @@ function Group({ label, children }: { label: string; children: ReactNode }) {
 }
 
 /**
- * The person's card, Preferences, the admin's pages below 1024 wide where no
- * sidebar lists them, and Sign out on its own at the end. Later rows add
- * their own rows to Preferences, such as the tutorial.
+ * The person's card, Preferences with the tutorial and the practice trip,
+ * the admin's pages below 1024 wide where no sidebar lists them, and Sign
+ * out on its own at the end.
  */
 export function SettingsPage() {
   const { t } = useTranslation()
   const { user, saveLanguage } = useSession()
   const { signOut, pending, error } = useSignOut()
   const desktop = useMediaQuery('(min-width: 1024px)')
+  const practice = usePractice()
+  const enterPractice = useEnterPractice()
+  const [resetOpen, setResetOpen] = useState(false)
   const admin =
     user?.role === 'admin' && !desktop
       ? visibleDestinations('admin').filter(({ group }) => group === 'admin')
@@ -126,7 +135,53 @@ export function SettingsPage() {
               <ChevronIcon className="size-6 text-muted-foreground" />
             </Link>
           </li>
+          <li className={divider}>
+            <button
+              type="button"
+              onClick={() => enterPractice({ tutorial: true })}
+              className={cn(row, pressable)}
+            >
+              <span aria-hidden="true" className={rowIcon}>
+                <TodayIcon className="size-6" />
+              </span>
+              <span className={cn(rowLabel, 'flex-1')}>
+                {t('practice.replay')}
+              </span>
+              <ChevronIcon className="size-6 text-muted-foreground" />
+            </button>
+          </li>
+          <li className={divider}>
+            {practice.on ? (
+              <button
+                type="button"
+                onClick={() => setResetOpen(true)}
+                className={cn(row, pressable)}
+              >
+                <span aria-hidden="true" className={rowIcon}>
+                  <RotateCcwIcon className="size-6" strokeWidth={2.2} />
+                </span>
+                <span className={cn(rowLabel, 'flex-1')}>
+                  {t('practice.reset')}
+                </span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => enterPractice({ tutorial: false })}
+                className={cn(row, pressable)}
+              >
+                <span aria-hidden="true" className={rowIcon}>
+                  <TripsIcon className="size-6" />
+                </span>
+                <span className={cn(rowLabel, 'flex-1')}>
+                  {t('practice.open')}
+                </span>
+                <ChevronIcon className="size-6 text-muted-foreground" />
+              </button>
+            )}
+          </li>
         </Group>
+        <ResetSheet open={resetOpen} onClose={() => setResetOpen(false)} />
 
         {admin.length > 0 && (
           <Group label={t('shell.adminGroup')}>

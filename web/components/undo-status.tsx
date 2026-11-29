@@ -18,6 +18,7 @@ import {
 import { ApiFailure } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import { useOnline } from '@/offline/connection'
+import { usePracticeMode, useToastHeld } from '@/practice/practice-context'
 import { useHold } from '@/update/holds'
 
 interface Notice {
@@ -39,6 +40,13 @@ const showMs = 6_000
  */
 export function UndoProvider({ children }: { children: ReactNode }) {
   const [notice, setNotice] = useState<Notice | null>(null)
+  // A notice from one side of practice would undo a change on the other.
+  const practice = usePracticeMode()
+  const [noticeMode, setNoticeMode] = useState(practice)
+  if (noticeMode !== practice) {
+    setNoticeMode(practice)
+    setNotice(null)
+  }
   const [slot, setSlot] = useState<HTMLElement | null>(null)
   const dock = useMemo(() => ({ shown: notice !== null, setSlot }), [notice])
 
@@ -87,7 +95,9 @@ function UndoStatus({ notice, onChange, slot }: UndoStatusProps) {
   const online = useOnline()
   const [hovered, setHovered] = useState(false)
   const [focused, setFocused] = useState(false)
-  const held = hovered || focused || undo.isPending
+  // The tutorial's undo step points at the toast, so it waits for the press.
+  const coached = useToastHeld()
+  const held = hovered || focused || undo.isPending || coached
   // Its Undo would go with a reload, and a notice lasts only seconds.
   useHold(notice !== null)
 
@@ -149,6 +159,7 @@ function UndoStatus({ notice, onChange, slot }: UndoStatusProps) {
             <button
               type="button"
               onClick={runUndo}
+              data-tutorial-target="undo"
               aria-disabled={undo.isPending || !online}
               className={cn(
                 'inline-flex min-h-target shrink-0 items-center rounded-lg px-3 font-extrabold whitespace-nowrap underline underline-offset-3 outline-none focus-visible:ring-3 focus-visible:ring-background',

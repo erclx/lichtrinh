@@ -96,11 +96,15 @@ function toLastMessage(text: string | null): string | null {
 }
 
 /**
- * The owner's chats on shared trips, newest activity first, each with its
- * last message. One statement reads them all, since a read per chat would
- * spend the free plan's queries per request.
+ * The owner's chats on shared trips, or on their practice trip alone, newest
+ * activity first, each with its last message. One statement reads them all,
+ * as a read per chat would spend the free plan's queries per request.
  */
-export async function listChats(db: Db, ownerId: string): Promise<Chat[]> {
+export async function listChats(
+  db: Db,
+  ownerId: string,
+  { practice = false }: { practice?: boolean } = {},
+): Promise<Chat[]> {
   // SQLite's own trim takes spaces alone, so a reply of line breaks would pass.
   const blank = sql`char(9, 10, 13, 32)`
   const newestText = db
@@ -121,7 +125,12 @@ export async function listChats(db: Db, ownerId: string): Promise<Chat[]> {
     })
     .from(chats)
     .innerJoin(trips, eq(trips.id, chats.tripId))
-    .where(and(eq(chats.ownerId, ownerId), sharedTrip))
+    .where(
+      and(
+        eq(chats.ownerId, ownerId),
+        practice ? eq(trips.practiceOwner, ownerId) : sharedTrip,
+      ),
+    )
     .orderBy(desc(chats.updatedAt), sql`${chats}.rowid desc`)
   return rows.map(({ newestText: text, ...row }) => ({
     ...toChat(row),

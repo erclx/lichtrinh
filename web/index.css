@@ -207,3 +207,19 @@
       transparent;
   }
 }
+
+/* The tutorial rings the control its step points at, named by the shell's
+   data-coach and the control's own data-tutorial-target. */
+[data-coach='add'] [data-tutorial-target='add'],
+[data-coach='undo'] [data-tutorial-target='undo'],
+[data-coach='talk'] [data-tutorial-target='talk'],
+[data-coach='check'] [data-tutorial-target='check'] {
+  outline: 3px solid var(--ring);
+  outline-offset: 3px;
+}
+
+/* The toast is drawn in the ring's own ink, so its Undo takes the page's. */
+[data-coach='undo'] [data-tutorial-target='undo'] {
+  outline-color: var(--background);
+  outline-offset: -3px;
+}

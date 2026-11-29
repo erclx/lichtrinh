@@ -4,6 +4,7 @@ import { createBrowserRouter, RouterProvider } from 'react-router'
 import { createQueryClient } from '@/calendar-data/query-client'
 import { UndoProvider } from '@/components/undo-status'
 import { calendarPersistOptions, clearCalendarCache } from '@/offline/persist'
+import { PracticeProvider } from '@/practice/practice-provider'
 import { routes } from '@/router'
 import { SessionProvider } from '@/session/provider'
 
@@ -20,9 +21,11 @@ export function App() {
         client={queryClient}
         persistOptions={persistOptions}
       >
-        <UndoProvider>
-          <RouterProvider router={router} />
-        </UndoProvider>
+        <PracticeProvider>
+          <UndoProvider>
+            <RouterProvider router={router} />
+          </UndoProvider>
+        </PracticeProvider>
       </PersistQueryClientProvider>
     </SessionProvider>
   )

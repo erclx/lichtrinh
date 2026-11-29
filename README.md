@@ -23,7 +23,7 @@ My mom is traveling to Vietnam. Calendar apps ask her to learn them first. This 
 
 You can sign in, plan trips by hand or by chat, talk to the assistant through the mic, see every trip by day, week, month, and year with any trip hidden, check entries off, check a trip's budget and history, undo any change, export a trip to the phone's calendar, read the last loaded plan offline, and tell the admin when the assistant is off.
 
-Early development. Every merge updates a staging copy on Cloudflare, and every release updates the family's. Still to come are the guided tutorial and the practice trip. `canon/REQUIREMENTS.md` holds the full scope.
+A guided tutorial walks through each control on a practice trip of your own, which no one else sees. Early development. Every merge updates a staging copy on Cloudflare, and every release updates the family's. `canon/REQUIREMENTS.md` holds the full scope.
 
 ## Development
 

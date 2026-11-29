@@ -80,6 +80,7 @@ export function EntryCheck({ entry, checked }: EntryCheckProps) {
         onClick={onPress}
         aria-label={label}
         aria-busy={waiting}
+        data-tutorial-target="check"
         // Offline the circle waits like Add, and the card's sentence says why.
         disabled={!online}
         focusableWhenDisabled

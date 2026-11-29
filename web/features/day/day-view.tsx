@@ -43,6 +43,8 @@ interface DayViewProps {
   account?: ReactNode
   /** Whether the last refresh failed, so the day shown may be out of date. */
   stale?: boolean
+  /** A card under the title, such as Today's offer of the tutorial. */
+  notice?: ReactNode
 }
 
 function tripPathOf(trip: Trip) {
@@ -72,6 +74,7 @@ export function DayView({
   isHome = false,
   account,
   stale = false,
+  notice,
 }: DayViewProps) {
   const { t } = useTranslation()
   const language = useLanguage()
@@ -98,6 +101,7 @@ export function DayView({
       <Link
         to={addPathOf(trip, date)}
         aria-label={t('day.addOn', { date: longDate })}
+        data-tutorial-target="add"
         className={cn(buttonVariants(), addClass)}
       >
         {addLabel}
@@ -129,6 +133,8 @@ export function DayView({
       />
 
       <RefreshFailed show={stale} />
+
+      {notice}
 
       {inside && <TripLine trip={trip} date={date} dayCost={dayCost} />}
 
