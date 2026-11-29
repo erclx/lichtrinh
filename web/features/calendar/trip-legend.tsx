@@ -46,7 +46,7 @@ export function TripLegend({
           />
           <Link
             to={jumpHref(trip)}
-            className="flex min-h-target min-w-0 flex-1 flex-wrap items-baseline gap-x-2 rounded-lg py-1 outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+            className="flex min-h-target min-w-0 flex-1 flex-wrap content-center items-baseline gap-x-2 rounded-lg py-1 outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
           >
             <span className="min-w-0 font-extrabold break-words">
               {trip.name}
