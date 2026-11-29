@@ -10,9 +10,10 @@ import { useLanguage } from '@/i18n/use-language'
 
 const customValue = 'custom'
 
-// Five to a row at any width, so a chip shrinks rather than wrapping.
+// Equal shares of one row, each never narrower than its label, so the five sit
+// on one line at the default size and wrap once a larger Text Size stops a fit.
 const chipClass =
-  'min-w-0 border-2 border-input bg-card px-0 text-foreground whitespace-nowrap aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground'
+  'min-w-max flex-1 border-2 border-input bg-card px-2 text-foreground whitespace-nowrap aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground'
 
 function isQuick(minutes: number) {
   return (lengths as readonly number[]).includes(minutes)
@@ -126,7 +127,7 @@ export function LengthPicker({ label, value, onChange }: LengthPickerProps) {
           setCustomChosen(false)
           onChange(Number(next))
         }}
-        className="grid w-full grid-cols-5 gap-1.5 rounded-none bg-transparent p-0"
+        className="flex w-full flex-wrap gap-1.5 rounded-none bg-transparent p-0"
       >
         {lengths.map((length) => (
           <ToggleGroupItem

@@ -27,11 +27,10 @@ beforeEach(async () => {
 })
 
 describe('LengthPicker', () => {
-  it('lays the four lengths and Other out as one row of five', () => {
+  it('offers the four lengths and Other in order in one group', () => {
     render(<Picker start={60} />)
 
     const row = screen.getByRole('group', { name: 'How long' })
-    expect(row).toHaveClass('grid-cols-5')
     expect(
       ['30 min', '1 hr', '2 hr', '3 hr', 'Other'].map(
         (name) => chip(name).parentElement,
