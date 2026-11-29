@@ -303,6 +303,31 @@ describe('the practice owner', () => {
   })
 })
 
+describe('POST /api/practice/reset', () => {
+  it('answers the fresh trip and its two plans alone', async () => {
+    const { owner, trip } = await practiceWithChange()
+
+    const res = await send(owner.cookie, 'POST', 'practice/reset', {})
+
+    expect(res.status).toBe(200)
+    const fresh = tripWithEntries.parse(await res.json())
+    expect(fresh.trip.id).not.toBe(trip.id)
+    expect(fresh.entries).toHaveLength(2)
+    expect((await readPractice(owner.cookie)).trip.id).toBe(fresh.trip.id)
+  })
+
+  it('leaves another account practice trip as it was', async () => {
+    const traveler = await practiceWithChange()
+    const family = await signedIn()
+
+    await send(family.cookie, 'POST', 'practice/reset', {})
+
+    const after = await readPractice(traveler.owner.cookie)
+    expect(after.trip.id).toBe(traveler.trip.id)
+    expect(after.entries).toHaveLength(3)
+  })
+})
+
 async function createChat(cookie: string, tripId?: string) {
   const res = await send(cookie, 'POST', 'chats', {
     id: crypto.randomUUID(),

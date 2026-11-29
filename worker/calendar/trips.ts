@@ -14,6 +14,7 @@ import {
   eq,
   exists,
   gt,
+  inArray,
   isNotNull,
   isNull,
   lt,
@@ -23,7 +24,7 @@ import {
 } from 'drizzle-orm'
 import type { z } from 'zod'
 
-import { changes, entries, trips } from '../db/schema.ts'
+import { changes, chatMessages, chats, entries, trips } from '../db/schema.ts'
 import { logOutcome } from '../log.ts'
 import { PRACTICE_COLOR, practiceTemplate } from './practice-template.ts'
 import type { Actor, Db, Refused } from './record.ts'
@@ -426,6 +427,40 @@ export async function practiceTripOf(
     throw new Error('A seeded practice trip did not read back')
   }
   logOutcome('practice_seeded', { tripId: row.id, userId: owner.id })
+  return toTrip(row)
+}
+
+/**
+ * Replaces the owner's practice trip with a fresh seed, removing the old
+ * trip's entries, history, and chats in the same batch, so a reset leaves
+ * nothing of the old practice behind. An owner with none gets a first seed.
+ */
+export async function resetPractice(
+  db: Db,
+  owner: PracticeOwner,
+  at: Date,
+): Promise<Trip> {
+  const practiceIds = db
+    .select({ id: trips.id })
+    .from(trips)
+    .where(eq(trips.practiceOwner, owner.id))
+  const chatIds = db
+    .select({ id: chats.id })
+    .from(chats)
+    .where(inArray(chats.tripId, practiceIds))
+  await db.batch([
+    deferForeignKeys(db),
+    db.delete(chatMessages).where(inArray(chatMessages.chatId, chatIds)),
+    db.delete(chats).where(inArray(chats.tripId, practiceIds)),
+    db.delete(changes).where(inArray(changes.tripId, practiceIds)),
+    db.delete(entries).where(inArray(entries.tripId, practiceIds)),
+    db.delete(trips).where(eq(trips.practiceOwner, owner.id)),
+    ...seedPractice(db, owner, at),
+  ])
+  const row = await practiceRow(db, owner.id)
+  if (row === undefined)
+    throw new Error('A reset practice trip did not read back')
+  logOutcome('practice_reset', { tripId: row.id, userId: owner.id })
   return toTrip(row)
 }
 
