@@ -292,6 +292,29 @@ describe('the practice owner', () => {
     expect(res.status).toBe(200)
   })
 
+  it('is refused undoing a cost clear once the currency changed', async () => {
+    const owner = await signedIn()
+    const { trip, entries } = await readPractice(owner.cookie)
+    const lunch = entries.find((entry) => entry.costMinor !== null)
+    if (lunch === undefined) throw new Error('The seed carries no cost')
+    const cleared = await send(owner.cookie, 'PATCH', `entries/${lunch.id}`, {
+      version: lunch.version,
+      costMinor: null,
+    })
+    const { changeId } = entryWrite.parse(await cleared.json())
+    await send(owner.cookie, 'PATCH', `trips/${trip.id}`, {
+      version: trip.version,
+      currency: 'USD',
+    })
+
+    const res = await send(owner.cookie, 'POST', `changes/${changeId}/undo`, {
+      undoId: crypto.randomUUID(),
+    })
+
+    expect(res.status).toBe(409)
+    expect(await errorCode(res)).toBe('currency_has_costs')
+  })
+
   it('is refused deleting its practice trip, which reset replaces', async () => {
     const { owner, trip } = await practiceWithChange()
 
