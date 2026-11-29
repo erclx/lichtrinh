@@ -178,8 +178,10 @@ describe('CalendarScreen', () => {
     calendarApi({ 'from=2031-04-28&to=2031-06-01': [] })
     renderRoute('/calendar?view=month&date=2031-05-15&hide=trip-coast')
 
+    const legend = await screen.findByRole('list', { name: 'Trips to show' })
+
     expect(
-      await screen.findByRole('link', { name: /^Trip to Bờ Cát/ }),
+      await within(legend).findByRole('link', { name: /^Trip to Bờ Cát/ }),
     ).toHaveAttribute('href', '/calendar?view=month&date=2031-05-27')
   })
 
