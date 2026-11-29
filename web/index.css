@@ -188,6 +188,13 @@
   }
 }
 
+/* A mouse or trackpad lands precisely, so its controls take 36px while a finger keeps 48px. The pointer decides, never the width, so a landscape iPad keeps the touch size. */
+@media (pointer: fine) {
+  :root {
+    --spacing-target: calc(2.25rem * var(--ui-scale));
+  }
+}
+
 /* Phones keep their native overlay scrollbars, so only a mouse or trackpad gets the thin themed one. */
 @media (pointer: fine) {
   * {
