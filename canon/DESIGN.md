@@ -16,8 +16,7 @@ Calm, compact, and plain for an older traveler reading on an iPhone. Near-black 
 ## Colors
 
 - A pastel names an entry's kind alone, and a trip takes a deep hue as a bar or a swatch, never a fill.
-- A destructive action takes the foreground ink, so delete reads by its label and its confirm sheet rather than by red.
-- An error takes `--err`, on its message and the edge of the field at fault and nowhere else, so red means something to fix, while a destructive action keeps the foreground ink.
+- Red means an error alone, as `--err` on its message and the field at fault, so a destructive action keeps the foreground ink.
 - Muted text holds at least 7:1 against the ground in both themes, and stays above 4.5:1 on the muted fill.
 
 | Role                 | Property                 | Intent                                         |
