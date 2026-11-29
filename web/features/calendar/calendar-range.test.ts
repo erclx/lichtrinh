@@ -4,6 +4,7 @@ import {
   monthWeeks,
   shiftMonth,
   tripsOn,
+  tripsTouching,
   weekDays,
   weekGroups,
 } from './calendar-range'
@@ -108,5 +109,33 @@ describe('shiftMonth', () => {
   it('moves to the first of the month before or after, across a year', () => {
     expect(shiftMonth('2031-12-31', 1)).toBe('2032-01-01')
     expect(shiftMonth('2031-01-15', -1)).toBe('2030-12-01')
+  })
+})
+
+describe('tripsTouching', () => {
+  it('finds a trip ending on the first day of the period', () => {
+    expect(tripsTouching('2031-05-20', '2031-05-31', [river])).toEqual([river])
+  })
+
+  it('finds a trip starting on the last day of the period', () => {
+    expect(tripsTouching('2031-05-01', '2031-05-20', [island])).toEqual([
+      island,
+    ])
+  })
+
+  it('finds a trip spanning the whole period', () => {
+    expect(tripsTouching('2031-05-15', '2031-05-16', [river])).toEqual([river])
+  })
+
+  it('leaves out a trip ending the day before the period', () => {
+    expect(tripsTouching('2031-05-21', '2031-05-31', [river])).toEqual([])
+  })
+
+  it('lists the trips it finds in start order', () => {
+    expect(
+      tripsTouching('2031-05-01', '2031-05-31', [island, river]).map(
+        (trip) => trip.id,
+      ),
+    ).toEqual(['trip-river', 'trip-island'])
   })
 })
