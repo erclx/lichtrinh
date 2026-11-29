@@ -4,7 +4,7 @@ import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
 import { applyLanguage } from '@/i18n/setup'
-import { aUser, failure, fakeApi, json, offline } from '@/test/fake-api'
+import { aUser, fakeApi, json, offline } from '@/test/fake-api'
 import { renderRoute } from '@/test/render-route'
 
 const admin = aUser({
@@ -54,7 +54,7 @@ describe('AccountsPage', () => {
     )
   })
 
-  it('offers Sign out and no Reset on the admin’s own row', async () => {
+  it('ends each row in a chevron to its page, with no action of its own', async () => {
     fakeApi({
       'GET /auth/me': () => json(admin),
       'GET /admin/users': () => json({ users: [admin, traveler] }),
@@ -63,12 +63,16 @@ describe('AccountsPage', () => {
     renderAccounts()
 
     const own = (await screen.findByText('Admin · you')).closest('li')
-    if (own === null) throw new Error('The own row is missing')
-    const ownButtons = within(own).getAllByRole('button')
-    expect(ownButtons.map((button) => button.textContent)).toEqual(['Sign out'])
+    const other = screen.getByText('Du khách').closest('li')
+    if (own === null || other === null) throw new Error('A row is missing')
+    expect(within(own).queryAllByRole('button')).toEqual([])
+    expect(within(other).queryAllByRole('button')).toEqual([])
+    expect(within(other).getByRole('link')).toHaveAccessibleName(
+      'Edit Du khách',
+    )
   })
 
-  it('offers Reset and no Sign out on another account’s row', async () => {
+  it('offers New account once, in the title row', async () => {
     fakeApi({
       'GET /auth/me': () => json(admin),
       'GET /admin/users': () => json({ users: [admin, traveler] }),
@@ -76,51 +80,8 @@ describe('AccountsPage', () => {
 
     renderAccounts()
 
-    const other = (await screen.findByText('Du khách')).closest('li')
-    if (other === null) throw new Error('The traveler row is missing')
-    expect(
-      within(other).getByRole('button', {
-        name: 'Reset password for Du khách',
-      }),
-    ).toBeInTheDocument()
-    expect(
-      within(other).queryByRole('button', { name: 'Sign out' }),
-    ).not.toBeInTheDocument()
-  })
-
-  it('signs out from the own row to the sign-in card', async () => {
-    const user = userEvent.setup()
-    const api = fakeApi({
-      'GET /auth/me': () => json(admin),
-      'GET /admin/users': () => json({ users: [admin, traveler] }),
-      'POST /auth/sign-out': () => new Response(null, { status: 204 }),
-    })
-    const router = renderAccounts()
-
-    await user.click(await screen.findByRole('button', { name: 'Sign out' }))
-
-    expect(
-      await screen.findByRole('button', { name: 'Sign in' }),
-    ).toBeInTheDocument()
-    expect(api.requests.at(-1)?.path).toBe('/auth/sign-out')
-    expect(router.state.location.pathname).toBe('/')
-  })
-
-  it('stays on Accounts with a message when sign-out cannot reach the API', async () => {
-    const user = userEvent.setup()
-    fakeApi({
-      'GET /auth/me': () => json(admin),
-      'GET /admin/users': () => json({ users: [admin, traveler] }),
-      'POST /auth/sign-out': offline,
-    })
-    renderAccounts()
-
-    await user.click(await screen.findByRole('button', { name: 'Sign out' }))
-
-    expect(await screen.findByRole('alert')).toHaveTextContent("Can't connect")
-    expect(
-      screen.getByRole('heading', { name: 'Accounts' }),
-    ).toBeInTheDocument()
+    await screen.findByText('Du khách')
+    expect(screen.getAllByRole('link', { name: 'New account' })).toHaveLength(1)
   })
 
   it('shows the loading line while the list is on its way', async () => {
@@ -186,128 +147,7 @@ describe('AccountsPage', () => {
   })
 })
 
-describe('resetting a password', () => {
-  it('asks first, naming the person and the sign-out', async () => {
-    const user = userEvent.setup()
-    const api = fakeApi({
-      'GET /auth/me': () => json(admin),
-      'GET /admin/users': () => json({ users: [admin, traveler] }),
-    })
-    renderAccounts()
-
-    await user.click(
-      await screen.findByRole('button', {
-        name: 'Reset password for Du khách',
-      }),
-    )
-
-    const dialog = await screen.findByRole('alertdialog')
-    expect(dialog).toHaveTextContent("Reset Du khách's password?")
-    expect(dialog).toHaveTextContent('signed out on every device')
-    expect(api.requests.some(({ method }) => method === 'POST')).toBe(false)
-  })
-
-  it('sends nothing when the admin cancels', async () => {
-    const user = userEvent.setup()
-    const api = fakeApi({
-      'GET /auth/me': () => json(admin),
-      'GET /admin/users': () => json({ users: [admin, traveler] }),
-    })
-    renderAccounts()
-    await user.click(
-      await screen.findByRole('button', {
-        name: 'Reset password for Du khách',
-      }),
-    )
-
-    await user.click(await screen.findByRole('button', { name: 'Cancel' }))
-
-    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
-    expect(api.requests.some(({ method }) => method === 'POST')).toBe(false)
-  })
-
-  it('shows the new password once, grouped in fours', async () => {
-    const user = userEvent.setup()
-    const api = fakeApi({
-      'GET /auth/me': () => json(admin),
-      'GET /admin/users': () => json({ users: [admin, traveler] }),
-      'POST /admin/users/user-traveler/password': () =>
-        json({ password: 'nevasturbeka' }),
-    })
-    renderAccounts()
-    await user.click(
-      await screen.findByRole('button', {
-        name: 'Reset password for Du khách',
-      }),
-    )
-
-    await user.click(
-      await screen.findByRole('button', { name: 'Reset password' }),
-    )
-
-    expect(
-      await screen.findByRole('heading', {
-        name: 'Send this password to Du khách',
-      }),
-    ).toBeInTheDocument()
-    expect(screen.getByText('neva')).toBeInTheDocument()
-    expect(screen.getByText('stur')).toBeInTheDocument()
-    expect(screen.getByText('beka')).toBeInTheDocument()
-    expect(api.requests.at(-1)?.path).toBe(
-      '/admin/users/user-traveler/password',
-    )
-  })
-
-  it('clears the password on Done', async () => {
-    const user = userEvent.setup()
-    fakeApi({
-      'GET /auth/me': () => json(admin),
-      'GET /admin/users': () => json({ users: [admin, traveler] }),
-      'POST /admin/users/user-traveler/password': () =>
-        json({ password: 'nevasturbeka' }),
-    })
-    renderAccounts()
-    await user.click(
-      await screen.findByRole('button', {
-        name: 'Reset password for Du khách',
-      }),
-    )
-    await user.click(
-      await screen.findByRole('button', { name: 'Reset password' }),
-    )
-
-    await user.click(await screen.findByRole('button', { name: 'Done' }))
-
-    expect(screen.queryByText('neva')).not.toBeInTheDocument()
-    expect(
-      screen.getByRole('heading', { name: 'Accounts' }),
-    ).toBeInTheDocument()
-  })
-
-  it('keeps the confirm open with a message when the reset fails', async () => {
-    const user = userEvent.setup()
-    fakeApi({
-      'GET /auth/me': () => json(admin),
-      'GET /admin/users': () => json({ users: [admin, traveler] }),
-      'POST /admin/users/user-traveler/password': () =>
-        failure('internal_error', 500),
-    })
-    renderAccounts()
-    await user.click(
-      await screen.findByRole('button', {
-        name: 'Reset password for Du khách',
-      }),
-    )
-
-    await user.click(
-      await screen.findByRole('button', { name: 'Reset password' }),
-    )
-
-    expect(
-      await within(screen.getByRole('alertdialog')).findByRole('alert'),
-    ).toHaveTextContent('Something went wrong')
-  })
-
+describe('opening an account', () => {
   it('opens the edit page from a row', async () => {
     const user = userEvent.setup()
     fakeApi({

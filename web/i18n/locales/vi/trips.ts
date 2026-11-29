@@ -31,6 +31,30 @@ export const trips = {
   nothingYet: 'Chưa có gì',
   notFound: 'Không tìm thấy chuyến đi này. Có thể đã bị xoá.',
   allTrips: 'Tất cả chuyến đi',
+  edit: 'Sửa',
+  editTrip: 'Sửa chuyến đi',
+  save: 'Lưu chuyến đi',
+  saving: 'Đang lưu…',
+  editConflict: 'Người khác vừa sửa chuyến đi này. Xem lại rồi lưu lần nữa.',
+  entriesOutside:
+    'Có hoạt động nằm ngoài những ngày này. Hãy dời hoặc xoá chúng trước.',
+  currencyHasCosts:
+    'Có hoạt động đã ghi chi phí bằng tiền này. Hãy xoá chi phí trước.',
+  rezoneTitle: 'Đổi múi giờ?',
+  rezoneBody_one:
+    '{{count}} hoạt động giữ nguyên giờ đồng hồ theo múi giờ mới, nên sẽ diễn ra vào lúc khác.',
+  rezoneBody_other:
+    '{{count}} hoạt động giữ nguyên giờ đồng hồ theo múi giờ mới, nên sẽ diễn ra vào lúc khác.',
+  saveAnyway: 'Vẫn lưu',
+  keepEditing: 'Sửa tiếp',
+  delete: 'Xoá chuyến đi này',
+  deleteTitle: 'Xoá “{{name}}”?',
+  deleteBody_one:
+    '{{count}} hoạt động của chuyến cũng bị xoá theo. Bạn vẫn hoàn tác được ngay sau đó.',
+  deleteBody_other:
+    '{{count}} hoạt động của chuyến cũng bị xoá theo. Bạn vẫn hoàn tác được ngay sau đó.',
+  deleteBodyEmpty:
+    'Cả nhà sẽ không thấy nữa. Bạn vẫn hoàn tác được ngay sau đó.',
   layout: 'Bố cục',
   grid: 'Lưới',
   list: 'Danh sách',

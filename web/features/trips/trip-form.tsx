@@ -1,7 +1,9 @@
+import type { Entry } from '@shared/entries.ts'
 import { nowInZone } from '@shared/trip-time.ts'
 import type { Trip } from '@shared/trips.ts'
 import {
   type FormEvent,
+  type ReactNode,
   useEffect,
   useId,
   useMemo,
@@ -11,7 +13,7 @@ import {
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
 
-import { useCreateTrip } from '@/calendar-data/mutations'
+import { useCreateTrip, useUpdateTrip } from '@/calendar-data/mutations'
 import { useTrips } from '@/calendar-data/queries'
 import { DateRangeSheet } from '@/components/date-range-sheet'
 import { SaveError } from '@/components/save-error'
@@ -21,6 +23,7 @@ import { FieldError } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { useOfferUndo } from '@/components/undo-context'
+import { TripConfirm } from '@/features/trips/trip-confirm'
 import {
   currencyOptions,
   deviceZone,
@@ -35,8 +38,16 @@ const nameLimit = 80
 
 interface FieldErrors {
   name?: 'required' | 'tooLong'
-  dates?: 'required'
+  dates?: 'required' | 'outside'
   zone?: 'required'
+  currency?: 'hasCosts'
+}
+
+interface TripFormProps {
+  /** The trip to edit with its live entries, left out for a new trip. */
+  editing?: { trip: Trip; entries: Entry[] }
+  /** What sits under the save, such as the edit form's Delete. */
+  footer?: ReactNode
 }
 
 // The family plans from Vietnam, so a first trip starts in dong and dollars,
@@ -53,7 +64,33 @@ function currencyDefaults(trips: Trip[] | undefined) {
   }
 }
 
-export function TripForm() {
+// A refusal naming a field shows under that field, and anything else shows
+// in the card under the form.
+function fieldOfRefusal(error: unknown): FieldErrors | null {
+  if (!(error instanceof ApiFailure)) return null
+  if (error.code === 'entries_outside_range') return { dates: 'outside' }
+  if (error.code === 'currency_has_costs') return { currency: 'hasCosts' }
+  return null
+}
+
+type TripFields = Pick<
+  Trip,
+  'name' | 'startsOn' | 'endsOn' | 'timeZone' | 'currency' | 'homeCurrency'
+>
+
+// Only what this person changed, so a save after a conflict keeps the
+// fields someone else changed in the meantime.
+function changedFields(request: TripFields, opened: Trip): Partial<TripFields> {
+  const keys = Object.keys(request) as (keyof TripFields)[]
+  return Object.fromEntries(
+    keys
+      .filter((key) => request[key] !== opened[key])
+      .map((key) => [key, request[key]]),
+  )
+}
+
+/** The New trip form, and the same fields filled in to edit a trip. */
+export function TripForm({ editing, footer }: TripFormProps) {
   const { t } = useTranslation()
   const language = useLanguage()
   const navigate = useNavigate()
@@ -61,37 +98,116 @@ export function TripForm() {
   const ids = useId()
   const trips = useTrips()
   const create = useCreateTrip()
+  const update = useUpdateTrip()
+  const save = editing === undefined ? create : update
+  // The trip as the form opened on it, which a save compares against.
+  const [original] = useState(() => editing?.trip)
   // Kept for the form's life, so a retry after a lost answer reuses it.
   const [id] = useState(() => crypto.randomUUID())
-  const [name, setName] = useState('')
-  const [dates, setDates] = useState<{ from: string; to: string } | null>(null)
+  const [name, setName] = useState(original?.name ?? '')
+  const [dates, setDates] = useState<{ from: string; to: string } | null>(
+    original === undefined
+      ? null
+      : { from: original.startsOn, to: original.endsOn },
+  )
   // Empty until picked, since a wrong clock silently shifts every entry.
-  const [zone, setZone] = useState<string | null>(null)
-  const [currency, setCurrency] = useState<string | null>(null)
-  const [homeCurrency, setHomeCurrency] = useState<string | null>(null)
+  const [zone, setZone] = useState<string | null>(original?.timeZone ?? null)
+  const [currency, setCurrency] = useState<string | null>(
+    original?.currency ?? null,
+  )
+  const [homeCurrency, setHomeCurrency] = useState<string | null>(
+    original?.homeCurrency ?? null,
+  )
   const [errors, setErrors] = useState<FieldErrors>({})
+  const [warning, setWarning] = useState(false)
+  // The zone the warning was accepted for, so a later pick warns again.
+  const [acceptedZone, setAcceptedZone] = useState<string | null>(null)
   // A new object per refused submit, so the same refusal twice still moves focus.
   const [refused, setRefused] = useState<object | null>(null)
   const formRef = useRef<HTMLFormElement>(null)
   const saveErrorRef = useRef<HTMLDivElement>(null)
 
   const [opened] = useState(() => new Date())
-  const zones = useMemo(() => zoneOptions(language, opened), [language, opened])
+  const zones = useMemo(
+    () => zoneOptions(language, opened, original?.timeZone),
+    [language, opened, original?.timeZone],
+  )
   const currencies = useMemo(() => currencyOptions(language), [language])
   const defaults = currencyDefaults(trips.data)
   const chosenCurrency = currency ?? defaults.currency
   const chosenHome = homeCurrency ?? defaults.homeCurrency
   const suggestion =
     zone === null ? suggestedZone(chosenCurrency, zones) : undefined
+  const entryCount = editing?.entries.length ?? 0
+  const rezones =
+    original !== undefined && zone !== original.timeZone && entryCount > 0
 
   function nameError(value: string): FieldErrors['name'] {
     if (value === '') return 'required'
     return value.length > nameLimit ? 'tooLong' : undefined
   }
 
-  function onSubmit(event?: FormEvent) {
+  function onRefused(error: Error) {
+    setWarning(false)
+    const field = fieldOfRefusal(error)
+    if (field === null) return
+    setErrors((current) => ({ ...current, ...field }))
+    setRefused({})
+  }
+
+  function send(fields: {
+    name: string
+    dates: { from: string; to: string }
+    zone: string
+  }) {
+    const request = {
+      name: fields.name,
+      startsOn: fields.dates.from,
+      endsOn: fields.dates.to,
+      timeZone: fields.zone,
+      currency: chosenCurrency,
+      homeCurrency: chosenHome,
+    }
+    if (editing === undefined) {
+      create.mutate(
+        { id, ...request },
+        {
+          onSuccess: ({ trip, changeId }) => {
+            offerUndo(t('undo.created', { title: trip.name }), changeId)
+            void navigate(`/trips/${encodeURIComponent(trip.id)}`, {
+              replace: true,
+            })
+          },
+        },
+      )
+      return
+    }
+    const changed =
+      original === undefined ? request : changedFields(request, original)
+    if (Object.keys(changed).length === 0) {
+      void navigate(`/trips/${encodeURIComponent(editing.trip.id)}`, {
+        replace: true,
+      })
+      return
+    }
+    // The latest read's version, so a retry after a conflict saves.
+    update.mutate(
+      { id: editing.trip.id, version: editing.trip.version, ...changed },
+      {
+        onSuccess: ({ trip, changeId }) => {
+          offerUndo(t('undo.saved', { title: trip.name }), changeId)
+          void navigate(`/trips/${encodeURIComponent(trip.id)}`, {
+            replace: true,
+          })
+        },
+        onError: onRefused,
+      },
+    )
+  }
+
+  function onSubmit(event?: FormEvent, accepted = acceptedZone) {
     event?.preventDefault()
-    if (create.isPending) return
+    if (save.isPending) return
     const trimmed = name.trim()
     const next: FieldErrors = {
       name: nameError(trimmed),
@@ -103,25 +219,12 @@ export function TripForm() {
       setRefused({})
       return
     }
-    create.mutate(
-      {
-        id,
-        name: trimmed,
-        startsOn: dates.from,
-        endsOn: dates.to,
-        timeZone: zone,
-        currency: chosenCurrency,
-        homeCurrency: chosenHome,
-      },
-      {
-        onSuccess: ({ trip, changeId }) => {
-          offerUndo(t('undo.created', { title: trip.name }), changeId)
-          void navigate(`/trips/${encodeURIComponent(trip.id)}`, {
-            replace: true,
-          })
-        },
-      },
-    )
+    if (rezones && accepted !== zone) {
+      update.reset()
+      setWarning(true)
+      return
+    }
+    send({ name: trimmed, dates, zone })
   }
 
   // The fields take their invalid state on render, so focus moves after it.
@@ -132,19 +235,39 @@ export function TripForm() {
       ?.focus()
   }, [refused])
 
+  const saveFailure = (() => {
+    if (!(save.error instanceof ApiFailure)) return t('entries.notSavedGeneric')
+    if (save.error.code === 'network') return t('entries.notSavedNetwork')
+    if (save.error.code === 'edit_conflict') return t('trips.editConflict')
+    return t('entries.notSavedGeneric')
+  })()
+  const showSaveError =
+    save.isError && fieldOfRefusal(save.error) === null && !warning
+
   // The card mounts with the failure, so focus moves once it is there.
   useEffect(() => {
-    if (create.error !== null) saveErrorRef.current?.focus()
-  }, [create.error])
+    if (showSaveError) saveErrorRef.current?.focus()
+  }, [showSaveError, save.error])
 
-  const saveFailure =
-    create.error instanceof ApiFailure && create.error.code === 'network'
-      ? t('entries.notSavedNetwork')
-      : t('entries.notSavedGeneric')
+  const tripPath =
+    original === undefined
+      ? '/trips'
+      : `/trips/${encodeURIComponent(original.id)}`
+  const saveLabel =
+    editing === undefined
+      ? save.isPending
+        ? t('trips.creating')
+        : t('trips.create')
+      : save.isPending
+        ? t('trips.saving')
+        : t('trips.save')
 
   return (
     <>
-      <PageHeader title={t('trips.newTrip')} backTo="/trips" />
+      <PageHeader
+        title={editing === undefined ? t('trips.newTrip') : t('trips.editTrip')}
+        backTo={tripPath}
+      />
       <form
         ref={formRef}
         noValidate
@@ -195,19 +318,39 @@ export function TripForm() {
           />
           {errors.dates !== undefined && (
             <FieldError id={`${ids}-dates-error`}>
-              {t('trips.datesRequired')}
+              {t(
+                errors.dates === 'outside'
+                  ? 'trips.entriesOutside'
+                  : 'trips.datesRequired',
+              )}
             </FieldError>
           )}
         </div>
 
         <div className="grid gap-3 min-[480px]:grid-cols-2">
-          <SheetList
-            label={t('trips.tripCurrency')}
-            value={chosenCurrency}
-            options={currencies}
-            onChange={setCurrency}
-            filterable
-          />
+          <div className="flex flex-col gap-2">
+            <SheetList
+              label={t('trips.tripCurrency')}
+              value={chosenCurrency}
+              options={currencies}
+              onChange={(next) => {
+                setCurrency(next)
+                setErrors((current) => ({ ...current, currency: undefined }))
+              }}
+              filterable
+              invalid={errors.currency !== undefined}
+              describedBy={
+                errors.currency !== undefined
+                  ? `${ids}-currency-error`
+                  : undefined
+              }
+            />
+            {errors.currency !== undefined && (
+              <FieldError id={`${ids}-currency-error`}>
+                {t('trips.currencyHasCosts')}
+              </FieldError>
+            )}
+          </div>
           <SheetList
             label={t('trips.homeCurrency')}
             value={chosenHome}
@@ -256,7 +399,7 @@ export function TripForm() {
           <p className="text-sm text-muted-foreground">{t('trips.zoneHint')}</p>
         </div>
 
-        {create.isError && (
+        {showSaveError && (
           <SaveError
             ref={saveErrorRef}
             message={saveFailure}
@@ -264,10 +407,27 @@ export function TripForm() {
           />
         )}
 
-        <Button type="submit" aria-disabled={create.isPending}>
-          {create.isPending ? t('trips.creating') : t('trips.create')}
+        <Button type="submit" aria-disabled={save.isPending}>
+          {saveLabel}
         </Button>
+        {footer}
       </form>
+
+      <TripConfirm
+        open={warning}
+        title={t('trips.rezoneTitle')}
+        body={t('trips.rezoneBody', { count: entryCount })}
+        confirm={t('trips.saveAnyway')}
+        cancel={t('trips.keepEditing')}
+        pending={t('trips.saving')}
+        isPending={update.isPending}
+        error={null}
+        onConfirm={() => {
+          setAcceptedZone(zone)
+          onSubmit(undefined, zone)
+        }}
+        onClose={() => setWarning(false)}
+      />
     </>
   )
 }

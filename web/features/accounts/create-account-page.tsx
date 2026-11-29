@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 
 import { Button } from '@/components/ui/button'
+import { FieldError } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import {
@@ -153,12 +154,12 @@ export function CreateAccountPage() {
             {t('accounts.usernameHint')}
           </p>
           {errors.username === 'invalid' && (
-            <p id={`${ids}-username-error`} className="text-sm">
+            <FieldError id={`${ids}-username-error`}>
               {t('accounts.usernameInvalid')}
-            </p>
+            </FieldError>
           )}
           {errors.username === 'taken' && (
-            <p id={`${ids}-username-error`} className="text-sm">
+            <FieldError id={`${ids}-username-error`}>
               {t('accounts.usernameTaken')}
               {/* The admin's own row offers no reset, so its name gets no link. */}
               {takenByOther && (
@@ -173,7 +174,7 @@ export function CreateAccountPage() {
                   </Link>
                 </>
               )}
-            </p>
+            </FieldError>
           )}
         </div>
 

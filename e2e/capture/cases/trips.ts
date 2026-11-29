@@ -37,4 +37,5 @@ export const CASES: CaptureCase[] = [
   ...lightAndDark('trip-overview', TRIP_PATH, atDemoInstant),
   ...lightAndDark('trip-new', '/trips/new', atDemoInstant),
   ...lightAndDark('trip-new-refused', '/trips/new', refusedWithFocus),
+  ...lightAndDark('trip-edit', `${TRIP_PATH}/edit`, atDemoInstant),
 ]

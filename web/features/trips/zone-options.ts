@@ -8,13 +8,18 @@ export function deviceZone(): string {
 }
 
 /**
- * Every zone `Intl` knows, labeled with its city and its offset at `at`, such
- * as `Ho Chi Minh (GMT+7)`, in alphabetical order of the label. The device's
- * own zone joins the list when the runtime leaves it out, as some do for UTC.
+ * Every zone `Intl` knows, labeled such as `Ho Chi Minh (GMT+7)` at `at` and
+ * sorted by label, plus the device's zone and `kept`, a trip's saved zone,
+ * which some runtimes leave out, as for UTC or a zone's newer name.
  */
-export function zoneOptions(language: Language, at: Date): SheetListOption[] {
+export function zoneOptions(
+  language: Language,
+  at: Date,
+  kept?: string,
+): SheetListOption[] {
   const zones = new Set(Intl.supportedValuesOf('timeZone'))
   zones.add(deviceZone())
+  if (kept !== undefined) zones.add(kept)
   const collator = new Intl.Collator(language)
   return [...zones]
     .map((zone) => ({ value: zone, label: zoneLabel(zone, language, at) }))

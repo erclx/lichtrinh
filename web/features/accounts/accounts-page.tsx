@@ -1,19 +1,14 @@
 import type { User } from '@shared/auth.ts'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link, useLocation, useNavigate } from 'react-router'
+import { Link, Navigate, useLocation, useNavigate } from 'react-router'
 
 import { AccountInitial } from '@/components/account-initial'
 import { Button, buttonVariants } from '@/components/ui/button'
-import { listAccounts, resetPassword } from '@/features/accounts/accounts-api'
+import { listAccounts } from '@/features/accounts/accounts-api'
 import { BackupDownload } from '@/features/accounts/backup-download'
-import { PasswordOnce } from '@/features/accounts/password-once'
-import { ResetConfirm } from '@/features/accounts/reset-confirm'
-import { ApiFailure } from '@/lib/api'
-import { cn } from '@/lib/utils'
 import { useSession } from '@/session/session-context'
-import { useSignOut } from '@/session/use-sign-out'
-import { PlusIcon } from '@/shell/icons'
+import { ChevronIcon, PlusIcon } from '@/shell/icons'
 import { PageHeader } from '@/shell/page-header'
 
 type Load =
@@ -55,24 +50,15 @@ function resetRequestOf(state: unknown): string | null {
   return typeof value === 'string' ? value : null
 }
 
+/** Every account as a row opening its own page, where its actions live. */
 export function AccountsPage() {
   const { t } = useTranslation()
   const { user } = useSession()
   const { load, retry } = useAccounts()
-  const { signOut, pending: signingOut, error: signOutError } = useSignOut()
   const location = useLocation()
   const navigate = useNavigate()
-  const [chosen, setChosen] = useState<User | null>(null)
   // Read once, since the entry is cleared so a reload never reopens it.
-  const [requested, setRequested] = useState(() =>
-    resetRequestOf(location.state),
-  )
-  const [pending, setPending] = useState(false)
-  const [resetError, setResetError] = useState<string | null>(null)
-  const [shown, setShown] = useState<{
-    name: string
-    password: string
-  } | null>(null)
+  const [requested] = useState(() => resetRequestOf(location.state))
 
   const carriesRequest = resetRequestOf(location.state) !== null
   useEffect(() => {
@@ -85,51 +71,11 @@ export function AccountsPage() {
       : load.accounts.find(
           ({ username, id }) => username === requested && id !== user?.id,
         )
-  const target = chosen ?? requestedAccount ?? null
 
-  function closeConfirm() {
-    setChosen(null)
-    setRequested(null)
+  // The reset lives on the account's page, so the link's request goes there.
+  if (requestedAccount !== undefined) {
+    return <Navigate to={requestedAccount.id} state={{ reset: true }} replace />
   }
-
-  async function onConfirm() {
-    if (target === null || pending) return
-    setPending(true)
-    setResetError(null)
-    try {
-      const password = await resetPassword(target.id)
-      closeConfirm()
-      setShown({ name: target.displayName, password })
-    } catch (error) {
-      setResetError(
-        t(
-          error instanceof ApiFailure && error.code === 'network'
-            ? 'errors.network'
-            : 'errors.generic',
-        ),
-      )
-    } finally {
-      setPending(false)
-    }
-  }
-
-  if (shown !== null) {
-    return (
-      <PasswordOnce
-        title={t('accounts.resetTitle')}
-        name={shown.name}
-        password={shown.password}
-        onDone={() => setShown(null)}
-      />
-    )
-  }
-
-  const newAccount = (
-    <Link to="new" className={cn(buttonVariants(), 'w-full')}>
-      <PlusIcon />
-      {t('accounts.newAccount')}
-    </Link>
-  )
 
   return (
     <>
@@ -162,105 +108,55 @@ export function AccountsPage() {
       )}
 
       {load.state === 'ready' && load.accounts.length === 0 && (
-        <div className="flex flex-col gap-4">
-          <p className="text-base text-muted-foreground">
-            {t('accounts.empty')}
-          </p>
-          {newAccount}
-        </div>
+        <p className="text-base text-muted-foreground">{t('accounts.empty')}</p>
       )}
 
       {load.state === 'ready' && load.accounts.length > 0 && (
-        <div className="flex flex-col gap-4">
-          <ul>
-            {load.accounts.map((account) => {
-              const own = account.id === user?.id
-              const subtitle = [
-                t(
-                  account.role === 'admin'
-                    ? 'accounts.roleAdmin'
-                    : 'accounts.roleMember',
-                ),
-                account.canChat ? t('accounts.canChat') : null,
-                own ? t('accounts.you') : null,
-              ]
-                .filter((part) => part !== null)
-                .join(' · ')
-              return (
-                <li
-                  key={account.id}
-                  className="flex items-center gap-4 border-b-[1.5px] border-border py-3"
+        <ul>
+          {load.accounts.map((account) => {
+            const own = account.id === user?.id
+            const subtitle = [
+              t(
+                account.role === 'admin'
+                  ? 'accounts.roleAdmin'
+                  : 'accounts.roleMember',
+              ),
+              account.canChat ? t('accounts.canChat') : null,
+              own ? t('accounts.you') : null,
+            ]
+              .filter((part) => part !== null)
+              .join(' · ')
+            return (
+              <li key={account.id} className="border-b-[1.5px] border-border">
+                <Link
+                  to={account.id}
+                  aria-label={t('accounts.editLabel', {
+                    name: account.displayName,
+                  })}
+                  aria-describedby={`account-${account.id}-subtitle`}
+                  className="flex min-h-16 items-center gap-4 rounded-xl px-1 py-3 outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
                 >
-                  <Link
-                    to={account.id}
-                    aria-label={t('accounts.editLabel', {
-                      name: account.displayName,
-                    })}
-                    aria-describedby={`account-${account.id}-subtitle`}
-                    className="-my-3 flex min-h-16 min-w-0 flex-1 items-center gap-4 rounded-xl py-3 outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
-                  >
-                    <AccountInitial name={account.displayName} />
-                    <div className="min-w-0 flex-1">
-                      <p className="font-extrabold break-words">
-                        {account.displayName}
-                      </p>
-                      <p
-                        id={`account-${account.id}-subtitle`}
-                        className="text-sm text-muted-foreground"
-                      >
-                        {subtitle}
-                      </p>
-                    </div>
-                  </Link>
-                  {own ? (
-                    <Button
-                      variant="outline"
-                      onClick={() => void signOut()}
-                      aria-busy={signingOut}
-                      className="rounded-lg px-4 text-sm"
+                  <AccountInitial name={account.displayName} />
+                  <div className="min-w-0 flex-1">
+                    <p className="font-extrabold break-words">
+                      {account.displayName}
+                    </p>
+                    <p
+                      id={`account-${account.id}-subtitle`}
+                      className="text-sm text-muted-foreground"
                     >
-                      {t(
-                        signingOut ? 'settings.signingOut' : 'settings.signOut',
-                      )}
-                    </Button>
-                  ) : (
-                    <Button
-                      variant="ghost"
-                      aria-label={t('accounts.resetLabel', {
-                        name: account.displayName,
-                      })}
-                      onClick={() => {
-                        setResetError(null)
-                        setRequested(null)
-                        setChosen(account)
-                      }}
-                      className="rounded-lg bg-muted px-4 text-sm"
-                    >
-                      {t('accounts.reset')}
-                    </Button>
-                  )}
-                </li>
-              )
-            })}
-          </ul>
-          {signOutError !== null && (
-            <p role="alert" className="rounded-xl bg-muted px-4 py-3 text-base">
-              {signOutError}
-            </p>
-          )}
-          {newAccount}
-        </div>
+                      {subtitle}
+                    </p>
+                  </div>
+                  <ChevronIcon className="size-6 shrink-0" />
+                </Link>
+              </li>
+            )
+          })}
+        </ul>
       )}
 
       {load.state !== 'loading' && <BackupDownload />}
-
-      <ResetConfirm
-        name={target?.displayName ?? null}
-        pending={pending}
-        error={resetError}
-        onConfirm={() => void onConfirm()}
-        onCancel={closeConfirm}
-      />
     </>
   )
 }

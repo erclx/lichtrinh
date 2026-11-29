@@ -2,6 +2,7 @@ import type { Language, Role } from '@shared/auth.ts'
 import type { Ref } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { FieldError } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
@@ -40,13 +41,13 @@ export function DisplayNameField({
         }
       />
       {error !== undefined && (
-        <p id={`${idPrefix}-name-error`} className="text-sm">
+        <FieldError id={`${idPrefix}-name-error`}>
           {t(
             error === 'tooLong'
               ? 'accounts.displayNameTooLong'
               : 'accounts.displayNameRequired',
           )}
-        </p>
+        </FieldError>
       )}
     </div>
   )
@@ -111,9 +112,9 @@ export function AccountChoices({
           </ToggleGroup>
         )}
         {roleError !== null && (
-          <p id={`${idPrefix}-role-error`} role="alert" className="text-sm">
+          <FieldError id={`${idPrefix}-role-error`} role="alert">
             {roleError}
-          </p>
+          </FieldError>
         )}
       </div>
 
