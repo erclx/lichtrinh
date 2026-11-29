@@ -59,8 +59,7 @@ export function DayStrip({
   const selectedRef = useRef<HTMLAnchorElement>(null)
   const days = stripDays(date)
 
-  // Centered before paint, on first render and after every pick, without
-  // scrolling the page the way scrollIntoView would.
+  // Set before paint, since scrollIntoView would scroll the page too.
   useLayoutEffect(() => {
     const scroller = scrollerRef.current
     const selected = selectedRef.current

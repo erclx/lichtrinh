@@ -60,9 +60,8 @@ function minuteAt(clientY: number, column: Element) {
 
 /**
  * Seven hour columns from Monday, each entry at its own trip's wall clock. On
- * a trip day a slot follows the pointer, and a click or a tap opens the add
- * form at that half hour, as the day grid adds. A day outside every trip takes
- * no add, and a day heading opens that Day, the keyboard's way to add.
+ * a trip day a slot follows the pointer, and a press opens the add form at its
+ * half hour. A day heading opens that Day, the keyboard's way to add.
  */
 export function WeekGrid({ days, entries, today, dayHref }: WeekGridProps) {
   const { t } = useTranslation()
@@ -170,8 +169,6 @@ export function WeekGrid({ days, entries, today, dayHref }: WeekGridProps) {
           const addTrip = day.trips.at(-1)?.trip
           const shown = addTrip !== undefined && ghost?.date === day.date
           return (
-            // The press is a pointer shortcut, and the day heading above is
-            // its keyboard path to the Day's free-hour links.
             <li
               key={day.date}
               aria-label={formatLongDate(day.date, language)}

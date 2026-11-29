@@ -58,8 +58,7 @@ function barsOf(week: CalendarDay[]): Bar[] {
       }
     }
   })
-  // A trip ending on the day the next starts shares that column, so it takes
-  // the next free lane down.
+  // Two trips sharing a changeover day take separate lanes.
   const laneEnds: number[] = []
   return [...runs.values()]
     .sort((a, b) => a.first - b.first)
@@ -82,10 +81,9 @@ function hasTrip(weeks: CalendarDay[][]) {
 }
 
 /**
- * A Monday-first month, each trip one bar in its hue across its days, squared
- * where it runs into the next row. From 480px a day lists its first titles,
- * two below 1024px and three above, then how many more. A phone keeps a dot
- * and a thin trip line, and lists the picked day under the grid.
+ * A Monday-first month, each trip one bar in its hue, squared where it runs
+ * into the next row. From 480px a day lists two titles, three from 1024px,
+ * then how many more. A phone keeps dots and lists the picked day under it.
  */
 export function MonthGrid({
   weeks,
