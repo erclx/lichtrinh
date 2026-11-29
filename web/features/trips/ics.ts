@@ -71,10 +71,9 @@ function eventLines(entry: Entry, host: string, stamp: string) {
 }
 
 /**
- * One trip as an RFC 5545 calendar, an event per entry on the wall clock of
- * its own zone. Each `TZID` names the IANA zone with no `VTIMEZONE`, which
- * Apple and Google Calendar both resolve. The `UID` is the entry id, so a
- * calendar that honors it updates an event on a second import.
+ * One trip as an RFC 5545 calendar, an event per entry in its own zone. A bare
+ * IANA `TZID` with no `VTIMEZONE` resolves in Apple and Google Calendar, and
+ * the entry id as `UID` lets a second import update rather than duplicate.
  */
 export function tripCalendar({
   trip,
