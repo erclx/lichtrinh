@@ -2,7 +2,7 @@ import { ChevronDownIcon } from 'lucide-react'
 import { type KeyboardEvent, useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { PickerField, PickerSheet } from '@/components/picker-sheet'
+import { PickerField, PickerRow, PickerSheet } from '@/components/picker-sheet'
 import { Button } from '@/components/ui/button'
 import { Field, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
@@ -20,6 +20,16 @@ interface SheetListProps {
   onChange: (value: string) => void
   /** Adds a filter field above the rows, for a list too long to scroll through. */
   filterable?: boolean
+  /** Shown muted while no option is chosen. */
+  placeholder?: string
+  /** Draws the field's edge in the error color. */
+  invalid?: boolean
+  /** The id of the message under the field, such as its error. */
+  describedBy?: string
+  /** Draws the closed list as one row of a grouped form, rather than a field. */
+  variant?: 'field' | 'row'
+  /** A quieter line under a row's label. */
+  caption?: string
 }
 
 // The traveler may type without diacritics, so both sides drop their marks.
@@ -42,6 +52,11 @@ export function SheetList({
   options,
   onChange,
   filterable = false,
+  placeholder,
+  invalid = false,
+  describedBy,
+  variant = 'field',
+  caption,
 }: SheetListProps) {
   const { t } = useTranslation()
   const [open, setOpen] = useState(false)
@@ -95,20 +110,34 @@ export function SheetList({
 
   return (
     <div className="flex flex-col gap-1.5">
-      <PickerField
-        ref={fieldRef}
-        label={label}
-        value={chosen?.label ?? ''}
-        icon={
-          <ChevronDownIcon
-            aria-hidden="true"
-            className="size-5.5"
-            strokeWidth={2.4}
-          />
-        }
-        expanded={open}
-        onOpen={openSheet}
-      />
+      {variant === 'row' ? (
+        <PickerRow
+          ref={fieldRef}
+          label={label}
+          caption={caption}
+          value={chosen?.label ?? placeholder ?? ''}
+          expanded={open}
+          onOpen={openSheet}
+        />
+      ) : (
+        <PickerField
+          ref={fieldRef}
+          label={label}
+          value={chosen?.label ?? ''}
+          placeholder={placeholder}
+          invalid={invalid}
+          describedBy={describedBy}
+          icon={
+            <ChevronDownIcon
+              aria-hidden="true"
+              className="size-5.5"
+              strokeWidth={2.4}
+            />
+          }
+          expanded={open}
+          onOpen={openSheet}
+        />
+      )}
       <PickerSheet
         open={open}
         onOpenChange={setOpen}

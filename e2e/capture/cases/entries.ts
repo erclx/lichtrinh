@@ -2,7 +2,11 @@ import type { Page } from '@playwright/test'
 
 import { DEMO_DAY } from '../../../scripts/seed'
 import type { CaptureCase } from '../../capture-types'
-import { atDemoInstant, lightAndDark } from '../page-setup'
+import {
+  atDemoInstant,
+  atDemoInstantInTripZone,
+  lightAndDark,
+} from '../page-setup'
 
 const exactEntry = 'fixture-entry-market'
 
@@ -35,5 +39,11 @@ export const CASES: CaptureCase[] = [
     'entry-edit-exact',
     `/entries/${exactEntry}/edit`,
     atExactTimes,
+  ),
+  ...lightAndDark('entry-edit', `/entries/${exactEntry}/edit`, atDemoInstant),
+  ...lightAndDark(
+    'entry-detail',
+    `/entries/${exactEntry}`,
+    atDemoInstantInTripZone,
   ),
 ]

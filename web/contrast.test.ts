@@ -58,4 +58,13 @@ describe.each([
       ratio(token(block, 'foreground'), token(block, 'muted')),
     ).toBeGreaterThanOrEqual(4.5)
   })
+
+  it.each(['background', 'card', 'muted'])(
+    'holds an error at 4.5:1 on the %s',
+    (ground) => {
+      expect(
+        ratio(token(block, 'err'), token(block, ground)),
+      ).toBeGreaterThanOrEqual(4.5)
+    },
+  )
 })

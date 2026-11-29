@@ -83,6 +83,28 @@ describe('SignInPage', () => {
     )
   })
 
+  it('places the credential message above both fields and links it to each', async () => {
+    const user = userEvent.setup()
+    fakeApi({
+      'GET /auth/me': () => failure('unauthenticated', 401),
+      'POST /auth/sign-in': () => failure('invalid_credentials', 401),
+    })
+    await renderSignIn()
+
+    await submit(user, 'member', 'wrongpassword')
+
+    const message = await screen.findByRole('alert')
+    const username = screen.getByLabelText('Username')
+    expect(
+      message.compareDocumentPosition(username) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy()
+    expect(username).toHaveAccessibleDescription(message.textContent)
+    expect(screen.getByLabelText('Password')).toHaveAccessibleDescription(
+      message.textContent,
+    )
+  })
+
   it('moves focus to the message when the server refuses', async () => {
     const user = userEvent.setup()
     fakeApi({

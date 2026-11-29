@@ -18,18 +18,20 @@ import { LoadFailed } from '@/components/load-failed'
 import { SaveError } from '@/components/save-error'
 import { SheetList } from '@/components/sheet-list'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
+import { FieldError } from '@/components/ui/field'
 import { Label } from '@/components/ui/label'
 import { useOfferUndo } from '@/components/undo-context'
 import { costText, parseCost } from '@/features/entries/cost'
+import { FormRow, FormRows, rowFieldClass } from '@/features/entries/form-rows'
 import { LengthPicker } from '@/features/entries/length-picker'
 import { endFor, startTimes } from '@/features/entries/lengths'
 import { type Prefill, prefillFor } from '@/features/entries/prefill'
 import { TimeWheel } from '@/features/entries/time-wheel'
 import { useLeave } from '@/hooks/use-leave'
-import { formatLongDate, formatTime } from '@/i18n/format'
+import { formatCardDate, formatTime } from '@/i18n/format'
 import { useLanguage } from '@/i18n/use-language'
 import { ApiFailure } from '@/lib/api'
+import { datesBetween } from '@/lib/trip-days'
 import { cn } from '@/lib/utils'
 import { PageHeader } from '@/shell/page-header'
 
@@ -68,7 +70,7 @@ function dayPathOf(tripId: string, date: string) {
 
 interface EntryFormProps {
   trip: Trip
-  /** The start date, which the form never moves. */
+  /** The day the form opens on, which its Day row can move inside the trip. */
   date: string
   /** The entry being edited, or undefined when adding. */
   initial?: Entry
@@ -81,8 +83,8 @@ interface EntryFormProps {
 }
 
 /**
- * Add and edit share this form, Starts on the sheet list or the wheels and How
- * long on the chips or the steppers. A failed save keeps every field as typed.
+ * Add and edit share this form, grouped rows from the name down to the notes
+ * with Delete in its own group below Save. A failed save keeps every field.
  */
 export function EntryForm({
   trip,
@@ -104,6 +106,7 @@ export function EntryForm({
   const [id] = useState(() => initial?.id ?? crypto.randomUUID())
   const [version, setVersion] = useState(initial?.version ?? 1)
   const [title, setTitle] = useState(initial?.title ?? '')
+  const [startsOn, setStartsOn] = useState(date)
   const [kind, setKind] = useState<EntryKind | null>(initial?.kind ?? null)
   const [startTime, setStartTime] = useState(
     initial?.startTime ?? prefill.startTime,
@@ -176,17 +179,18 @@ export function EntryForm({
       notes: notes.trim() === '' ? null : notes,
       kind,
       startTime,
-      endsOn: addDays(date, end.daysLater),
+      startsOn,
+      endsOn: addDays(startsOn, end.daysLater),
       endTime: end.time,
       costMinor: parsed.minor,
     }
     if (initial === undefined) {
       create.mutate(
-        { id, tripId: trip.id, startsOn: date, ...fields },
+        { id, tripId: trip.id, ...fields },
         {
           onSuccess: ({ entry, changeId }) => {
             offerUndo(t('undo.added', { title: entry.title }), changeId)
-            leave(dayPathOf(trip.id, date))
+            leave(dayPathOf(trip.id, startsOn))
           },
           onError: (error) => void onFailed(error),
         },
@@ -218,153 +222,175 @@ export function EntryForm({
         )}
         backTo={backTo}
       />
-      <p className="-mt-2 pb-4 text-base text-muted-foreground">
-        {formatLongDate(date, language)} · {trip.name}
-      </p>
       <form noValidate onSubmit={onSubmit} className="flex flex-col gap-5">
-        <div className="flex flex-col gap-2">
-          <Label htmlFor={`${ids}-title`}>{t('entries.what')}</Label>
-          <Input
-            ref={titleRef}
-            id={`${ids}-title`}
-            autoComplete="off"
-            value={title}
-            onChange={(event) => {
-              setTitle(event.target.value)
-              if (titleError(event.target.value.trim()) === undefined) {
-                setErrors((current) => ({ ...current, title: undefined }))
+        <FormRows>
+          <FormRow invalid={errors.title !== undefined}>
+            <Label
+              htmlFor={`${ids}-title`}
+              className="shrink-0 text-base font-extrabold"
+            >
+              {t('entries.what')}
+            </Label>
+            <input
+              ref={titleRef}
+              id={`${ids}-title`}
+              autoComplete="off"
+              placeholder={t('entries.whatHint')}
+              value={title}
+              onChange={(event) => {
+                setTitle(event.target.value)
+                if (titleError(event.target.value.trim()) === undefined) {
+                  setErrors((current) => ({ ...current, title: undefined }))
+                }
+              }}
+              aria-invalid={errors.title !== undefined}
+              aria-describedby={
+                errors.title === undefined ? undefined : `${ids}-title-error`
               }
-            }}
-            aria-invalid={errors.title !== undefined}
-            aria-describedby={`${ids}-title-hint${errors.title === undefined ? '' : ` ${ids}-title-error`}`}
-          />
-          <p id={`${ids}-title-hint`} className="text-sm text-muted-foreground">
-            {t('entries.whatHint')}
-          </p>
-          {errors.title !== undefined && (
-            <p id={`${ids}-title-error`} className="text-sm">
-              {t(
-                errors.title === 'tooLong'
-                  ? 'entries.titleTooLong'
-                  : 'entries.titleRequired',
-              )}
-            </p>
-          )}
-        </div>
-
-        <div className="flex flex-col gap-2">
-          <span id={kindLabelId} className="text-sm font-extrabold">
-            {t('entries.kind')}
-          </span>
-          <ToggleGroup
-            aria-labelledby={kindLabelId}
-            aria-describedby={`${ids}-kind-hint`}
-            value={kind === null ? [] : [kind]}
-            onValueChange={([next]) => {
-              const parsed = entryKind.safeParse(next)
-              setKind(parsed.success ? parsed.data : null)
-            }}
-            className="grid grid-cols-3 gap-1.5 min-[480px]:grid-cols-5"
-          >
-            {entryKind.options.map((option) => (
-              <Toggle
-                key={option}
-                value={option}
-                className={cn(
-                  'flex min-h-target min-w-0 flex-col items-center justify-center gap-0.5 rounded-lg border-2 border-transparent px-0.5 py-1.5 text-sm font-extrabold outline-none focus-visible:ring-3 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background aria-pressed:border-foreground',
-                  kindTone[option],
+              className={rowFieldClass}
+            />
+            {errors.title !== undefined && (
+              <FieldError id={`${ids}-title-error`} className="basis-full pb-1">
+                {t(
+                  errors.title === 'tooLong'
+                    ? 'entries.titleTooLong'
+                    : 'entries.titleRequired',
                 )}
-              >
-                <KindGlyph kind={option} className="size-6" />
-                <span className="max-w-full truncate">
-                  {t(kindLabelKey[option])}
-                </span>
-              </Toggle>
-            ))}
-          </ToggleGroup>
-          <p id={`${ids}-kind-hint`} className="text-sm text-muted-foreground">
-            {t('entries.kindHint')}
-          </p>
-        </div>
+              </FieldError>
+            )}
+          </FormRow>
 
-        <div className="flex flex-col gap-2">
-          <div className="grid grid-cols-2 items-start gap-3">
-            <div className="flex min-w-0 flex-col gap-2">
-              <SheetList
-                label={t('entries.starts')}
-                value={startTime}
-                options={[
-                  ...startOptions(startTime).map((time) => ({
-                    value: time,
-                    label: formatTime(time, language),
-                  })),
-                  { value: customStart, label: t('entries.custom') },
-                ]}
-                onChange={(next) => {
-                  if (next === customStart) return setExactStart(true)
-                  setExactStart(false)
-                  setStartTime(next)
-                }}
-              />
-              {exactStart && (
+          <SheetList
+            variant="row"
+            label={t('entries.day')}
+            caption={trip.name}
+            value={startsOn}
+            options={datesBetween(trip.startsOn, trip.endsOn).map((day) => ({
+              value: day,
+              label: formatCardDate(day, language),
+            }))}
+            onChange={setStartsOn}
+          />
+
+          <FormRow stacked>
+            <span id={kindLabelId} className="font-extrabold">
+              {t('entries.kind')}
+            </span>
+            <ToggleGroup
+              aria-labelledby={kindLabelId}
+              value={kind === null ? [] : [kind]}
+              onValueChange={([next]) => {
+                const parsed = entryKind.safeParse(next)
+                setKind(parsed.success ? parsed.data : null)
+              }}
+              className="flex flex-wrap gap-2 pb-1"
+            >
+              {entryKind.options.map((option) => (
+                <Toggle
+                  key={option}
+                  value={option}
+                  className={cn(
+                    'inline-flex h-target items-center gap-1.5 rounded-xl px-3.5 text-base font-extrabold outline-none focus-visible:ring-3 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card aria-pressed:shadow-[0_0_0_3px_var(--foreground)]',
+                    kindTone[option],
+                  )}
+                >
+                  <KindGlyph kind={option} className="size-5" />
+                  {t(kindLabelKey[option])}
+                </Toggle>
+              ))}
+            </ToggleGroup>
+          </FormRow>
+
+          <div className="flex flex-col">
+            <SheetList
+              variant="row"
+              label={t('entries.starts')}
+              value={startTime}
+              options={[
+                ...startOptions(startTime).map((time) => ({
+                  value: time,
+                  label: formatTime(time, language),
+                })),
+                { value: customStart, label: t('entries.custom') },
+              ]}
+              onChange={(next) => {
+                if (next === customStart) return setExactStart(true)
+                setExactStart(false)
+                setStartTime(next)
+              }}
+            />
+            {exactStart && (
+              <div className="px-4 pb-3">
                 <TimeWheel value={startTime} onChange={setStartTime} />
-              )}
-            </div>
+              </div>
+            )}
+          </div>
+
+          <FormRow stacked>
             <LengthPicker
               label={t('entries.howLong')}
               value={minutes}
               onChange={setMinutes}
             />
-          </div>
-          <p aria-live="polite" className="text-sm text-muted-foreground">
-            {t(end.daysLater > 0 ? 'entries.endsNextDay' : 'entries.ends', {
-              time: formatTime(end.time, language),
-            })}
-          </p>
-        </div>
-
-        <div className="flex flex-col gap-2">
-          <Label htmlFor={`${ids}-cost`}>{t('entries.cost')}</Label>
-          <Input
-            ref={costRef}
-            id={`${ids}-cost`}
-            inputMode="decimal"
-            autoComplete="off"
-            value={cost}
-            onChange={(event) => {
-              setCost(event.target.value)
-              setCostLanguage(language)
-              if (parseCost(event.target.value, trip.currency, language).ok) {
-                setErrors((current) => ({ ...current, cost: undefined }))
-              }
-            }}
-            aria-invalid={errors.cost !== undefined}
-            aria-describedby={`${ids}-cost-hint${errors.cost === undefined ? '' : ` ${ids}-cost-error`}`}
-          />
-          <p id={`${ids}-cost-hint`} className="text-sm text-muted-foreground">
-            {t('entries.costHint', { currency: trip.currency })}
-          </p>
-          {errors.cost !== undefined && (
-            <p id={`${ids}-cost-error`} className="text-sm">
-              {t('entries.costInvalid')}
+            <p aria-live="polite" className="text-sm text-muted-foreground">
+              {t(end.daysLater > 0 ? 'entries.endsNextDay' : 'entries.ends', {
+                time: formatTime(end.time, language),
+              })}
             </p>
-          )}
-        </div>
+          </FormRow>
+        </FormRows>
 
-        <div className="flex flex-col gap-2">
-          <Label htmlFor={`${ids}-notes`}>{t('entries.notes')}</Label>
-          <textarea
-            id={`${ids}-notes`}
-            rows={3}
-            value={notes}
-            onChange={(event) => setNotes(event.target.value)}
-            aria-describedby={`${ids}-notes-hint`}
-            className="w-full min-w-0 rounded-lg border-2 border-input bg-card px-4 py-3 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
-          />
-          <p id={`${ids}-notes-hint`} className="text-sm text-muted-foreground">
-            {t('entries.notesHint')}
-          </p>
-        </div>
+        <FormRows>
+          <FormRow invalid={errors.cost !== undefined}>
+            <Label
+              htmlFor={`${ids}-cost`}
+              className="shrink-0 text-base font-extrabold"
+            >
+              {t('entries.cost')}
+            </Label>
+            <input
+              ref={costRef}
+              id={`${ids}-cost`}
+              inputMode="decimal"
+              autoComplete="off"
+              placeholder={t('entries.costHint', { currency: trip.currency })}
+              value={cost}
+              onChange={(event) => {
+                setCost(event.target.value)
+                setCostLanguage(language)
+                if (parseCost(event.target.value, trip.currency, language).ok) {
+                  setErrors((current) => ({ ...current, cost: undefined }))
+                }
+              }}
+              aria-invalid={errors.cost !== undefined}
+              aria-describedby={
+                errors.cost === undefined ? undefined : `${ids}-cost-error`
+              }
+              className={rowFieldClass}
+            />
+            {errors.cost !== undefined && (
+              <FieldError id={`${ids}-cost-error`} className="basis-full pb-1">
+                {t('entries.costInvalid')}
+              </FieldError>
+            )}
+          </FormRow>
+          <FormRow stacked>
+            <Label
+              htmlFor={`${ids}-notes`}
+              className="text-base font-extrabold"
+            >
+              {t('entries.notes')}
+            </Label>
+            <textarea
+              id={`${ids}-notes`}
+              rows={2}
+              placeholder={t('entries.notesHint')}
+              value={notes}
+              onChange={(event) => setNotes(event.target.value)}
+              className="w-full min-w-0 resize-y bg-transparent text-base outline-none placeholder:text-muted-foreground"
+            />
+          </FormRow>
+        </FormRows>
 
         {failure !== null && (
           <SaveError
@@ -379,17 +405,18 @@ export function EntryForm({
             ? t('entries.saving')
             : t(initial === undefined ? 'entries.save' : 'entries.saveChanges')}
         </Button>
-        {initial !== undefined && (
-          <Button
+      </form>
+      {initial !== undefined && (
+        <FormRows className="mt-7">
+          <button
             type="button"
-            variant="ghost"
             onClick={() => setDeleting(true)}
-            className="bg-muted"
+            className="flex min-h-14 w-full items-center px-4 text-left text-base font-extrabold text-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring focus-visible:ring-inset [@media(hover:hover)]:hover:bg-muted/50"
           >
             {t('entries.deleteThis')}
-          </Button>
-        )}
-      </form>
+          </button>
+        </FormRows>
+      )}
       {initial !== undefined && (
         <DeleteSheet
           entry={deleting ? initial : null}

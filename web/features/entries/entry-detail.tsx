@@ -1,4 +1,5 @@
 import type { ChangeStamp } from '@shared/entries.ts'
+import { convertClock } from '@shared/trip-time.ts'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useParams } from 'react-router'
@@ -88,8 +89,14 @@ export function EntryDetail() {
       : stamp.displayName
   }
 
-  function dayOf(stamp: ChangeStamp) {
-    return formatShortDate(stamp.at.slice(0, 10), language)
+  // A stamp is a UTC instant, read on the trip's clock like every other time.
+  function clockOf(stamp: ChangeStamp) {
+    const { date, time } = convertClock(
+      { date: stamp.at.slice(0, 10), time: stamp.at.slice(11, 16) },
+      'UTC',
+      item.timeZone,
+    )
+    return { date, time, day: formatShortDate(date, language) }
   }
 
   const rows = [
@@ -109,6 +116,32 @@ export function EntryDetail() {
   const changed =
     item.changedBy.at !== item.addedBy.at ||
     item.changedBy.displayName !== item.addedBy.displayName
+  const added = clockOf(item.addedBy)
+  const last = clockOf(item.changedBy)
+  const samePerson = nameOf(item.changedBy) === nameOf(item.addedBy)
+  const sameDay = last.date === added.date
+  // One clause naming each person once, with the time of the last change.
+  const who = changed
+    ? t('entries.addedOn', { name: nameOf(item.addedBy), date: added.day }) +
+      t(
+        samePerson
+          ? sameDay
+            ? 'entries.changedAt'
+            : 'entries.changedOnAt'
+          : sameDay
+            ? 'entries.changedByAt'
+            : 'entries.changedByOnAt',
+        {
+          name: nameOf(item.changedBy),
+          date: last.day,
+          time: formatTime(last.time, language),
+        },
+      )
+    : t('entries.addedAt', {
+        name: nameOf(item.addedBy),
+        date: added.day,
+        time: formatTime(added.time, language),
+      })
 
   return (
     <>
@@ -145,17 +178,7 @@ export function EntryDetail() {
         </section>
       )}
 
-      <p className="pt-4 text-sm text-muted-foreground">
-        {t('entries.addedBy', {
-          name: nameOf(item.addedBy),
-          date: dayOf(item.addedBy),
-        })}
-        {changed &&
-          ` · ${t('entries.changedBy', {
-            name: nameOf(item.changedBy),
-            date: dayOf(item.changedBy),
-          })}`}
-      </p>
+      <p className="pt-4 text-sm text-muted-foreground">{who}</p>
 
       {online ? (
         <div className="flex flex-col gap-3 pt-5">

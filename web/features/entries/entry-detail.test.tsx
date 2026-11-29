@@ -102,3 +102,60 @@ describe('an entry someone else deleted', () => {
     ).toBeInTheDocument()
   })
 })
+
+describe('the who-and-when line', () => {
+  function showing(entry: ReturnType<typeof anEntry>) {
+    fakeApi({
+      'GET /auth/me': () => json(aUser()),
+      'GET /entries/entry-market': () => json({ entry }),
+      'GET /trips/trip-river': () => json({ trip: aTrip(), entries: [entry] }),
+    })
+    renderRoute('/entries/entry-market')
+  }
+
+  const added = {
+    displayName: 'Du khách',
+    source: 'person',
+    at: '2031-05-12T08:00:00.000Z',
+  } as const
+
+  it('gives the add its time on the trip’s clock when nothing changed', async () => {
+    showing(anEntry({ addedBy: added, changedBy: added }))
+
+    expect(
+      await screen.findByText('Du khách added 5/12 at 15:00'),
+    ).toBeInTheDocument()
+  })
+
+  it('names the person once when they changed it later that day', async () => {
+    showing(
+      anEntry({
+        addedBy: added,
+        changedBy: { ...added, at: '2031-05-12T09:05:00.000Z' },
+      }),
+    )
+
+    expect(
+      await screen.findByText('Du khách added 5/12, last changed at 16:05'),
+    ).toBeInTheDocument()
+  })
+
+  it('names who changed it and the day when another hand did it later', async () => {
+    showing(
+      anEntry({
+        addedBy: added,
+        changedBy: {
+          displayName: 'Trợ lý',
+          source: 'assistant',
+          at: '2031-05-13T03:10:00.000Z',
+        },
+      }),
+    )
+
+    expect(
+      await screen.findByText(
+        'Du khách added 5/12, the assistant last changed it 5/13 at 10:10',
+      ),
+    ).toBeInTheDocument()
+  })
+})

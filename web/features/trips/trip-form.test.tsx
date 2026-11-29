@@ -32,6 +32,14 @@ async function pickDates(user: ReturnType<typeof userEvent.setup>) {
   await user.click(within(sheet).getByRole('button', { name: 'Done' }))
 }
 
+async function takeSuggestedZone(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(
+    screen.getByRole('button', {
+      name: /^Suggested for VND: Ho Chi Minh/,
+    }),
+  )
+}
+
 beforeEach(async () => {
   localStorage.clear()
   await applyLanguage('en')
@@ -53,9 +61,26 @@ describe('TripForm', () => {
 
     await user.click(await screen.findByRole('button', { name: 'Create trip' }))
 
-    expect(screen.getByText('Enter a trip name')).toBeInTheDocument()
-    expect(screen.getByLabelText('Trip name')).toHaveFocus()
+    const field = screen.getByLabelText('Trip name')
+    expect(field).toHaveFocus()
+    expect(field).toHaveAccessibleDescription('Enter a trip name')
     expect(api.requests.some(({ method }) => method === 'POST')).toBe(false)
+  })
+
+  it('names each field at fault and focuses the first', async () => {
+    tripRoutes()
+    const user = userEvent.setup()
+    renderRoute('/trips/new')
+
+    await user.type(await screen.findByLabelText('Trip name'), 'Home visit')
+    await user.click(screen.getByRole('button', { name: 'Create trip' }))
+
+    const from = screen.getByRole('button', { name: /^From/ })
+    expect(from).toHaveFocus()
+    expect(from).toHaveAccessibleDescription('Pick the trip dates')
+    expect(
+      screen.getByRole('button', { name: /^Destination time zone/ }),
+    ).toHaveAccessibleDescription('Pick the destination’s time zone')
   })
 
   it('takes both dates from one range sheet', async () => {
@@ -65,6 +90,7 @@ describe('TripForm', () => {
 
     await user.type(await screen.findByLabelText('Trip name'), 'Home visit')
     await pickDates(user)
+    await takeSuggestedZone(user)
     expect(
       screen.getByRole('button', { name: 'From 9/20/2031' }),
     ).toBeInTheDocument()
@@ -87,7 +113,7 @@ describe('TripForm', () => {
     )
   })
 
-  it('starts the local time on the device’s zone', async () => {
+  it('leaves the zone empty and refuses to guess it', async () => {
     const api = tripRoutes()
     const user = userEvent.setup()
     renderRoute('/trips/new')
@@ -95,13 +121,48 @@ describe('TripForm', () => {
     await user.type(await screen.findByLabelText('Trip name'), 'Home visit')
     await pickDates(user)
     await user.click(screen.getByRole('button', { name: 'Create trip' }))
+
+    const zone = screen.getByRole('button', {
+      name: 'Destination time zone Pick a time zone',
+    })
+    expect(zone).toHaveFocus()
+    expect(zone).toHaveAccessibleDescription('Pick the destination’s time zone')
+    expect(api.requests.some(({ method }) => method === 'POST')).toBe(false)
+  })
+
+  it('saves the zone the currency suggests in one tap', async () => {
+    const api = tripRoutes()
+    const user = userEvent.setup()
+    renderRoute('/trips/new')
+
+    await user.type(await screen.findByLabelText('Trip name'), 'Home visit')
+    await pickDates(user)
+    await takeSuggestedZone(user)
+    await user.click(screen.getByRole('button', { name: 'Create trip' }))
     await screen.findByRole('heading', { name: 'Home visit to Hồ Bạc' })
 
     expect(api.requests.find(({ method }) => method === 'POST')?.body).toEqual(
       expect.objectContaining({
-        timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+        timeZone: expect.stringMatching(/^Asia\/(Ho_Chi_Minh|Saigon)$/),
       }),
     )
+  })
+
+  it('offers no suggestion for a currency spent across zones', async () => {
+    tripRoutes()
+    const user = userEvent.setup()
+    renderRoute('/trips/new')
+
+    await user.click(
+      await screen.findByRole('button', { name: /^Trip currency/ }),
+    )
+    const sheet = await screen.findByRole('dialog', { name: 'Trip currency' })
+    await user.type(within(sheet).getByRole('searchbox'), 'EUR')
+    await user.click(within(sheet).getByRole('radio', { name: /^EUR/ }))
+
+    expect(
+      screen.queryByRole('button', { name: /^Suggested for/ }),
+    ).not.toBeInTheDocument()
   })
 
   it('keeps what was typed when the save fails, and retries with the same id', async () => {
@@ -111,6 +172,7 @@ describe('TripForm', () => {
 
     await user.type(await screen.findByLabelText('Trip name'), 'Home visit')
     await pickDates(user)
+    await takeSuggestedZone(user)
     await user.click(screen.getByRole('button', { name: 'Create trip' }))
     await screen.findByText('Not saved yet')
     await user.click(screen.getByRole('button', { name: 'Try saving again' }))

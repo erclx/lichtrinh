@@ -27,6 +27,17 @@ beforeEach(async () => {
 })
 
 describe('LengthPicker', () => {
+  it('offers the four lengths and Other in order in one group', () => {
+    render(<Picker start={60} />)
+
+    const row = screen.getByRole('group', { name: 'How long' })
+    expect(
+      ['30 min', '1 hr', '2 hr', '3 hr', 'Other'].map(
+        (name) => chip(name).parentElement,
+      ),
+    ).toEqual(Array(5).fill(row))
+  })
+
   it('sets the length from a quick chip', async () => {
     const user = userEvent.setup()
     render(<Picker start={60} />)
@@ -48,7 +59,7 @@ describe('LengthPicker', () => {
     expect(screen.getByRole('status')).toHaveTextContent('60')
   })
 
-  it('hides the steppers until Custom is pressed', () => {
+  it('hides the steppers until Other is pressed', () => {
     render(<Picker start={60} />)
 
     expect(
@@ -56,13 +67,13 @@ describe('LengthPicker', () => {
     ).not.toBeInTheDocument()
   })
 
-  it('opens the steppers on the current length from Custom', async () => {
+  it('opens the steppers on the current length from Other', async () => {
     const user = userEvent.setup()
     render(<Picker start={120} />)
 
-    await user.click(chip('Custom'))
+    await user.click(chip('Other'))
 
-    expect(chip('Custom')).toHaveAttribute('aria-pressed', 'true')
+    expect(chip('Other')).toHaveAttribute('aria-pressed', 'true')
     expect(screen.getByRole('group', { name: 'Hours' })).toHaveTextContent(
       '2 hr',
     )
@@ -75,7 +86,7 @@ describe('LengthPicker', () => {
     const user = userEvent.setup()
     render(<Picker start={180} />)
 
-    await user.click(chip('Custom'))
+    await user.click(chip('Other'))
     await user.click(chip('Add an hour'))
     await user.click(chip('Add 5 minutes'))
     await user.click(chip('Add 5 minutes'))
@@ -108,7 +119,7 @@ describe('LengthPicker', () => {
     const user = userEvent.setup()
     render(<Picker start={60} />)
 
-    await user.click(chip('Custom'))
+    await user.click(chip('Other'))
     await user.click(chip('Remove 5 minutes'))
 
     expect(screen.getByRole('status')).toHaveTextContent('55')
@@ -124,10 +135,10 @@ describe('LengthPicker', () => {
     expect(screen.getByRole('status')).toHaveTextContent(String(22 * 60 + 55))
   })
 
-  it('opens a length none of the chips offer on Custom, as stored', () => {
+  it('opens a length none of the chips offer on Other, as stored', () => {
     render(<Picker start={150} />)
 
-    expect(chip('Custom')).toHaveAttribute('aria-pressed', 'true')
+    expect(chip('Other')).toHaveAttribute('aria-pressed', 'true')
     expect(screen.getByRole('group', { name: 'Hours' })).toHaveTextContent(
       '2 hr',
     )

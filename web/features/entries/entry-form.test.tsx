@@ -254,10 +254,105 @@ describe('EntryForm', () => {
     expect(
       await screen.findByRole('group', { name: 'Hours' }),
     ).toHaveTextContent('7 hr')
-    expect(screen.getByRole('button', { name: 'Custom' })).toHaveAttribute(
+    expect(screen.getByRole('button', { name: 'Other' })).toHaveAttribute(
       'aria-pressed',
       'true',
     )
+  })
+
+  it('moves an edit to another day of the trip, end and all', async () => {
+    const entry = anEntry({
+      startTime: '23:00',
+      endsOn: '2031-05-16',
+      endTime: '01:00',
+    })
+    const api = fakeApi({
+      'GET /auth/me': () => json(aUser()),
+      'GET /entries/entry-market': () => json({ entry }),
+      'GET /trips/trip-river': () => json({ trip: aTrip(), entries: [entry] }),
+      'PATCH /entries/entry-market': () =>
+        json({ entry: { ...entry, version: 2 }, changeId: 'c4' }),
+    })
+    const user = userEvent.setup()
+    renderRoute('/entries/entry-market/edit')
+
+    await screen.findByRole('button', { name: /^Day/ })
+    await choose(user, /^Day/, 'Sat, May 17')
+    await user.click(screen.getByRole('button', { name: 'Save changes' }))
+
+    await screen.findByText(`Saved “${entry.title}”`)
+    expect(api.requests.find(({ method }) => method === 'PATCH')?.body).toEqual(
+      expect.objectContaining({ startsOn: '2031-05-17', endsOn: '2031-05-18' }),
+    )
+  })
+
+  it('offers only the trip’s days, naming the trip on the Day row', async () => {
+    fakeApi({
+      'GET /auth/me': () => json(aUser()),
+      'GET /trips/trip-river': () => json({ trip: aTrip(), entries: [] }),
+    })
+    const user = userEvent.setup()
+    renderRoute(addPath)
+
+    const day = await screen.findByRole('button', { name: 'Day Thu, May 15' })
+    expect(day).toHaveTextContent('Trip to Sông Mây')
+    await user.click(day)
+    const days = within(await screen.findByRole('dialog')).getAllByRole('radio')
+
+    expect(days.map((option) => option.textContent)).toEqual([
+      'Tue, May 13',
+      'Wed, May 14',
+      'Thu, May 15',
+      'Fri, May 16',
+      'Sat, May 17',
+      'Sun, May 18',
+      'Mon, May 19',
+      'Tue, May 20',
+    ])
+  })
+
+  it('runs its rows from the name down to the notes', async () => {
+    fakeApi({
+      'GET /auth/me': () => json(aUser()),
+      'GET /trips/trip-river': () => json({ trip: aTrip(), entries: [] }),
+    })
+    renderRoute(addPath)
+
+    const rows = [
+      await screen.findByLabelText('What is it?'),
+      screen.getByRole('button', { name: /^Day/ }),
+      screen.getByRole('group', { name: 'Kind' }),
+      screen.getByRole('button', { name: /^Starts/ }),
+      screen.getByRole('group', { name: 'How long' }),
+      screen.getByLabelText('Estimated cost'),
+      screen.getByLabelText('Notes'),
+    ]
+
+    const order = rows.map((row) =>
+      [
+        ...document.querySelectorAll('input, button, textarea, [role="group"]'),
+      ].indexOf(row),
+    )
+    expect(order).toEqual([...order].sort((a, b) => a - b))
+    expect(new Set(order).size).toBe(rows.length)
+  })
+
+  it('keeps Delete out of the form, below Save', async () => {
+    fakeApi({
+      'GET /auth/me': () => json(aUser()),
+      'GET /entries/entry-market': () => json({ entry: anEntry() }),
+      'GET /trips/trip-river': () =>
+        json({ trip: aTrip(), entries: [anEntry()] }),
+    })
+    renderRoute('/entries/entry-market/edit')
+
+    const save = await screen.findByRole('button', { name: 'Save changes' })
+    const remove = screen.getByRole('button', { name: 'Delete this activity' })
+
+    expect(save.closest('form')).not.toContainElement(remove)
+    expect(
+      save.compareDocumentPosition(remove) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy()
   })
 
   it('says another person changed it, keeps the typing, and saves on the new version', async () => {

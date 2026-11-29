@@ -24,6 +24,10 @@ test('a person makes a trip, adds an entry from its day, deletes it, and undoes 
   await dates.getByRole('button', { name: '20', exact: true }).click()
   await dates.getByRole('button', { name: '24', exact: true }).click()
   await dates.getByRole('button', { name: 'Done' }).click()
+  await page.getByRole('button', { name: /^Destination time zone/ }).click()
+  const zones = page.getByRole('dialog', { name: 'Destination time zone' })
+  await zones.getByRole('searchbox').fill('Ho Chi Minh')
+  await zones.getByRole('radio', { name: /^Ho Chi Minh/ }).click()
   await page.getByRole('button', { name: 'Create trip' }).click()
 
   await expect(page.getByRole('heading', { name: tripName })).toBeVisible()
