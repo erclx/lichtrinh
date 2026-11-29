@@ -7,6 +7,7 @@ import { useLanguage } from '@/i18n/use-language'
 import { cn } from '@/lib/utils'
 
 import type { CalendarDay, TripOnDay } from './calendar-range'
+import { tripHue } from './trip-tone'
 
 interface MonthGridProps {
   weeks: CalendarDay[][]
@@ -18,16 +19,30 @@ interface MonthGridProps {
   showAllHref?: string
 }
 
-// Rounded ends mark where a trip starts and stops, since every band shares one
-// neutral fill and a pastel belongs to an entry's kind alone.
-function bandClass({ starts, ends }: TripOnDay, half: 'left' | 'right' | null) {
+type Half = 'left' | 'right' | null
+
+function halfClass({ starts, ends }: TripOnDay, half: Half) {
   return cn(
-    'absolute inset-y-1 bg-muted',
     half === null && 'inset-x-0',
     half === 'left' && 'right-1/2 left-0',
     half === 'right' && 'right-0 left-1/2',
     starts && 'ml-0.5 rounded-l-2xl',
     ends && 'mr-0.5 rounded-r-2xl',
+  )
+}
+
+// Rounded ends mark where a trip starts and stops on a neutral band, since a
+// light fill belongs to an entry's kind alone, and the bar under it carries
+// the trip's own hue.
+function bandClass(onDay: TripOnDay, half: Half) {
+  return cn('absolute inset-y-1 bg-muted', halfClass(onDay, half))
+}
+
+function barClass(onDay: TripOnDay, half: Half) {
+  return cn(
+    'absolute bottom-0 h-1',
+    tripHue(onDay.trip.color),
+    halfClass(onDay, half),
   )
 }
 
@@ -40,7 +55,7 @@ function tripsIn(weeks: CalendarDay[][]): Trip[] {
   return [...seen.values()]
 }
 
-/** A Monday-first month of day links, each trip's days on a neutral band. */
+/** A Monday-first month of day links, each trip's days on a band and a bar in its hue. */
 export function MonthGrid({
   weeks,
   entryCounts,
@@ -80,16 +95,15 @@ export function MonthGrid({
             .join(', ')
           return (
             <div key={day.date} role="listitem" className="relative">
-              {day.trips.slice(0, 2).map((onDay, index) => (
-                <span
-                  key={onDay.trip.id}
-                  aria-hidden="true"
-                  className={bandClass(
-                    onDay,
-                    split ? (index === 0 ? 'left' : 'right') : null,
-                  )}
-                />
-              ))}
+              {day.trips.slice(0, 2).map((onDay, index) => {
+                const half = split ? (index === 0 ? 'left' : 'right') : null
+                return (
+                  <span key={onDay.trip.id} aria-hidden="true">
+                    <span className={bandClass(onDay, half)} />
+                    <span className={barClass(onDay, half)} />
+                  </span>
+                )
+              })}
               <Link
                 to={dayHref(day.date)}
                 aria-label={label}

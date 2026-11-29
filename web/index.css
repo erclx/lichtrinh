@@ -38,6 +38,12 @@
   --color-transport-ink: var(--transport-ink);
   --color-activity: var(--activity);
   --color-activity-ink: var(--activity-ink);
+  --color-trip-teal: var(--trip-teal);
+  --color-trip-amber: var(--trip-amber);
+  --color-trip-plum: var(--trip-plum);
+  --color-trip-cobalt: var(--trip-cobalt);
+  --color-trip-rose: var(--trip-rose);
+  --color-trip-olive: var(--trip-olive);
 }
 
 /* The steps take Tailwind's own size names, since the cn merge recognizes those and drops an unknown one beside a text color. */
@@ -107,6 +113,13 @@
   --transport-ink: #134c7a;
   --activity: #c9f1dd;
   --activity-ink: #145a3a;
+  /* A trip's deep hue, drawn as a bar or a swatch and never as a fill, holding 3:1 on the muted fill and the card. */
+  --trip-teal: #0f766e;
+  --trip-amber: #b45309;
+  --trip-plum: #7e22ce;
+  --trip-cobalt: #1d4ed8;
+  --trip-rose: #be123c;
+  --trip-olive: #4d7c0f;
 }
 
 :root[data-theme='dark'] {
@@ -140,6 +153,12 @@
   --transport-ink: #c4e2ff;
   --activity: #22483a;
   --activity-ink: #bff0d6;
+  --trip-teal: #2dd4bf;
+  --trip-amber: #fbbf24;
+  --trip-plum: #c084fc;
+  --trip-cobalt: #60a5fa;
+  --trip-rose: #fb7185;
+  --trip-olive: #a3e635;
 }
 
 @layer base {
