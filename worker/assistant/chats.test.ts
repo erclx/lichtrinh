@@ -12,6 +12,7 @@ function trip(id: string, startsOn: string, endsOn: string, timeZone = 'UTC') {
     timeZone,
     currency: 'VND',
     homeCurrency: 'USD',
+    color: 'teal',
     version: 1,
   } satisfies Trip
 }

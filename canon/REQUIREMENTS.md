@@ -12,7 +12,7 @@ This record holds at most 600 words.
 - **Plan by hand.** Anyone signed in can tap Add beside a day and enter a title, a description, a time range, and an estimated cost without the assistant.
 - **Today first.** The app opens on today, showing what is happening now, what comes next, and the day's estimated cost, or the next trip when none is under way. Anyone signed in can check an entry off or uncheck it, and the clock checks it by default.
 - **One shared calendar.** Everyone with an account sees the same trips and entries, and sees the changes others make.
-- **Any trip, one calendar.** The calendar holds many trips, each with its own dates, time zone, and currency, shown together on one calendar that can narrow to one trip.
+- **Any trip, one calendar.** Many trips, each with its own dates, time zone, and currency, show together by day, week, month, or year, with any trip hidden at will.
 - **Know the budget.** Estimated costs add up per day and per trip in the trip's currency, with an approximate home-currency total beside them.
 - **Undo anything.** Every change, by a person or by the assistant, records who made it and can be undone.
 - **Keep the conversations.** The traveler keeps a list of chats with the assistant, picks one up where it stopped, and starts a new one at will.

@@ -3,11 +3,16 @@ import { z } from 'zod'
 import { rowVersion, tripFields } from './changes.ts'
 import { currency } from './currency.ts'
 import { entry } from './entries.ts'
+import { tripColor } from './trip-colors.ts'
 import { localDate, timeZone } from './trip-time.ts'
 
-/** A trip as the API shows it. */
+/**
+ * A trip as the API shows it. `color` sits outside `tripFields`, so no
+ * change snapshot carries it and undo leaves it as it was.
+ */
 export const trip = tripFields.extend({
   id: z.string(),
+  color: tripColor,
   version: rowVersion,
 })
 export type Trip = z.infer<typeof trip>

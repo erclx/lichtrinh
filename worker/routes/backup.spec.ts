@@ -44,7 +44,7 @@ describe('GET /api/admin/backup', () => {
     const body = await readBackup(cookie)
 
     expect(body.format).toBe('lichtrinh-backup')
-    expect(body.formatVersion).toBe(1)
+    expect(body.formatVersion).toBe(2)
     expect(Math.abs(Date.now() - Date.parse(body.exportedAt))).toBeLessThan(
       60_000,
     )

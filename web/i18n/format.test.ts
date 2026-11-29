@@ -10,6 +10,7 @@ import {
   formatShortDate,
   formatTime,
   formatWeekday,
+  weekdayInitials,
   weekdayLabels,
 } from './format'
 
@@ -28,6 +29,15 @@ describe('weekdayLabels', () => {
     ['en', ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']],
   ] as const)('runs Monday to Sunday in %s', (language, labels) => {
     expect(weekdayLabels(language)).toEqual(labels)
+  })
+})
+
+describe('weekdayInitials', () => {
+  it.each([
+    ['vi', ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN']],
+    ['en', ['M', 'T', 'W', 'T', 'F', 'S', 'S']],
+  ] as const)('runs Monday to Sunday in %s', (language, initials) => {
+    expect(weekdayInitials(language)).toEqual(initials)
   })
 })
 

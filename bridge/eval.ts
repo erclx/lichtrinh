@@ -64,6 +64,7 @@ const trip: Trip = {
   timeZone: fixtures.trip.timeZone,
   currency: fixtures.trip.currency,
   homeCurrency: 'USD',
+  color: 'teal',
   version: 1,
 }
 

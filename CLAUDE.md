@@ -1,6 +1,6 @@
 # Lichtrinh
 
-A shared trip calendar a non-technical traveler plans by talking to Claude in Vietnamese. The name is lịch trình, Vietnamese for itinerary.
+A shared trip calendar a non-technical traveler plans by talking in Vietnamese. The name is lịch trình, Vietnamese for itinerary.
 
 ## Context
 

@@ -7,6 +7,7 @@ import { join, resolve } from 'node:path'
 
 import type { Language, Role } from '@shared/auth.ts'
 import { hashPassword } from '@shared/password-hash.ts'
+import type { TripColor } from '@shared/trip-colors.ts'
 
 export interface FixtureAccount {
   id: string
@@ -47,6 +48,7 @@ export interface FixtureTrip {
   timeZone: string
   currency: string
   homeCurrency: string
+  color: TripColor
 }
 
 // Invented places and dates in 2031, per the privacy rule, since a real trip
@@ -60,6 +62,7 @@ export const FIXTURE_TRIPS: readonly FixtureTrip[] = [
     timeZone: 'Asia/Ho_Chi_Minh',
     currency: 'VND',
     homeCurrency: 'USD',
+    color: 'teal',
   },
   {
     id: 'fixture-trip-island',
@@ -69,6 +72,7 @@ export const FIXTURE_TRIPS: readonly FixtureTrip[] = [
     timeZone: 'Asia/Ho_Chi_Minh',
     currency: 'VND',
     homeCurrency: 'USD',
+    color: 'amber',
   },
 ]
 
@@ -279,6 +283,7 @@ export function todayFixtures(
       timeZone: 'Asia/Ho_Chi_Minh',
       currency: 'VND',
       homeCurrency: 'USD',
+      color: 'plum',
     },
     entries: [
       entry('arrive', -2, {
@@ -687,8 +692,8 @@ export function calendarRows<Statement>(
   const at = Date.UTC(2031, 4, 1)
   const trip = db.prepare(
     `INSERT INTO trips
-       (id, name, starts_on, ends_on, time_zone, currency, home_currency, version)
-     VALUES (?, ?, ?, ?, ?, ?, ?, 1)
+       (id, name, starts_on, ends_on, time_zone, currency, home_currency, color, version)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1)
      ON CONFLICT (id) DO NOTHING`,
   )
   const entry = db.prepare(
@@ -710,6 +715,7 @@ export function calendarRows<Statement>(
         fixture.timeZone,
         fixture.currency,
         fixture.homeCurrency,
+        fixture.color,
       ),
     ),
     ...entries.map((fixture) =>

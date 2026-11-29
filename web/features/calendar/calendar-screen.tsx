@@ -24,28 +24,34 @@ import {
   monthWeeks,
   shiftMonth,
   tripsOn,
+  tripsTouching,
   weekDays,
 } from './calendar-range'
 import { MonthGrid } from './month-grid'
-import { TripFilter } from './trip-filter'
+import { TripLegend } from './trip-legend'
 import { WeekRows } from './week-rows'
+import { YearGrid } from './year-grid'
 
-const calendarView = z.enum(['month', 'week', 'day'])
+// The toggle's order, shortest span first, while the tab opens on Month.
+const calendarView = z.enum(['day', 'week', 'month', 'year'])
 type CalendarView = z.infer<typeof calendarView>
+
+const hiddenIds = z.array(z.string().min(1)).catch([])
 
 interface CalendarAddress {
   view: CalendarView
   date: string
-  trip: string | null
+  /** The ids of the trips the legend's ticks hide. */
+  hide: string[]
 }
 
-function hrefOf({ view, date, trip }: CalendarAddress) {
+function hrefOf({ view, date, hide }: CalendarAddress) {
   const search = new URLSearchParams({ view, date })
-  if (trip !== null) search.set('trip', trip)
+  for (const id of hide) search.append('hide', id)
   return `/calendar?${search}`
 }
 
-/** The device's own date, since All trips spans zones and none is the trip's. */
+/** The device's own date, since the calendar spans zones and none is a trip's. */
 function deviceToday(now: Date) {
   return nowInZone(now, Intl.DateTimeFormat().resolvedOptions().timeZone).date
 }
@@ -61,7 +67,7 @@ interface PeriodNavProps {
 
 function PeriodNav({ title, previous, next }: PeriodNavProps) {
   return (
-    <div className="flex items-center justify-between gap-3 py-2">
+    <div className="flex min-w-0 flex-[1_1_16rem] items-center justify-between gap-3">
       <Link to={previous.to} aria-label={previous.label} className={navClass}>
         <ChevronLeftIcon aria-hidden="true" className="size-6" />
       </Link>
@@ -143,9 +149,9 @@ function CalendarDayView({
 }
 
 /**
- * The Calendar tab: every trip on one month, week, or day, narrowing to one
- * trip. The view, the date, and the trip live in the address, so a reload and
- * Back return to the same place.
+ * The Calendar tab: every trip on one day, week, month, or year, with any
+ * trip hidden from the legend. The view, the date, and the hidden trips live in
+ * the address, so a reload and Back return to the same place.
  */
 export function CalendarScreen() {
   const { t } = useTranslation()
@@ -156,43 +162,55 @@ export function CalendarScreen() {
   const trips = useTrips()
 
   const allTrips = trips.data ?? []
-  const selected =
-    allTrips.find((trip) => trip.id === search.get('trip')) ?? null
-  const shown = selected === null ? allTrips : [selected]
-  const today =
-    selected === null
-      ? deviceToday(now)
-      : nowInZone(now, selected.timeZone).date
+  const requested = [...new Set(hiddenIds.parse(search.getAll('hide')))]
+  // An id no trip holds drops once the trips load, so it never filters.
+  const hide =
+    trips.data === undefined
+      ? requested
+      : requested.filter((id) => allTrips.some((trip) => trip.id === id))
+  const hidden = new Set(hide)
+  const shown = allTrips.filter((trip) => !hidden.has(trip.id))
+  const today = deviceToday(now)
   const view = calendarView.catch('month').parse(search.get('view'))
   const date = localDate.catch(today).parse(search.get('date'))
-  const address: CalendarAddress = { view, date, trip: selected?.id ?? null }
+  const address: CalendarAddress = { view, date, hide }
 
+  const year = Number(date.slice(0, 4))
   const weeks = monthWeeks(date, shown)
   const week = weekDays(date, shown)
-  const range =
-    view === 'month'
-      ? { from: weeks[0][0].date, to: weeks.at(-1)?.[6].date ?? date }
-      : view === 'week'
-        ? { from: week[0].date, to: week[6].date }
-        : { from: date, to: date }
+  const ranges: Record<CalendarView, { from: string; to: string }> = {
+    day: { from: date, to: date },
+    week: { from: week[0].date, to: week[6].date },
+    month: { from: weeks[0][0].date, to: weeks.at(-1)?.[6].date ?? date },
+    year: { from: `${year}-01-01`, to: `${year}-12-31` },
+  }
+  const range = ranges[view]
+  // The year draws trips alone, so it reads no entries.
   const entries = useEntries(
-    trips.data === undefined
-      ? undefined
-      : selected === null
-        ? range
-        : { ...range, tripId: selected.id },
+    trips.data === undefined || view === 'year' ? undefined : range,
   )
+  const shownEntries = (entries.data ?? []).filter(
+    (entry) => !hidden.has(entry.tripId),
+  )
+
+  const period =
+    view === 'month'
+      ? { from: shiftMonth(date, 0), to: addDays(shiftMonth(date, 1), -1) }
+      : range
+  const legendTrips = tripsTouching(period.from, period.to, allTrips)
 
   const go = (next: Partial<CalendarAddress>) => hrefOf({ ...address, ...next })
   const dayHref = (day: string) => go({ view: 'day', date: day })
-  const showAllHref = selected === null ? undefined : go({ trip: null })
+  const showAllHref = legendTrips.some((trip) => hidden.has(trip.id))
+    ? go({ hide: [] })
+    : undefined
+  const jumpHref = (trip: Trip) =>
+    go({ date: trip.startsOn, hide: hide.filter((id) => id !== trip.id) })
 
-  function onSelectTrip(trip: Trip | null) {
-    const next =
-      trip === null
-        ? { ...address, trip: null }
-        : { ...address, trip: trip.id, date: trip.startsOn }
-    void navigate(hrefOf(next))
+  // A tick replaces the address, so Back never steps through the ticks.
+  function onToggleTrip(trip: Trip, show: boolean) {
+    const next = show ? hide.filter((id) => id !== trip.id) : [...hide, trip.id]
+    void navigate(go({ hide: next }), { replace: true })
   }
 
   function onSelectView(next: string | undefined) {
@@ -205,49 +223,55 @@ export function CalendarScreen() {
     (trips.isError && trips.data === undefined) ||
     (entries.isError && entries.data === undefined)
 
-  const period =
-    view === 'month'
-      ? {
-          title: formatMonthTitle(
-            Number(date.slice(0, 4)),
-            Number(date.slice(5, 7)),
-            language,
-          ),
-          previous: {
-            to: go({ date: shiftMonth(date, -1) }),
-            label: t('controls.previousMonth'),
-          },
-          next: {
-            to: go({ date: shiftMonth(date, 1) }),
-            label: t('controls.nextMonth'),
-          },
-        }
-      : view === 'week'
-        ? {
-            title: formatDateSpan(week[0].date, week[6].date, language),
-            previous: {
-              to: go({ date: addDays(date, -7) }),
-              label: t('calendar.previousWeek'),
-            },
-            next: {
-              to: go({ date: addDays(date, 7) }),
-              label: t('calendar.nextWeek'),
-            },
-          }
-        : {
-            title: formatLongDate(date, language),
-            previous: {
-              to: go({ date: addDays(date, -1) }),
-              label: t('calendar.previousDay'),
-            },
-            next: {
-              to: go({ date: addDays(date, 1) }),
-              label: t('calendar.nextDay'),
-            },
-          }
+  const navs: Record<CalendarView, PeriodNavProps> = {
+    day: {
+      title: formatLongDate(date, language),
+      previous: {
+        to: go({ date: addDays(date, -1) }),
+        label: t('calendar.previousDay'),
+      },
+      next: {
+        to: go({ date: addDays(date, 1) }),
+        label: t('calendar.nextDay'),
+      },
+    },
+    week: {
+      title: formatDateSpan(week[0].date, week[6].date, language),
+      previous: {
+        to: go({ date: addDays(date, -7) }),
+        label: t('calendar.previousWeek'),
+      },
+      next: {
+        to: go({ date: addDays(date, 7) }),
+        label: t('calendar.nextWeek'),
+      },
+    },
+    month: {
+      title: formatMonthTitle(year, Number(date.slice(5, 7)), language),
+      previous: {
+        to: go({ date: shiftMonth(date, -1) }),
+        label: t('controls.previousMonth'),
+      },
+      next: {
+        to: go({ date: shiftMonth(date, 1) }),
+        label: t('controls.nextMonth'),
+      },
+    },
+    year: {
+      title: String(year),
+      previous: {
+        to: go({ date: shiftMonth(date, -12) }),
+        label: t('calendar.previousYear'),
+      },
+      next: {
+        to: go({ date: shiftMonth(date, 12) }),
+        label: t('calendar.nextYear'),
+      },
+    },
+  }
 
   const counts = new Map<string, number>()
-  for (const entry of entries.data ?? []) {
+  for (const entry of shownEntries) {
     counts.set(entry.startsOn, (counts.get(entry.startsOn) ?? 0) + 1)
   }
 
@@ -256,49 +280,59 @@ export function CalendarScreen() {
       <PageHeader title={t('nav.calendar')} />
 
       <div className="flex flex-col gap-3">
-        <ToggleGroup
-          aria-label={t('calendar.views')}
-          value={[view]}
-          onValueChange={([next]) => onSelectView(next)}
-        >
-          {calendarView.options.map((option) => (
-            <ToggleGroupItem key={option} value={option}>
-              {t(`calendar.${option}`)}
-            </ToggleGroupItem>
-          ))}
-        </ToggleGroup>
-
-        <TripFilter
-          trips={allTrips}
-          selected={selected?.id ?? null}
-          onSelect={onSelectTrip}
+        <TripLegend
+          trips={legendTrips}
+          hidden={hidden}
+          jumpHref={jumpHref}
+          onToggle={onToggleTrip}
         />
-      </div>
 
-      <RefreshFailed show={trips.isError || entries.isError} />
+        <RefreshFailed show={trips.isError || entries.isError} />
 
-      {failed ? (
-        <LoadFailed
-          message={t('calendar.loadFailed')}
-          error={trips.error ?? entries.error}
-          onRetry={() => {
-            void trips.refetch()
-            if (entries.isError) void entries.refetch()
-          }}
-        />
-      ) : (
         <div
           className={cn(
-            'flex flex-col gap-2 pt-2',
-            view === 'month' &&
+            'flex flex-col gap-3',
+            (view === 'month' || view === 'year') &&
               'rounded-3xl border-[1.5px] border-border bg-card p-2 text-card-foreground sm:p-4',
           )}
         >
-          <PeriodNav {...period} />
-          {trips.isPending || entries.isPending ? (
+          {/* The switch wraps under the title only where the row has no room. */}
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-3 py-2">
+            <PeriodNav {...navs[view]} />
+            <ToggleGroup
+              aria-label={t('calendar.views')}
+              value={[view]}
+              onValueChange={([next]) => onSelectView(next)}
+              className="flex-[1_1_18rem] sm:max-w-md"
+            >
+              {calendarView.options.map((option) => (
+                <ToggleGroupItem key={option} value={option}>
+                  {t(`calendar.${option}`)}
+                </ToggleGroupItem>
+              ))}
+            </ToggleGroup>
+          </div>
+
+          {failed ? (
+            <LoadFailed
+              message={t('calendar.loadFailed')}
+              error={trips.error ?? entries.error}
+              onRetry={() => {
+                void trips.refetch()
+                if (entries.isError) void entries.refetch()
+              }}
+            />
+          ) : trips.isPending || (view !== 'year' && entries.isPending) ? (
             <p role="status" className="text-base text-muted-foreground">
               {t('shell.loading')}
             </p>
+          ) : view === 'year' ? (
+            <YearGrid
+              year={year}
+              trips={shown}
+              today={today}
+              monthHref={(first) => go({ view: 'month', date: first })}
+            />
           ) : view === 'month' ? (
             <MonthGrid
               weeks={weeks}
@@ -310,7 +344,7 @@ export function CalendarScreen() {
           ) : view === 'week' ? (
             <WeekRows
               days={week}
-              entries={entries.data}
+              entries={shownEntries}
               trips={shown}
               today={today}
               dayHref={dayHref}
@@ -319,13 +353,13 @@ export function CalendarScreen() {
             <CalendarDayView
               date={date}
               trips={shown}
-              entries={entries.data}
+              entries={shownEntries}
               now={now}
               showAllHref={showAllHref}
             />
           )}
         </div>
-      )}
+      </div>
     </>
   )
 }

@@ -65,6 +65,16 @@ export function tripsOn(date: string, trips: Trip[]): TripOnDay[] {
     }))
 }
 
+/** The trips covering any day from `from` to `to`, both included, in start order. */
+export function tripsTouching(from: string, to: string, trips: Trip[]): Trip[] {
+  return trips
+    .filter((trip) => trip.startsOn <= to && from <= trip.endsOn)
+    .sort(
+      (a, b) =>
+        a.startsOn.localeCompare(b.startsOn) || a.id.localeCompare(b.id),
+    )
+}
+
 /** The Monday-first weeks of the month holding `date`, each day with its trips. */
 export function monthWeeks(date: string, trips: Trip[]): CalendarDay[][] {
   const [year, month] = date.split('-').map(Number)

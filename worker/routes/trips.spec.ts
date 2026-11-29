@@ -51,6 +51,7 @@ describe('POST /api/trips', () => {
       timeZone: 'Asia/Tokyo',
       currency: 'JPY',
       homeCurrency: 'USD',
+      color: expect.any(String),
       version: 1,
     })
   })
@@ -131,6 +132,57 @@ describe('POST /api/trips', () => {
     const res = await postTrip(cookie, tripBody({ homeCurrency: 'eur' }))
 
     expect(tripWrite.parse(await res.json()).trip.homeCurrency).toBe('EUR')
+  })
+})
+
+// Trips persist across the cases in this file, so a color case first clears
+// every live trip the cases before it made.
+async function deleteEveryTrip(cookie: string) {
+  const trips = await listTrips(cookie)
+  await Promise.all(trips.map((t) => deleteTrip(cookie, t.id, t.version)))
+}
+
+describe('a trip color', () => {
+  it('gives each new trip the color no live trip holds yet', async () => {
+    const { cookie } = await signedIn()
+    await deleteEveryTrip(cookie)
+
+    const first = await addTrip(cookie)
+    const second = await addTrip(cookie)
+    const third = await addTrip(cookie)
+
+    expect([first, second, third].map((w) => w.trip.color)).toEqual([
+      'teal',
+      'amber',
+      'plum',
+    ])
+  })
+
+  it('hands the color of a deleted trip to the next new trip', async () => {
+    const { cookie } = await signedIn()
+    await deleteEveryTrip(cookie)
+    await addTrip(cookie)
+    const second = await addTrip(cookie)
+    await addTrip(cookie)
+    await deleteTrip(cookie, second.trip.id, second.trip.version)
+
+    const next = await addTrip(cookie)
+
+    expect(next.trip.color).toBe('amber')
+  })
+
+  it('lists each trip with the color it was given', async () => {
+    const { cookie } = await signedIn()
+    await deleteEveryTrip(cookie)
+    const first = await addTrip(cookie, { startsOn: '2031-01-01' })
+    const second = await addTrip(cookie, { startsOn: '2031-02-01' })
+
+    const trips = await listTrips(cookie)
+
+    expect(trips.map((t) => [t.id, t.color])).toEqual([
+      [first.trip.id, 'teal'],
+      [second.trip.id, 'amber'],
+    ])
   })
 })
 

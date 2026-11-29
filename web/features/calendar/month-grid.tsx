@@ -2,11 +2,12 @@ import type { Trip } from '@shared/trips.ts'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 
-import { formatDateSpan, formatLongDate, weekdayLabels } from '@/i18n/format'
+import { formatLongDate, weekdayLabels } from '@/i18n/format'
 import { useLanguage } from '@/i18n/use-language'
 import { cn } from '@/lib/utils'
 
 import type { CalendarDay, TripOnDay } from './calendar-range'
+import { tripHue } from './trip-tone'
 
 interface MonthGridProps {
   weeks: CalendarDay[][]
@@ -14,20 +15,34 @@ interface MonthGridProps {
   entryCounts: Map<string, number>
   today: string
   dayHref: (date: string) => string
-  /** Where the empty legend's way back leads, absent when nothing is filtered. */
+  /** Where the empty month's way back leads, absent when no trip here is hidden. */
   showAllHref?: string
 }
 
-// Rounded ends mark where a trip starts and stops, since every band shares one
-// neutral fill and a pastel belongs to an entry's kind alone.
-function bandClass({ starts, ends }: TripOnDay, half: 'left' | 'right' | null) {
+type Half = 'left' | 'right' | null
+
+function halfClass({ starts, ends }: TripOnDay, half: Half) {
   return cn(
-    'absolute inset-y-1 bg-muted',
     half === null && 'inset-x-0',
     half === 'left' && 'right-1/2 left-0',
     half === 'right' && 'right-0 left-1/2',
     starts && 'ml-0.5 rounded-l-2xl',
     ends && 'mr-0.5 rounded-r-2xl',
+  )
+}
+
+// Rounded ends mark where a trip starts and stops on a neutral band, since a
+// light fill belongs to an entry's kind alone, and the bar under it carries
+// the trip's own hue.
+function bandClass(onDay: TripOnDay, half: Half) {
+  return cn('absolute inset-y-1 bg-muted', halfClass(onDay, half))
+}
+
+function barClass(onDay: TripOnDay, half: Half) {
+  return cn(
+    'absolute bottom-0 h-1',
+    tripHue(onDay.trip.color),
+    halfClass(onDay, half),
   )
 }
 
@@ -40,7 +55,10 @@ function tripsIn(weeks: CalendarDay[][]): Trip[] {
   return [...seen.values()]
 }
 
-/** A Monday-first month of day links, each trip's days on a neutral band. */
+/**
+ * A Monday-first month of day links, each trip's days on a band and a bar in
+ * its hue. A tablet or desktop cell stands taller, its date at the top.
+ */
 export function MonthGrid({
   weeks,
   entryCounts,
@@ -50,7 +68,7 @@ export function MonthGrid({
 }: MonthGridProps) {
   const { t } = useTranslation()
   const language = useLanguage()
-  const legend = tripsIn(weeks)
+  const shownTrips = tripsIn(weeks).length
 
   return (
     <div className="flex flex-col gap-3">
@@ -80,22 +98,21 @@ export function MonthGrid({
             .join(', ')
           return (
             <div key={day.date} role="listitem" className="relative">
-              {day.trips.slice(0, 2).map((onDay, index) => (
-                <span
-                  key={onDay.trip.id}
-                  aria-hidden="true"
-                  className={bandClass(
-                    onDay,
-                    split ? (index === 0 ? 'left' : 'right') : null,
-                  )}
-                />
-              ))}
+              {day.trips.slice(0, 2).map((onDay, index) => {
+                const half = split ? (index === 0 ? 'left' : 'right') : null
+                return (
+                  <span key={onDay.trip.id} aria-hidden="true">
+                    <span className={bandClass(onDay, half)} />
+                    <span className={barClass(onDay, half)} />
+                  </span>
+                )
+              })}
               <Link
                 to={dayHref(day.date)}
                 aria-label={label}
                 aria-current={isToday ? 'date' : undefined}
                 className={cn(
-                  'relative flex h-16 flex-col items-center justify-center rounded-2xl text-lg font-extrabold outline-none focus-visible:ring-3 focus-visible:ring-ring/50',
+                  'relative flex h-16 flex-col items-center justify-center gap-1 rounded-2xl text-lg font-extrabold outline-none focus-visible:ring-3 focus-visible:ring-ring/50 min-[480px]:h-30 min-[480px]:justify-start min-[480px]:pt-4',
                   isToday && 'border-[3px] border-foreground',
                 )}
               >
@@ -113,32 +130,12 @@ export function MonthGrid({
         })}
       </div>
 
-      {legend.length > 0 ? (
-        <div className="flex flex-col gap-1 px-1">
-          <h3 className="text-sm font-extrabold text-muted-foreground">
-            {t('calendar.legend')}
-          </h3>
-          <ul className="flex flex-wrap gap-x-4 gap-y-1 text-base">
-            {legend.map((trip) => (
-              <li key={trip.id} className="flex items-center gap-2">
-                <span
-                  aria-hidden="true"
-                  className="h-3 w-5 rounded-full border-[1.5px] border-border bg-muted"
-                />
-                <span>
-                  <b className="font-extrabold">{trip.name}</b>{' '}
-                  <span className="text-muted-foreground">
-                    {formatDateSpan(trip.startsOn, trip.endsOn, language)}
-                  </span>
-                </span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      ) : (
+      {shownTrips === 0 && (
         <div className="flex flex-col items-start gap-2 px-1">
           <p className="text-base text-muted-foreground">
-            {t('calendar.noTripMonth')}
+            {showAllHref === undefined
+              ? t('calendar.noTripMonth')
+              : t('calendar.allHiddenMonth')}
           </p>
           {showAllHref !== undefined && (
             <Link

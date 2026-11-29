@@ -32,16 +32,34 @@ const weekdayWidth = {
   en: 'short',
 } as const satisfies Record<Language, Intl.DateTimeFormatOptions['weekday']>
 
-/** The seven weekday heads of a month grid, Monday first. */
-export function weekdayLabels(language: Language): string[] {
-  const format = new Intl.DateTimeFormat(language, {
+/** A month's name alone, such as `June` or `Tháng 6`, for the year view. */
+export function formatMonthName(month: number, language: Language): string {
+  const name = new Intl.DateTimeFormat(language, {
     ...zone,
-    weekday: weekdayWidth[language],
-  })
+    month: 'long',
+  }).format(new Date(Date.UTC(2031, month - 1, 1)))
+  return name.charAt(0).toLocaleUpperCase(language) + name.slice(1)
+}
+
+function mondayFirst(
+  language: Language,
+  weekday: Intl.DateTimeFormatOptions['weekday'],
+): string[] {
+  const format = new Intl.DateTimeFormat(language, { ...zone, weekday })
   const aMonday = Date.UTC(2031, 8, 1)
   return Array.from({ length: 7 }, (_, offset) =>
     format.format(new Date(aMonday + offset * 86_400_000)),
   )
+}
+
+/** The seven weekday heads of a month grid, Monday first. */
+export function weekdayLabels(language: Language): string[] {
+  return mondayFirst(language, weekdayWidth[language])
+}
+
+/** The seven weekday initials over a year view's small month, Monday first. */
+export function weekdayInitials(language: Language): string[] {
+  return mondayFirst(language, 'narrow')
 }
 
 /** A day and month with no year, such as `20/9`, from a `YYYY-MM-DD` date. */

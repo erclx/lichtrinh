@@ -13,6 +13,7 @@ const trip: Trip = {
   timeZone: 'Asia/Ho_Chi_Minh',
   currency: 'USD',
   homeCurrency: 'VND',
+  color: 'teal',
   version: 1,
 }
 

@@ -1,6 +1,6 @@
 # Lichtrinh
 
-A shared trip calendar for a parent who plans by talking. She speaks or types to Claude in Vietnamese, and Claude fills in the calendar while the rest of the family signs in to see the same plan and edit it. Lịch trình is Vietnamese for itinerary.
+A shared trip calendar a traveler plans by talking in Vietnamese. The traveler speaks or types a request, an assistant fills in the calendar, and the rest of the family signs in to see the same plan and edit it. Lịch trình is Vietnamese for itinerary.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="e2e/evidence/readme/dark.png" />
@@ -21,7 +21,7 @@ My mom is traveling to Vietnam. Calendar apps ask her to learn them first. This 
 
 ## Status
 
-You can sign in, plan trips by hand or by chat, talk to the assistant through the mic, see every trip by month, week, and day, check entries off as the day goes, check a trip's budget, read its change history, undo any change, read the last loaded plan offline, and tell the admin when the assistant is off.
+You can sign in, plan trips by hand or by chat, talk to the assistant through the mic, see every trip by day, week, month, and year with any trip hidden, check entries off as the day goes, check a trip's budget, read its change history, undo any change, read the last loaded plan offline, and tell the admin when the assistant is off.
 
 Early development. Every merge updates a staging copy on Cloudflare, and every release updates the family's. Still to come are the guided tutorial and the practice trip. `canon/REQUIREMENTS.md` holds the full scope.
 

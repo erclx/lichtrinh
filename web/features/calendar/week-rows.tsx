@@ -17,6 +17,7 @@ import { cn } from '@/lib/utils'
 import { PlusIcon } from '@/shell/icons'
 
 import { type CalendarDay, weekGroups } from './calendar-range'
+import { tripHue } from './trip-tone'
 
 interface WeekRowsProps {
   days: CalendarDay[]
@@ -45,7 +46,7 @@ function costsOf(dayEntries: Entry[], trips: Trip[], language: Language) {
   })
 }
 
-/** Seven rows from Monday, each trip's run of days on one neutral band. */
+/** Seven rows from Monday, each trip's run of days on one band with a bar in its hue. */
 export function WeekRows({
   days,
   entries,
@@ -164,6 +165,10 @@ export function WeekRows({
             <ul className="flex flex-col gap-1.5">
               {group.days.map((day) => row(day, trip))}
             </ul>
+            <span
+              aria-hidden="true"
+              className={cn('mx-2.5 h-1 rounded-full', tripHue(trip.color))}
+            />
             {continues && (
               <p className="px-2.5 pb-0.5 text-sm font-bold text-muted-foreground">
                 {t('calendar.continues', {

@@ -40,7 +40,7 @@ async function downloaded(page: Page, answer: BackupAnswer) {
       return Promise.resolve(
         Response.json({
           format: 'lichtrinh-backup',
-          formatVersion: 1,
+          formatVersion: 2,
           exportedAt: '2031-05-15T02:45:00.000Z',
           trips: [],
         }),

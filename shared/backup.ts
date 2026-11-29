@@ -5,11 +5,11 @@ import { tripWithEntries } from './trips.ts'
 /**
  * The backup file: every live trip in the trip list's order, its live entries
  * in the range read's. An optional field added to a trip or an entry keeps
- * `formatVersion`, and a renamed or removed one raises it.
+ * `formatVersion`, and a required, renamed, or removed one raises it.
  */
 export const backup = z.strictObject({
   format: z.literal('lichtrinh-backup'),
-  formatVersion: z.literal(1),
+  formatVersion: z.literal(2),
   exportedAt: z.iso.datetime(),
   trips: z.array(tripWithEntries),
 })
