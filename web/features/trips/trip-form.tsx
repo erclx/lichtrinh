@@ -239,20 +239,19 @@ export function TripForm() {
             </FieldError>
           )}
           {suggestion !== undefined && (
-            <Button
+            <button
               type="button"
-              variant="secondary"
               onClick={() => {
                 setZone(suggestion.value)
                 setErrors((current) => ({ ...current, zone: undefined }))
               }}
-              className="self-start rounded-full bg-muted px-4 font-extrabold"
+              className="min-h-target max-w-full self-start rounded-3xl bg-muted px-4 py-2 text-left text-sm font-extrabold outline-none focus-visible:ring-3 focus-visible:ring-ring/50 active:translate-y-px [@media(hover:hover)]:hover:bg-border"
             >
               {t('trips.zoneSuggestion', {
                 currency: chosenCurrency,
                 zone: suggestion.label,
               })}
-            </Button>
+            </button>
           )}
           <p className="text-sm text-muted-foreground">{t('trips.zoneHint')}</p>
         </div>
