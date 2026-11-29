@@ -37,7 +37,7 @@ Holds the chat store, the calendar tools, and the `AssistantRelay` Durable Objec
 - `relay.ts` holds one turn at a time on a hibernating socket, answering `409 assistant_busy` or `503 assistant_unavailable`, and holds a warm until `warmed` or 30 seconds
 - A turn streams NDJSON chat events to the send's response and saves the reply on `final`. A dropped socket, a cancel, or the 120-second backstop saves it `failed` or `stopped` with the changes it made.
 - `tools.ts` parses each call against `shared/assistant-tools.ts` and writes with the version the turn's prompt showed, so an entry a person edited mid-turn answers `edit_conflict` to the model
-- `chats.ts` binds a new chat to the trip under way, else the next, else the latest. A reply names the message it answers in `reply_to`, so a retried send answers the saved reply.
+- `chats.ts` binds a new chat to the trip it names when the owner reaches it, else the shared trip under way, the next, or the latest, and lists no practice chat. A reply names the message it answers in `reply_to`, so a retried send answers the saved reply.
 - The bridge proves itself with `BRIDGE_SECRET` and the owner panel with `PANEL_SECRET`, each a bearer token compared in constant time. `PANEL_SECRET` never enters `.dev.vars`.
 
 ### `worker/voice/`
@@ -70,7 +70,7 @@ Holds the schemas the app, the API, and the assistant's tools all import as `@sh
 
 The Worker's two smaller folders each carry one job.
 
-- `worker/routes/`: one Hono router per area, being health, auth, users, backup, settings, rates, trips, entries, changes, chats, voice, notices, owner, and the assistant with its bridge socket
+- `worker/routes/`: one Hono router per area, being health, auth, users, backup, settings, rates, trips, entries, changes, practice, chats, voice, notices, owner, and the assistant with its bridge socket
 - `worker/routes/backup.ts` answers the file `shared/backup.ts` versions. `readBackup` in `worker/calendar/backup.ts` makes two queries, since the free plan caps a request at 50.
 - `worker/routes/users.ts` edits an account in one `UPDATE` that counts admins itself, since a separate count lets two demotions both pass
 - `worker/test/`: the migrating setup, the test-only binding types, and builders for invented records, requests, and a scripted fake bridge. `bare()` sends the Origin `csrf()` needs on a bodiless POST.
