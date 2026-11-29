@@ -73,25 +73,114 @@ describe('CalendarScreen', () => {
       }),
     ).toHaveAttribute('aria-current', 'date')
     expect(
-      screen.getByRole('checkbox', { name: 'Show Trip to Sông Mây' }),
-    ).toBeChecked()
+      screen.getByRole('button', { name: 'Trips · 4' }),
+    ).toBeInTheDocument()
   })
 
-  it('lists only the trips touching the month in the legend', async () => {
+  it('lists every trip in the filter in start order, each ticked', async () => {
+    const user = userEvent.setup()
     calendarApi({ 'from=2031-04-28&to=2031-06-01': [] })
     renderRoute('/calendar')
 
-    const legend = await screen.findByRole('list', { name: 'Trips to show' })
+    await user.click(await screen.findByRole('button', { name: 'Trips · 4' }))
+    const items = await screen.findAllByRole('menuitemcheckbox')
 
-    expect(
-      within(legend)
-        .getAllByRole('checkbox')
-        .map((box) => box.getAttribute('aria-label')),
-    ).toEqual([
-      'Show Trip to Sông Mây',
-      'Show Trip to Đồi Sương',
-      'Show Trip to Bờ Cát',
+    expect(items.map((item) => item.textContent)).toEqual([
+      'Trip to Sông Mây',
+      'Trip to Đồi Sương',
+      'Trip to Bờ Cát',
+      'Trip to Đảo Lam',
     ])
+    expect(items.map((item) => item.getAttribute('aria-checked'))).toEqual([
+      'true',
+      'true',
+      'true',
+      'true',
+    ])
+  })
+
+  it('draws a trip as one labeled bar per week row it crosses', async () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: query === '(min-width: 480px)',
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    }))
+    calendarApi({ 'from=2031-04-28&to=2031-06-01': [] })
+    renderRoute('/calendar?view=month&date=2031-05-15')
+
+    await screen.findByRole('link', {
+      name: 'Thursday, May 15, Trip to Sông Mây',
+    })
+    const page = within(screen.getByRole('main'))
+
+    // 13 to 20 May crosses from the week of the 12th into the week of the 19th.
+    expect(page.getAllByText('Trip to Sông Mây')).toHaveLength(2)
+    expect(page.getAllByText('Trip to Đồi Sương')).toHaveLength(1)
+  })
+
+  it('lists up to three titles in a day, then how many more', async () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: query === '(min-width: 480px)',
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    }))
+    const day = (id: string, title: string, startTime: string) =>
+      anEntry({
+        id,
+        title,
+        startTime,
+        endTime: startTime.replace(':00', ':30'),
+      })
+    calendarApi({
+      'from=2031-04-28&to=2031-06-01': [
+        day('entry-d', 'Night market', '19:00'),
+        day('entry-a', 'Pho breakfast', '07:00'),
+        day('entry-c', 'Sunset boat', '17:00'),
+        day('entry-b', 'Flower market', '09:00'),
+      ],
+    })
+    renderRoute('/calendar?view=month&date=2031-05-15')
+
+    expect(await screen.findByText(/Pho breakfast/)).toBeInTheDocument()
+    expect(screen.getByText(/Flower market/)).toBeInTheDocument()
+    expect(screen.getByText(/Sunset boat/)).toBeInTheDocument()
+    expect(screen.queryByText(/Night market/)).not.toBeInTheDocument()
+    expect(screen.getByText('+1 more')).toBeInTheDocument()
+  })
+
+  it('lists a tapped day under the month on a phone', async () => {
+    const user = userEvent.setup()
+    calendarApi({ 'from=2031-04-28&to=2031-06-01': [market] })
+    const { router } = renderRoute('/calendar?view=month&date=2031-05-01')
+
+    await user.click(
+      await screen.findByRole('link', {
+        name: 'Thursday, May 15, Trip to Sông Mây, 1 entry',
+      }),
+    )
+
+    expect(router.state.location.search).toBe('?view=month&date=2031-05-15')
+    expect(
+      await screen.findByRole('link', { name: /Flower market/ }),
+    ).toHaveAttribute('href', '/entries/entry-market')
+  })
+
+  it('keeps the week of the picked day on Week', async () => {
+    const user = userEvent.setup()
+    calendarApi({
+      'from=2031-04-28&to=2031-06-01': [],
+      'from=2031-05-18&to=2031-05-25': [],
+    })
+    const { router } = renderRoute('/calendar?view=month&date=2031-05-01')
+
+    await user.click(
+      await screen.findByRole('link', {
+        name: 'Thursday, May 22, Trip to Đồi Sương',
+      }),
+    )
+    await user.click(screen.getByRole('button', { name: 'Week' }))
+
+    expect(router.state.location.search).toBe('?view=week&date=2031-05-22')
   })
 
   it('switches to the week and keeps the view in the address', async () => {
@@ -136,11 +225,14 @@ describe('CalendarScreen', () => {
     calendarApi({ 'from=2031-04-28&to=2031-06-01': [] })
     const { router } = renderRoute('/calendar?view=month&date=2031-05-15')
 
+    await user.click(await screen.findByRole('button', { name: 'Trips · 4' }))
     await user.click(
-      await screen.findByRole('checkbox', { name: 'Show Trip to Đồi Sương' }),
+      await screen.findByRole('menuitemcheckbox', {
+        name: 'Trip to Đồi Sương',
+      }),
     )
     await user.click(
-      screen.getByRole('checkbox', { name: 'Show Trip to Bờ Cát' }),
+      screen.getByRole('menuitemcheckbox', { name: 'Trip to Bờ Cát' }),
     )
 
     expect(router.state.location.search).toBe(
@@ -156,15 +248,20 @@ describe('CalendarScreen', () => {
   })
 
   it('keeps the view, the date, and the hidden trips after a reload', async () => {
+    const user = userEvent.setup()
     calendarApi({ 'from=2031-05-18&to=2031-05-25': [] })
     renderRoute('/calendar?view=week&date=2031-05-22&hide=trip-hill')
 
+    await user.click(await screen.findByRole('button', { name: 'Trips · 3' }))
+
     expect(
-      await screen.findByRole('checkbox', { name: 'Show Trip to Đồi Sương' }),
-    ).not.toBeChecked()
+      await screen.findByRole('menuitemcheckbox', {
+        name: 'Trip to Đồi Sương',
+      }),
+    ).toHaveAttribute('aria-checked', 'false')
     expect(
-      screen.getByRole('checkbox', { name: 'Show Trip to Sông Mây' }),
-    ).toBeChecked()
+      screen.getByRole('menuitemcheckbox', { name: 'Trip to Sông Mây' }),
+    ).toHaveAttribute('aria-checked', 'true')
     expect(
       screen.queryByRole('region', { name: /^Trip to Đồi Sương/ }),
     ).not.toBeInTheDocument()
@@ -174,22 +271,13 @@ describe('CalendarScreen', () => {
     )
   })
 
-  it('jumps to the first date of a trip from its name and shows it', async () => {
-    calendarApi({ 'from=2031-04-28&to=2031-06-01': [] })
-    renderRoute('/calendar?view=month&date=2031-05-15&hide=trip-coast')
-
-    const legend = await screen.findByRole('list', { name: 'Trips to show' })
-
-    expect(
-      await within(legend).findByRole('link', { name: /^Trip to Bờ Cát/ }),
-    ).toHaveAttribute('href', '/calendar?view=month&date=2031-05-27')
-  })
-
   it('ignores a hidden id no trip holds', async () => {
     calendarApi({ 'from=2031-04-28&to=2031-06-01': [] })
     renderRoute('/calendar?view=month&date=2031-05-15&hide=trip-gone')
-    await screen.findByRole('list', { name: 'Trips to show' })
 
+    expect(
+      await screen.findByRole('button', { name: 'Trips · 4' }),
+    ).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Next month' })).toHaveAttribute(
       'href',
       '/calendar?view=month&date=2031-06-01',
@@ -205,7 +293,9 @@ describe('CalendarScreen', () => {
     expect(
       await screen.findByText('Every trip this month is hidden.'),
     ).toBeInTheDocument()
-    expect(screen.getAllByRole('checkbox')).toHaveLength(3)
+    expect(
+      screen.getByRole('button', { name: 'Trips · 1' }),
+    ).toBeInTheDocument()
     expect(
       screen.getByRole('link', { name: 'Show all trips' }),
     ).toHaveAttribute('href', '/calendar?view=month&date=2031-05-15')

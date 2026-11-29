@@ -76,6 +76,31 @@ function DropdownMenuLinkItem({
   )
 }
 
+/** A menu item that ticks on and off, leaving the menu open for the next. */
+function DropdownMenuCheckboxItem({
+  className,
+  ...props
+}: MenuPrimitive.CheckboxItem.Props) {
+  return (
+    <MenuPrimitive.CheckboxItem
+      data-slot="dropdown-menu-checkbox-item"
+      className={cn(itemClass, className)}
+      {...props}
+    />
+  )
+}
+
+function DropdownMenuCheckboxItemIndicator({
+  ...props
+}: MenuPrimitive.CheckboxItemIndicator.Props) {
+  return (
+    <MenuPrimitive.CheckboxItemIndicator
+      data-slot="dropdown-menu-checkbox-item-indicator"
+      {...props}
+    />
+  )
+}
+
 function DropdownMenuSeparator({
   className,
   ...props
@@ -91,6 +116,8 @@ function DropdownMenuSeparator({
 
 export {
   DropdownMenu,
+  DropdownMenuCheckboxItem,
+  DropdownMenuCheckboxItemIndicator,
   DropdownMenuContent,
   DropdownMenuGroup,
   DropdownMenuItem,

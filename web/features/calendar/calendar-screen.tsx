@@ -25,7 +25,7 @@ import {
 } from './calendar-range'
 import { DayGrid } from './day-grid'
 import { MonthGrid } from './month-grid'
-import { TripLegend } from './trip-legend'
+import { TripFilter } from './trip-legend'
 import { WeekGrid } from './week-grid'
 import { WeekRows } from './week-rows'
 import { YearGrid } from './year-grid'
@@ -134,15 +134,15 @@ export function CalendarScreen() {
     view === 'month'
       ? { from: shiftMonth(date, 0), to: addDays(shiftMonth(date, 1), -1) }
       : range
-  const legendTrips = tripsTouching(period.from, period.to, allTrips)
+  const periodTrips = tripsTouching(period.from, period.to, allTrips)
+  // The filter lists every trip, so a trip hidden in one month stays in reach.
+  const filterTrips = tripsTouching('0000-01-01', '9999-12-31', allTrips)
 
   const go = (next: Partial<CalendarAddress>) => hrefOf({ ...address, ...next })
   const dayHref = (day: string) => go({ view: 'day', date: day })
-  const showAllHref = legendTrips.some((trip) => hidden.has(trip.id))
+  const showAllHref = periodTrips.some((trip) => hidden.has(trip.id))
     ? go({ hide: [] })
     : undefined
-  const jumpHref = (trip: Trip) =>
-    go({ date: trip.startsOn, hide: hide.filter((id) => id !== trip.id) })
 
   // A tick replaces the address, so Back never steps through the ticks.
   function onToggleTrip(trip: Trip, show: boolean) {
@@ -207,23 +207,20 @@ export function CalendarScreen() {
     },
   }
 
-  const counts = new Map<string, number>()
-  for (const entry of shownEntries) {
-    counts.set(entry.startsOn, (counts.get(entry.startsOn) ?? 0) + 1)
-  }
-
   return (
     <>
-      <PageHeader title={t('nav.calendar')} />
+      <PageHeader
+        title={t('nav.calendar')}
+        action={
+          <TripFilter
+            trips={filterTrips}
+            hidden={hidden}
+            onToggle={onToggleTrip}
+          />
+        }
+      />
 
       <div className="flex flex-col gap-3">
-        <TripLegend
-          trips={legendTrips}
-          hidden={hidden}
-          jumpHref={jumpHref}
-          onToggle={onToggleTrip}
-        />
-
         <RefreshFailed show={trips.isError || entries.isError} />
 
         <div
@@ -273,9 +270,11 @@ export function CalendarScreen() {
           ) : view === 'month' ? (
             <MonthGrid
               weeks={weeks}
-              entryCounts={counts}
+              entries={shownEntries}
               today={today}
+              picked={date}
               dayHref={dayHref}
+              pickHref={(day) => go({ date: day })}
               showAllHref={showAllHref}
             />
           ) : view === 'week' && weekAsGrid ? (
