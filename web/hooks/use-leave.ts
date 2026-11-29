@@ -1,9 +1,8 @@
 import { useNavigate } from 'react-router'
 
 /**
- * How many entries this tab holds behind the current one inside the app. The
- * router writes `idx` into each entry's state, raising it on a push and
- * keeping it on a replace, so a cold-opened page that was later replaced
+ * How many in-app entries sit behind the current one, from the `idx` the
+ * router raises on a push and keeps on a replace, so a replaced cold entry
  * still reads zero. A memory router writes none, so it reads zero too.
  */
 export function historyDepth(): number {

@@ -29,10 +29,9 @@ function ReplacingForm() {
 }
 
 /**
- * A page holding the header at `/page`, a parent it can fall back to, a
- * sibling that links in, and a form that replaces itself with the page. The
- * browser router keeps the history index Back reads, which a memory router
- * never writes.
+ * The header at `/page`, a parent, a sibling linking in, and a form replacing
+ * itself with the page, under the browser router, which keeps the history
+ * index Back reads.
  */
 function renderHeader(props: HeaderProps, start: string) {
   window.history.replaceState(null, '', start)

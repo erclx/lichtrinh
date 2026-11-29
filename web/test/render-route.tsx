@@ -12,9 +12,8 @@ import { SessionProvider } from '@/session/provider'
 
 /**
  * Renders the whole route table at `path` as `app.tsx` does, with a fresh
- * cache that never retries or refreshes, so each test reads its own answers.
- * `browser` runs the browser router `app.tsx` builds, for a test reading the
- * history index that a memory router never writes.
+ * cache that never retries or refreshes. `browser` runs the browser router,
+ * for a test reading the history index a memory router never writes.
  */
 export function renderRoute(path: string, { browser = false } = {}) {
   const client = new QueryClient({
