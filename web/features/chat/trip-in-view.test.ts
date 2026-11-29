@@ -22,6 +22,20 @@ describe('tripInView', () => {
     ).toBe('trip-hills')
   })
 
+  it("reads the trip of the entry an entry's page shows", () => {
+    expect(
+      tripInView('/entries/entry-boat', [underWay, later], midTrip, {
+        entryTripId: 'trip-hills',
+      }),
+    ).toBe('trip-hills')
+  })
+
+  it("falls back to today's trip while the entry's trip is unread", () => {
+    expect(tripInView('/entries/entry-boat', [underWay], midTrip)).toBe(
+      'trip-river',
+    )
+  })
+
   it('reads the trip under way on any other page', () => {
     expect(tripInView('/', [later, underWay], midTrip)).toBe('trip-river')
   })
