@@ -273,9 +273,13 @@ export function AppShell() {
             toastShown && 'z-40',
           )}
         >
-          <div className="pointer-events-auto pb-2 empty:hidden">
-            <Coach />
-          </div>
+          {/* The entry form and the chat pages keep the foot for Save and the
+              composer, so the coach stands aside there as the field does. */}
+          {!onNewEntry && !onEntryEdit && !onChats && (
+            <div className="pointer-events-auto pb-2 empty:hidden">
+              <Coach />
+            </div>
+          )}
           {fieldShown && !toastShown && (
             <div className="pointer-events-auto">
               <DockedField

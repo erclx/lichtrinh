@@ -176,6 +176,19 @@ describe('the tutorial', () => {
     expect(tutorialWrites(requests)).toEqual([{ step: 3 }])
   })
 
+  it('stands aside on the entry form, which keeps the foot for Save', async () => {
+    api(0)
+    inPractice({ coaching: true })
+    renderRoute(`/entries/new?trip=${practiceTrip.id}&date=${today}`)
+
+    expect(
+      await screen.findByRole('heading', { name: 'Add an activity' }),
+    ).toBeVisible()
+    expect(
+      screen.queryByRole('heading', { name: /Step 1\/4/ }),
+    ).not.toBeInTheDocument()
+  })
+
   it('moves past the check step when an entry is checked off', async () => {
     const { requests } = api(3)
     inPractice({ coaching: true })
