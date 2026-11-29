@@ -1,9 +1,20 @@
 import { XIcon } from 'lucide-react'
-import { type ReactNode, useCallback, useEffect, useState } from 'react'
+import {
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+} from 'react'
+import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 
 import { useUndo } from '@/calendar-data/mutations'
-import { type OfferUndo, OfferUndoContext } from '@/components/undo-context'
+import {
+  type OfferUndo,
+  OfferUndoContext,
+  UndoDockContext,
+} from '@/components/undo-context'
 import { ApiFailure } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import { useOnline } from '@/offline/connection'
@@ -24,10 +35,14 @@ const showMs = 6_000
 
 /**
  * Holds the one status naming the last change with its Undo, above the
- * routes, so it stays up when a save or a delete moves to another page.
+ * routes, so it stays up when a save or a delete moves to another page. It
+ * draws into the slot the shell's dock hands over, and above the page's foot
+ * where no shell does.
  */
 export function UndoProvider({ children }: { children: ReactNode }) {
   const [notice, setNotice] = useState<Notice | null>(null)
+  const [slot, setSlot] = useState<HTMLElement | null>(null)
+  const dock = useMemo(() => ({ shown: notice !== null, setSlot }), [notice])
 
   const offer = useCallback<OfferUndo>((message, changeId) => {
     setNotice((current) => ({
@@ -40,8 +55,10 @@ export function UndoProvider({ children }: { children: ReactNode }) {
 
   return (
     <OfferUndoContext value={offer}>
-      {children}
-      <UndoStatus notice={notice} onChange={setNotice} />
+      <UndoDockContext value={dock}>
+        {children}
+        <UndoStatus notice={notice} onChange={setNotice} slot={slot} />
+      </UndoDockContext>
     </OfferUndoContext>
   )
 }
@@ -49,6 +66,8 @@ export function UndoProvider({ children }: { children: ReactNode }) {
 interface UndoStatusProps {
   notice: Notice | null
   onChange: (next: Notice | null) => void
+  /** The dock's slot, or null where no shell gives one. */
+  slot: HTMLElement | null
 }
 
 function undoFailureKey(error: unknown) {
@@ -60,11 +79,11 @@ function undoFailureKey(error: unknown) {
 }
 
 /**
- * The status itself. It hides after six seconds, waits while a pointer rests
- * on it or focus sits inside it, and never takes focus, so it interrupts no
- * typing.
+ * The status itself, a dark card. It hides after six seconds, waits while a
+ * pointer rests on it or focus sits inside it, and never takes focus, so it
+ * interrupts no typing.
  */
-function UndoStatus({ notice, onChange }: UndoStatusProps) {
+function UndoStatus({ notice, onChange, slot }: UndoStatusProps) {
   const { t } = useTranslation()
   const undo = useUndo()
   const online = useOnline()
@@ -108,11 +127,15 @@ function UndoStatus({ notice, onChange }: UndoStatusProps) {
     )
   }
 
-  return (
+  const status = (
     <div
       role="status"
-      // Clears the Talk bar, which shows at any width while the dock is closed.
-      className="pointer-events-none fixed inset-x-4 bottom-[calc(max(--spacing(24.5),calc(--spacing(21)+env(safe-area-inset-bottom)))+--spacing(23))] z-40 flex justify-center min-[480px]:inset-x-auto min-[480px]:right-6 min-[480px]:bottom-[calc(max(--spacing(4),env(safe-area-inset-bottom))+--spacing(20))]"
+      className={cn(
+        'pointer-events-none flex justify-center',
+        // Where no dock gives a slot, it stands where the field would.
+        slot === null &&
+          'fixed inset-x-4 bottom-[max(--spacing(4),env(safe-area-inset-bottom))] z-40',
+      )}
     >
       {notice !== null && (
         <div
@@ -121,7 +144,7 @@ function UndoStatus({ notice, onChange }: UndoStatusProps) {
           onPointerLeave={() => setHovered(false)}
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}
-          className="pointer-events-auto flex w-full max-w-[440px] items-center gap-2 rounded-xl bg-primary py-2 pr-2 pl-5 text-base font-bold text-primary-foreground shadow-lg"
+          className="pointer-events-auto flex min-h-13 w-full max-w-[520px] items-center gap-2 rounded-xl bg-foreground py-1.5 pr-1.5 pl-5 text-base font-bold text-background shadow-lg"
         >
           <span className="min-w-0 flex-1 break-words">{notice.message}</span>
           {notice.changeId !== null && (
@@ -130,7 +153,7 @@ function UndoStatus({ notice, onChange }: UndoStatusProps) {
               onClick={runUndo}
               aria-disabled={undo.isPending || !online}
               className={cn(
-                'inline-flex min-h-target shrink-0 items-center rounded-lg bg-background px-4 font-extrabold text-foreground outline-none focus-visible:ring-3 focus-visible:ring-primary-foreground',
+                'inline-flex min-h-target shrink-0 items-center rounded-lg px-3 font-extrabold whitespace-nowrap underline underline-offset-3 outline-none focus-visible:ring-3 focus-visible:ring-background',
                 !online && 'cursor-not-allowed',
               )}
             >
@@ -141,7 +164,7 @@ function UndoStatus({ notice, onChange }: UndoStatusProps) {
             type="button"
             aria-label={t('undo.dismiss')}
             onClick={() => onChange(null)}
-            className="inline-flex size-target shrink-0 items-center justify-center rounded-full outline-none focus-visible:ring-3 focus-visible:ring-primary-foreground"
+            className="inline-flex size-target shrink-0 items-center justify-center rounded-full outline-none focus-visible:ring-3 focus-visible:ring-background"
           >
             <XIcon aria-hidden="true" className="size-6" strokeWidth={2.6} />
           </button>
@@ -149,4 +172,6 @@ function UndoStatus({ notice, onChange }: UndoStatusProps) {
       )}
     </div>
   )
+
+  return slot === null ? status : createPortal(status, slot)
 }

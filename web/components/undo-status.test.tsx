@@ -1,10 +1,10 @@
 import '@/i18n/setup'
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
-import { useOfferUndo } from '@/components/undo-context'
+import { useOfferUndo, useUndoDock } from '@/components/undo-context'
 import { UndoProvider } from '@/components/undo-status'
 import { applyLanguage } from '@/i18n/setup'
 import { failure, fakeApi, json } from '@/test/fake-api'
@@ -34,7 +34,18 @@ function DeleteSomething() {
   )
 }
 
-function renderWithUndo() {
+/** The shell's dock: the field while no toast shows, and the toast's slot. */
+function Dock() {
+  const { shown, setSlot } = useUndoDock()
+  return (
+    <div data-testid="dock">
+      {!shown && <button type="button">Field</button>}
+      <div ref={setSlot} />
+    </div>
+  )
+}
+
+function renderWithUndo({ dock = false } = {}) {
   const client = new QueryClient({
     defaultOptions: { mutations: { retry: false } },
   })
@@ -42,6 +53,7 @@ function renderWithUndo() {
     <QueryClientProvider client={client}>
       <UndoProvider>
         <DeleteSomething />
+        {dock && <Dock />}
       </UndoProvider>
     </QueryClientProvider>,
   )
@@ -112,6 +124,46 @@ describe('UndoProvider', () => {
     expect(
       await screen.findByText("Can't undo, since someone changed it after."),
     ).toBeInTheDocument()
+  })
+
+  it('shows in the dock slot in place of the field', async () => {
+    fakeApi({})
+    const user = userEvent.setup()
+    renderWithUndo({ dock: true })
+
+    await user.click(screen.getByRole('button', { name: 'Delete' }))
+
+    const dock = screen.getByTestId('dock')
+    expect(within(dock).getByRole('status')).toHaveTextContent(
+      'Deleted “Lunch”',
+    )
+    expect(within(dock).queryByRole('button', { name: 'Field' })).toBeNull()
+  })
+
+  it('undoes from the dock slot, where a tap on the field would land', async () => {
+    fakeApi({
+      'POST /changes/change-1/undo': () => json(undoneChange, 201),
+    })
+    const user = userEvent.setup()
+    renderWithUndo({ dock: true })
+
+    await user.click(screen.getByRole('button', { name: 'Delete' }))
+    await user.click(
+      within(screen.getByTestId('dock')).getByRole('button', { name: 'Undo' }),
+    )
+
+    expect(await screen.findByText('Undone')).toBeInTheDocument()
+  })
+
+  it('gives the field back once dismissed', async () => {
+    fakeApi({})
+    const user = userEvent.setup()
+    renderWithUndo({ dock: true })
+
+    await user.click(screen.getByRole('button', { name: 'Delete' }))
+    await user.click(screen.getByRole('button', { name: 'Dismiss' }))
+
+    expect(screen.getByRole('button', { name: 'Field' })).toBeInTheDocument()
   })
 
   it('holds a release while the notice shows and lets go once dismissed', async () => {
