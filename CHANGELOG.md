@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.0.11](https://github.com/erclx/lichtrinh/compare/v0.0.10...v0.0.11) (2026-11-29)
+
+
+### Features
+
+* **calendar:** draw the day and week as hour grids that add at a time ([#72](https://github.com/erclx/lichtrinh/issues/72)) ([31032bc](https://github.com/erclx/lichtrinh/commit/31032bc82e089b9a9e9830ea88c2367c859c3bc9))
+* **calendar:** hide trips from a legend and add a year view ([#71](https://github.com/erclx/lichtrinh/issues/71)) ([fab7c36](https://github.com/erclx/lichtrinh/commit/fab7c365e43b0f24f29badfb0212a8a4db707c45))
+* **entries:** pick exact starts and lengths in the entry form ([#68](https://github.com/erclx/lichtrinh/issues/68)) ([f16d0b2](https://github.com/erclx/lichtrinh/commit/f16d0b2e146f58509902ede485d353f28b6fb6d7))
+* **shell:** resize the sidebar and chat dock by dragging their edges ([#67](https://github.com/erclx/lichtrinh/issues/67)) ([4742949](https://github.com/erclx/lichtrinh/commit/4742949bc518bec796cb58a920f2507a221c2f69))
+* **today:** lead the day with now and let entries check off ([#69](https://github.com/erclx/lichtrinh/issues/69)) ([0c72fd9](https://github.com/erclx/lichtrinh/commit/0c72fd920ce1d5276096c17751468c908a3e7145))
+
 ## [0.0.10](https://github.com/erclx/lichtrinh/compare/v0.0.9...v0.0.10) (2026-11-28)
 
 
