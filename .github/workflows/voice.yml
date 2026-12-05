@@ -32,7 +32,7 @@ jobs:
 
       - name: Setup uv
         # A full release tag, since setup-uv publishes no floating major tag past v7
-        uses: astral-sh/setup-uv@v10.4.0
+        uses: astral-sh/setup-uv@v10.4.2
         with:
           enable-cache: true
           cache-dependency-glob: voice/uv.lock
